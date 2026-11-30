@@ -37,6 +37,11 @@
      不支持的浏览器（Firefox / Safari）直接忽略这条声明，圆角退回普通圆弧，
      布局与配色都不受影响，因此不需要写降级分支。
      只作用于 .admin-shell，前台保持主题原有圆弧，避免公众访客看到两种观感。
+     可在「网站配置 → 后台外观 → 圆角形状」切换 squircle / round；
+     这里的值只是兜底，AdminDashboard 会以内联变量覆盖它。
+     实测（Chrome 157）：round → superellipse(1)，squircle → superellipse(2)。
+     参考项目 flare-stack-blog 用的是普通圆弧（superellipse(1)），
+     所以 squircle 是本项目自己的选择，不是跟它对齐的结果——这也是它独立成配置项的原因。
      详见 docs/SQUIRCLE_EVALUATION.md。 */
   --admin-corner-shape: squircle;
 

@@ -5,6 +5,9 @@ export const adminConfig: AdminConfig = {
 	appearanceStrategy: "inherit",
 	// 侧边栏紧贴屏幕左缘（四角直角，内容区保持画布式空隙）；false = 悬浮卡片布局
 	sidebarFlush: false,
+	// 圆角形状：squircle=连续曲线（超椭圆）；round=普通圆弧。
+	// 仅 Chrome/Edge 139+ 生效，其余浏览器忽略并退回普通圆弧。
+	cornerShape: "squircle",
 	// 页面切换动画（后台内部切页时生效）
 	pageTransition: {
 		enable: true,

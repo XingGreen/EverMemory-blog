@@ -183,6 +183,9 @@ const adminDialogBlur = (() => {
 	return `${Math.max(0, adminConfig.dialogBlur?.radius ?? 4)}px`;
 })();
 
+/** 圆角形状：连续曲线（squircle）或普通圆弧。下发为 CSS 变量，由 admin.css 的通配规则消费。 */
+const adminCornerShape = adminConfig.cornerShape === "round" ? "round" : "squircle";
+
 /** 后台背景图：inherit 取前台第一张桌面壁纸，custom 取自定义地址 */
 const adminBgUrl = (() => {
 	const conf = adminConfig.background ?? {};
@@ -2305,7 +2308,7 @@ function formatDate(dateStr: string | null): string {
 		data-admin-bg={adminBgUrl ? "on" : "off"}
 		data-appearance-strategy={adminAppearanceStrategy}
 		data-sidebar-flush={sidebarFlush ? "on" : "off"}
-		style={`--admin-bg-url: ${adminBgUrl ? `url('${adminBgUrl}')` : "none"}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms`}
+		style={`--admin-bg-url: ${adminBgUrl ? `url('${adminBgUrl}')` : "none"}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}`}
 	>
 		<!-- 移动端侧边栏遮罩 -->
 		{#if isSidebarOpen}
