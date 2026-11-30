@@ -26,7 +26,7 @@ import {
 } from "@/utils/auth-expired";
 import { portalToBody } from "@/utils/floating";
 import { toOutlineIcon } from "@/utils/icon-outline";
-import { isTourDone, resetTour } from "@/utils/onboarding";
+import { isTourDone } from "@/utils/onboarding";
 import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import {
 	releaseAllLocks,
@@ -2537,13 +2537,8 @@ function formatDate(dateStr: string | null): string {
 					<Icon icon="material-symbols:home-outline-rounded" />
 					<span>{i18n(I18nKey.adminBackHome)}</span>
 				</a>
-				<!-- 重新查看新手指引 -->
-				{#if isVerified}
-					<button class="nav-item" onclick={() => { resetTour(); tourOpen = true; }}>
-						<Icon icon="material-symbols:help-outline-rounded" />
-						<span>{i18n(I18nKey.adminTourRestart)}</span>
-					</button>
-				{/if}
+				<!-- 新手引导已全局关闭（utils/onboarding.ts 的 TOUR_ENABLED），
+				     入口一并移除：留着一个打不开的按钮比没有更糟。 -->
 				<!-- 深浅模式切换（亮色显示月亮图标，暗色显示太阳图标，点击切换） -->
 				<button class="nav-item" onclick={toggleTheme}>
 					<Icon
