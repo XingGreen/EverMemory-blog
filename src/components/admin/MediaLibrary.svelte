@@ -653,9 +653,10 @@ onMount(() => {
 		gap: 0.25rem;
 		padding: 0.25rem;
 		border-radius: 0.625rem;
-		/* 容器不再自带底色：选中态本身就是 18% 主色淡底，再垫一层会让
-		   「未选中」也带着灰底，读起来像两个都选中。分组感由间距与圆角提供。 */
-		background: transparent;
+		/* 控件底板：与 .nav-item:hover 同一个中性底（--btn-regular-bg），
+		   它给出「这两个是一组」的分组感，和选项自身的高亮是两层不同的东西。
+		   参照侧边栏只是借它的选中态配色，不能因此把底板一并抹掉。 */
+		background: var(--btn-regular-bg);
 	}
 
 	.media-view-switch button {
@@ -666,7 +667,6 @@ onMount(() => {
 		padding: 0.75rem 1.125rem;
 		border: none;
 		border-radius: 0.5rem;
-		/* 未选中态必须完全透明：容器底已经给出了分组感，再叠一层就成了「两个都选中」。 */
 		background: transparent;
 		font: inherit;
 		font-size: 0.875rem;
@@ -679,12 +679,10 @@ onMount(() => {
 
 	/* 悬停与 .nav-item:hover 同一套：中性底板，不染主色 */
 	.media-view-switch button:hover:not(.selected) {
-		background: var(--btn-regular-bg);
+		background: var(--btn-regular-bg-hover);
 		color: var(--deep-text);
 	}
 
-	/* 选中态底色用主色：灰底读作「不可用」，主色才读作「当前这个」。
-	   文字落在主色底上，用 --primary-foreground 保证对比度。 */
 	/* 选中态照主侧边栏的 .nav-item.active，不另造一套：
 	   主色 18% 淡底 + 主色文字 + 600 字重。实心主色底是「主按钮」的语义，
 	   用在这里会把一个视图切换器读成一个动作按钮。 */

@@ -122,6 +122,12 @@ shared vocabulary, not per-page imitation.
   highlighting the current page — read `.nav-item.active` and reproduce it. If nothing in the
   repository fits, say so before writing a new one; do not silently invent a third style.
 
+  **Similar means the same treatment for the same part, not replacing the whole thing.** Take
+  the *selected-state* values from the sidebar; keep what the element owns itself — a segmented
+  toggle still owns its track, a card still owns its border, a row still owns its divider.
+  Copying the reference's highlight and then deleting the control's own background is a
+  regression, not reuse: the borrowed part and the owned part serve different jobs.
+
 - **UI standards.** Anything under `/admin/` follows [`docs/ADMIN_UI.md`](./docs/ADMIN_UI.md):
   five type sizes, one spacing scale, one accent colour that only means "needs you", and the
   three primitives in `src/components/admin/ui/`. Pages fill in those primitives; they do not
