@@ -13,11 +13,24 @@ reference project **Shirone** (MIT). When unsure how something should be *wired*
 per task and never hardcoded into committed files; machine paths live under `.workbuddy/`
 (gitignored).
 
-**Visual** standards are our own: [`docs/ADMIN_UI.md`](./docs/ADMIN_UI.md). The dashboard no
-longer copies the reference project's screens — copying a screen copies its result, not its
-reason, which is how the admin grew four page headers and four page-title sizes. Never borrow a
-layout, a palette, or a component skin from the reference project; borrow only how things are
-wired.
+**Admin design** takes **flare-stack-blog** as its design base: its layout ideas, interaction
+patterns and information architecture are the starting point for anything under `/admin/`,
+including the numbers — type sizes, spacing, control heights, panel geometry. Read the rendered
+dashboard itself rather than this repository's copy of it. The AS-IS layout is not the contract.
+
+That project is **GPL-3.0-only**; this one is MIT. Borrow the idea, write the implementation:
+never copy its source, its stylesheets, or its class names into a committed file, and never
+render its screenshots into the repository. License boundary in
+[`rules/project-rules.md`](./rules/project-rules.md) §9.
+
+**Visual** standards stay ours: [`docs/ADMIN_UI.md`](./docs/ADMIN_UI.md) defines the vocabulary
+(tokens, type scale, colour jobs, primitives), and it is where every `/admin/` screen is checked
+for coherence — five type sizes, one spacing scale, one accent colour. When this document and a
+rendered flare-stack-blog screen disagree about a *number*, the reference wins and `ADMIN_UI.md`
+is corrected in the same pass. When they disagree about *inventing a new pattern*, the design
+system wins. What went wrong before was copying four different reference screens, each locally
+sensible and collectively incoherent: four page headers, four page-title sizes. The fix is the
+shared vocabulary, not per-page imitation.
 
 ## Must-follow rules
 
@@ -86,6 +99,16 @@ wired.
      shifted off its column, or two independent regions that visually merge into one (padding
      and gutter too close in size) are all failures, and are fixed before anything is claimed.
 
+  13. **A rule that contradicts the code is fixed, not obeyed.** The owner's standing
+     instruction (2026-11-30): this file, `rules/`, and `docs/` are allowed to be wrong. When a
+     procedure described here no longer matches what the repository actually does — a file that
+     does not exist, a check that cannot run, a rule the code never followed, a duplicated or
+     contradictory clause — correct the rule in the same pass that discovers it, cite the
+     evidence (path, commit, measured value) in the commit message, and say what changed in the
+     report. Do not silently work around a stale rule, and do not "obey" it into the code.
+     The correction does not license widening the task: fix the rule that blocked the work, and
+     leave the rest of the document alone.
+
 - **UI standards.** Anything under `/admin/` follows [`docs/ADMIN_UI.md`](./docs/ADMIN_UI.md):
   five type sizes, one spacing scale, one accent colour that only means "needs you", and the
   three primitives in `src/components/admin/ui/`. Pages fill in those primitives; they do not
@@ -139,18 +162,19 @@ wired.
   Markdown pipeline.
 
 - **Attribution and business boundary.** Preserve the original author's name and license
-  notices (Footer, SiteInfo, README) — this is not negotiable. This is a public, community-
-  maintained project: OOBE and the entire admin dashboard are original work by the project's
-  maintainers, with no upstream lineage. Self-built modules carry the maintainers'
-  attribution, and never carry upstream names, links, or traces into them.
-- **Attribution and business boundary.** Preserve the original author's name and license
-  notices (Footer, SiteInfo, README) — this is not negotiable. But OOBE and the entire admin
-  dashboard are our own work with no upstream lineage: self-built modules carry only our own
-  attribution, and never carry upstream names, links, or traces into them.
+  notices (Footer, SiteInfo, README) — this is not negotiable. This is a public,
+  community-maintained project: OOBE and the entire admin dashboard are original work by the
+  project's maintainers, with no upstream lineage. Self-built modules carry the maintainers'
+  attribution, and never carry upstream names, links, or traces into them. **Design inspiration
+  is not lineage**: the README line crediting flare-stack-blog (GPL-3.0-only) as the admin
+  design's starting point stays, and it is not a contradiction of this clause — inspiration is
+  idea-level, lineage is code-level. That credit appears in all five README language versions.
 - **License.** Check the license of third-party code before reading or adapting it. This project
   is MIT; copyleft source must not be copied in — study the intent, write the implementation.
   Never remove `LICENSE`, the copyright lines in any `README*.md`, or the GPL inspiration
-  notice. Never commit absolute paths, usernames, keys, or `.env*`.
+  notice. Never commit absolute paths, usernames, keys, or `.env*`. Credentials are given to a
+  session through `.env.local` (gitignored) or the shell — never typed into a tracked file,
+  a commit message, a report, or a command line that lands in history.
 
 - **Git.** Never develop on `master`; create a feature branch. Commits inside the branch may be
   granular, but **squash or rebase before merging** until the branch is one coherent commit, and
