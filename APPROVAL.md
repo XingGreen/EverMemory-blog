@@ -420,3 +420,40 @@
 - 编辑器「插入图片」的点击链路未做浏览器验证（只验到弹窗能开、图能加载）。
 - 媒体库格子尺寸仍随侧边栏开合变化（有 FLIP 动画缓解，未做到尺寸恒定）。
 - 二.1 图床绝对路径改造未落地；三（登录页卡片重构）整块未开始。
+
+---
+
+## 本轮 · 2026-11-30 分支收尾与文档校准
+
+主题：把挂起的 `feat/posts-page-redesign` 收进 master，清理仓库卫生，校正与代码不符的文档。
+
+- [ ] **1. 44 个提交 squash 合并进 master**（提交 `5d6431ca`）
+      25 文件，+3229 / −164。合并前验证：分支与合并结果的**树哈希完全一致**（`c5ac123e5f…`），
+      `git diff feat/... master` 输出为空，25 个暂存文件与分支尖端零差异。
+      分支 `feat/posts-page-redesign` 已删除（本地与远端均无残留）。
+      证据：`git rev-parse <branch>^{tree}` 与 `git rev-parse master^{tree}` 同值。
+
+- [ ] **2. 合并前全量验证**
+      证据：`pnpm test:run` → 24 文件 / 293 用例全通过，退出码 0；
+      `pnpm exec astro check` → 307 文件，**0 errors / 0 warnings / 7 hints**，退出码 0。
+
+- [ ] **3. 仓库卫生：调试截图与本地 store 纳入忽略**（提交 `cb51f207`）
+      36 张根目录 `.check*.png` / `.media*.png` 等 UI 验收截图 + `.pnpm-store/`（1694 文件 / 34.6MB）
+      写入 `.gitignore`。忽略前后 `git status` 未跟踪项由 39 项降至 3 项。
+      注：该 3 项为媒体库调试残留（frontmatter 含绝对路径 `E:\...`、引用图不存在），
+      **未提交、未删除**，处置权留给 owner。
+
+- [ ] **4. 文档校准**
+      - `docs/ARCHITECTURE.md` 测试章节：原列 4 个测试文件，实际 24 个，已按领域分组补全并标注 293 用例。
+      - `HANDOVER.md` 整份重写：面向新接手 AI，覆盖架构、关键模块行号、规则红线、台账体系、
+        验证命令、已知问题、已失效的旧说法。
+      - `.todo` 中「`admin/index.astro` 缺 `prerender`」一条经核实**不成立**（第 17 行已声明，
+        且声明在 `canBootstrap` 调用之前），已勾除并附行号证据。
+
+### 本轮遗留（交接必读）
+
+- 3 个未跟踪文件仍在磁盘：`src/content/posts/huang-gua-bu-hao.md`、
+  `images/localhost.avif`、`images/09070f24-….webp`。经核实是媒体库调试产物，**不要提交**。
+- 15 个遗留分支未清理（6 个纯备份、7 个已合并但 squash 后非祖先、2 个无 merge base）。
+  删除属破坏性操作，需 owner 确认后再动。
+- 配置双真相源（43 处编译期 import vs KV 运行时覆盖）仍未解决，见 `todo.md:446-451`。

@@ -42,4 +42,4 @@
 
 - [x] PostList / SessionManager / PostHistoryPage / TaxonomyManager 的文字字号改为 `--admin-fs-*` token（44 处，采用率 27.6% → 42.6%）；图标尺寸保留原值
 - [ ] 剩余约 171 处硬编码字号未收敛，集中在 AdminDashboard（61）、PostList 图标档、PostEditorFmPanel（14）、SettingsOverview（8）、VerifyScreen（7）。多数是图标尺寸与装饰值，需逐条判定是否为五级字号管辖（2026-11-22）
-- [ ] `src/pages/admin/index.astro` 缺 `export const prerender = false`，导致 `Astro.request.headers` 在预渲染路径不可用、`canBootstrap` 的生产判定失效——已补，但 `[...slug].astro` 的同名声明仍排在 `canBootstrap` 调用之后，建议前移（2026-11-22）
+- [x] ~~`src/pages/admin/index.astro` 缺 `export const prerender = false`~~ **已核实不成立**（2026-11-30）：`index.astro:17` 与 `[...slug].astro:15` 均已声明，且两条声明都排在 `canBootstrap` 调用之前（`index.astro` 第 17 行声明 / 第 20 行调用；`[...slug].astro` 第 15 行声明 / 第 19 行调用）。原条目记录的现象已不复存在，无遗留工作
