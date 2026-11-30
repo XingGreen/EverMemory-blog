@@ -7,6 +7,24 @@ component is wrong.
 Scope: everything under `/admin/` — pages, panels, modals, editors. The public blog is out of
 scope and keeps its own hue-driven theme.
 
+## 0. Where the numbers come from
+
+The dashboard's **design base is flare-stack-blog** (GPL-3.0-only; see
+[`rules/project-rules.md`](../rules/project-rules.md) §9). Its rendered dashboard — not this
+project's current rendering, and not a screenshot in this repository — is the reference for
+layout intent, interaction patterns, information architecture, and the measurements underneath
+them: type sizes, spacing, control heights, panel geometry.
+
+So when a rule below and the reference disagree about a **number**, the reference wins and this
+file is corrected in the same pass (cite the measured value in the commit message). This file
+still wins on **coherence**: five type sizes, one spacing scale, one accent colour, and the
+forbidden list exist so that twenty screens do not drift into twenty vocabularies. Matching the
+reference means adopting its proportions, not pasting four of its screens and keeping four page
+headers.
+
+Never copy its source, stylesheets or class names into a committed file. Measure, then write the
+implementation against the tokens below.
+
 ## 1. Why this file exists
 
 The dashboard grew from four different page-header implementations and four page-title sizes

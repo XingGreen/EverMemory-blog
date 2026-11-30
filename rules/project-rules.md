@@ -164,3 +164,37 @@ native semantics first, every control has an accessible name, Esc closes overlay
 moves in and returns out of dialogs, `:focus-visible` on all interactive styles, both themes
 pass contrast, `prefers-reduced-motion` is honored. Screenshots are not acceptance for
 interactive changes — walk the flow with the keyboard.
+
+## 9. Reference projects
+
+Two reference projects, two jobs, never interchangeable:
+
+| Project | License | What it settles | What it never settles |
+| :--- | :--- | :--- | :--- |
+| **Shirone** | MIT | Engineering: directory layout, naming, build wiring, test shape, rule framing | visual design |
+| **flare-stack-blog** | GPL-3.0-only | Admin design base: layout intent, interaction patterns, information architecture, and the measurements that go with them (type sizes, spacing, control heights, panel geometry) | this project's code |
+
+**Read flare-stack-blog rendered, not transcribed.** Its dashboard is the design base for
+everything under `/admin/`. Compare against the running instance, not against a screenshot
+committed to this repository and not against this repository's current rendering of the same
+page — the AS-IS layout here is not the contract.
+
+**The license boundary is absolute.** This project is MIT; flare-stack-blog is GPL-3.0-only.
+Borrow the *idea* and write the *implementation*:
+
+- Never copy its source files, stylesheets, class names, component names, or CSS values verbatim
+  into a tracked file.
+- Never commit its screenshots, DOM dumps, or copied markup. Debug captures stay untracked and
+  dot-prefixed at the repository root, covered by the existing `.gitignore` rules.
+- Reading its source to understand an interaction is allowed; transcribing it is not. When an
+  interaction can only be reproduced by copying, stop and report which one and why.
+
+**Inspiration is not lineage.** `docs/ADMIN_UI.md` remains this project's own vocabulary and the
+place coherence is checked. The README credit to flare-stack-blog is required attribution for a
+design *starting point*, and coexisting with the "no upstream lineage in self-built modules"
+rule is intentional: no upstream name, link or trace goes into a module, and the credit stays in
+the README.
+
+**Paths stay local.** Machine paths for both reference projects are recorded under `.workbuddy/`
+(gitignored), never in `AGENTS.md`, `rules/`, `docs/` or `README*`. Text in tracked files says
+"the reference project", and names it only where the license or the attribution requires it.
