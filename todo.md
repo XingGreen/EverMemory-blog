@@ -112,9 +112,14 @@
       教训已固化为规范：`AGENTS.md`「Reuse a similar design」+ `rules/project-rules.md` §9，
       两处都补了边界——「照抄同一个部件在同一种状态下的处理，保留元素自己拥有的结构」。
 
-- [x] **0.3.2 预览页中间分隔线固定宽度**（2026-11-30 完成，`4b237d68`）
-      做法：`border-left` 改为 `::before` 绝对定位，`height: min(calc(100vh - 9rem), 60rem)`。
-      **实测**：伪元素 `width: 0.997px`、`height: 957.99px`、`background: rgba(255,255,255,0.08)`。
+- [x] **0.3.2 预览页中间分隔线固定长度**（2026-11-30 完成，`4b237d68` → 重做 `66944fdf`）
+      **第一次失败**（`4b237d68`）：伪元素挂在 `.media-detail` 上，而它是 `overflow-y: auto` 的滚动容器，
+      线会跟着内容滚走；且 `height` 写成 `min(100vh-9rem, 60rem)` 是硬编码上限，不是跟随列高。
+      **第二次失败**：仅把线挪到 wrapper，但 wrapper 被网格列撑到 **3437px**，线变成一条远超视口的超长竖线。
+      **最终做法**（`66944fdf`）：wrapper 承载线（不滚动），并给它 `max-height: calc(100vh - 9rem)`
+      + `position: sticky; top: 1.5rem`，`::before` 用 `top:0; bottom:0` 跟随 wrapper 高度。
+      **实测**：wrapper 高度 3437 → **724px**，与面板 724px 一致；滚动前后 `top` 恒为 265（不随滚动位移）；
+      线宽 `0.997px`、颜色 `rgba(255,255,255,0.08)`。
 
 - [x] **0.3.3 「替换」按钮文本改为「重命名」**（2026-11-30 完成，`4b237d68`）
       范围：i18n 键 + 六语言（`en` / `ja` / `ru` / `zh_CN` / `zh_TW`）。
