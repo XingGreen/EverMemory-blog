@@ -473,7 +473,7 @@ export const ja: Translation = {
 	[Key.adminSettingsOverview]: "設定の概要",
 	[Key.adminBackHome]: "サイトに戻る",
 	[Key.adminMediaLibrary]: "メディアライブラリ",
-	[Key.adminMediaReplace]: "置き換え",
+	[Key.adminMediaReplace]: "名前を変更",
 	[Key.adminMediaPreview]: "ファイルプレビュー",
 	[Key.adminMediaCopyLink]: "リンクをコピー",
 	[Key.adminMediaStats]: "{count} 件 · {size}",

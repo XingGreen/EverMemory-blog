@@ -460,7 +460,7 @@ export const zh_CN: Translation = {
 	[Key.adminSettingsOverview]: "配置概览",
 	[Key.adminBackHome]: "返回前台",
 	[Key.adminMediaLibrary]: "媒体库",
-	[Key.adminMediaReplace]: "替换",
+	[Key.adminMediaReplace]: "重命名",
 	[Key.adminMediaPreview]: "文件预览",
 	[Key.adminMediaCopyLink]: "复制链接",
 	[Key.adminMediaStats]: "{count} 张 · {size}",

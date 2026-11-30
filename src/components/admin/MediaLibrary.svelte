@@ -660,21 +660,30 @@ onMount(() => {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		/* 参考项目视图切换实测 213px 宽、58px 高 */
+		/* 参考项目视图切换实测 213px 宽、38px 高 */
 		padding: 0.75rem 1.125rem;
 		border: none;
 		border-radius: 0.5rem;
+		/* 未选中态必须完全透明：容器底已经给出了分组感，再叠一层就成了「两个都选中」。 */
 		background: transparent;
 		font: inherit;
 		font-size: 0.875rem;
-		/* 文字是主色而非 deep-text：参考项目实测 oklch(0.75 0.14 270) */
-		color: var(--primary);
+		color: var(--content-meta);
 		cursor: pointer;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
 	}
 
+	.media-view-switch button:hover:not(.selected) {
+		color: var(--deep-text);
+	}
+
+	/* 选中态底色用主色：灰底读作「不可用」，主色才读作「当前这个」。
+	   文字落在主色底上，用 --primary-foreground 保证对比度。 */
 	.media-view-switch button.selected {
-		background: color-mix(in srgb, var(--deep-text) 14%, var(--card-bg));
-		color: var(--primary);
+		background: var(--primary);
+		color: var(--primary-foreground);
 	}
 
 	/* 网格：5 / 4 / 3 / 2 列，与参考项目一致 */
@@ -820,14 +829,17 @@ onMount(() => {
 		color: var(--content-meta);
 	}
 
+	/* 详情面板的操作按钮：实心底板，不用描线。
+	   项目里没有「无色描线按钮」这一级——ADMIN_UI.md §7 只有 primary / soft / ghost /
+	   destructive 四种。按钮靠底板与悬停区分，不靠 1px 边框。 */
 	.media-btn {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
 		padding: 0.625rem 1rem;
-		border: 1px solid var(--line-divider);
+		border: none;
 		border-radius: 0.625rem;
-		background: transparent;
+		background: var(--btn-regular-bg);
 		font: inherit;
 		font-size: var(--admin-fs-body, 0.875rem);
 		color: var(--deep-text);
@@ -835,7 +847,8 @@ onMount(() => {
 	}
 
 	.media-btn:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+		background: var(--btn-regular-bg-hover);
+		color: var(--primary);
 	}
 
 	.media-btn.danger {
@@ -897,9 +910,22 @@ onMount(() => {
 		gap: 0.75rem;
 		min-width: 0;
 		padding-left: 1.5rem;
-		border-left: 1px solid var(--line-divider);
 		max-height: calc(100vh - 9rem);
 		overflow-y: auto;
+	}
+
+	/* 分隔线固定长度，不随面板内容伸缩：
+	   用 border 会跟着内容高度长短不一，短内容时那截线像断掉的。
+	   伪元素给定长度，面板再高，线也始终是同一段。 */
+	.media-detail::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 1px;
+		height: min(calc(100vh - 9rem), 60rem);
+		background: var(--line-divider);
+		pointer-events: none;
 	}
 
 	.detail-head {
@@ -990,8 +1016,10 @@ onMount(() => {
 		cursor: pointer;
 	}
 
+	/* 删除是操作按钮，不是链接：不能用下划线或删除线示意可点（ADMIN_UI.md §7）。
+	   情绪由 --destructive 文字色承担，悬停只加深文字，不加任何线。 */
 	.detail-delete:hover {
-		text-decoration: line-through;
+		color: color-mix(in srgb, var(--destructive) 80%, var(--deep-text));
 	}
 
 	.detail-meta {
