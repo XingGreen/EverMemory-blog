@@ -482,6 +482,7 @@ onMount(() => {
 					     标题「文件预览」+ 关闭；大图；完整文件名（可换行不截断）；
 					     「尺寸 × 尺寸 · 体积」一行；引用状态一行；
 					     [复制链接] [替换]；删除独立成行、红色文字。 -->
+					<div class="media-detail-wrap">
 					<aside class="media-detail" aria-label={i18n(I18nKey.adminMediaPreview)}>
 						<header class="detail-head">
 							<h2>{i18n(I18nKey.adminMediaPreview)}</h2>
@@ -548,6 +549,7 @@ onMount(() => {
 							</button>
 						{/if}
 					</aside>
+					</div>
 				{/if}
 			</div>
 		{/if}
@@ -918,21 +920,31 @@ onMount(() => {
 		flex-direction: column;
 		gap: 0.75rem;
 		min-width: 0;
-		padding-left: 1.5rem;
+		/* 左内边距移到 .media-detail-wrap：那里的 padding 同时为分隔线留出了位置 */
 		max-height: calc(100vh - 9rem);
 		overflow-y: auto;
 	}
 
-	/* 分隔线固定长度，不随面板内容伸缩：
-	   用 border 会跟着内容高度长短不一，短内容时那截线像断掉的。
-	   伪元素给定长度，面板再高，线也始终是同一段。 */
-	.media-detail::before {
+	/* 分隔线挂在 wrapper 上，不挂在滚动容器里。
+   .media-detail 自己是 overflow-y: auto：伪元素放在它内部会随内容滚走，
+   面板一滚就只剩上面一截线。wrapper 本身不滚动，线才留得住。 */
+	.media-detail-wrap {
+		position: sticky;
+		top: 1.5rem;
+		align-self: start;
+		padding-left: 1.5rem;
+		/* 高度的上限必须和面板一致：网格列有 16 张图时，这一列会被撑到 3400px 以上，
+		   分隔线跟着变成一条远超视口的超长竖线。夹在视口内，线才是「一屏那么长」。 */
+		max-height: calc(100vh - 9rem);
+	}
+
+	.media-detail-wrap::before {
 		content: "";
 		position: absolute;
 		left: 0;
 		top: 0;
+		bottom: 0;
 		width: 1px;
-		height: min(calc(100vh - 9rem), 60rem);
 		background: var(--line-divider);
 		pointer-events: none;
 	}
