@@ -91,15 +91,45 @@ Declared in `tsconfig.json`: `@components/*`, `@assets/*`, `@constants/*`, `@uti
 
 ## Tests
 
-Vitest in a Node environment (`tests/`). Coverage focuses on the admin toolchain, where
-mistakes are expensive.
+Vitest in a Node environment (`tests/`). 24 files, 293 cases. Coverage focuses on the admin
+toolchain, where mistakes are expensive.
 
-- `tests/auth.test.ts` — JWT signing and verification, tampering, expiry boundaries, token
-  version invalidation, missing `sid`, role checks, `requireAuth` 401 branches, cookie flags
-- `tests/session-store.test.ts` — session registration and expiry, revocation,
-  `touch` throttling, `describeDevice`, `verifyDeleted` race handling
-- `tests/remark-mdx-flatten.test.ts`, `tests/mdx-runtime.test.ts`, `tests/mdx-preview.test.ts`
-  — the MD/MDX preview channels
+**Auth and sessions**
+
+- `auth.test.ts` — JWT signing and verification, tampering, expiry boundaries, token version
+  invalidation, missing `sid`, role checks, `requireAuth` 401 branches, cookie flags
+- `auth-jwt-secret.test.ts` — secret resolution order and the production guard
+- `auth-logout.test.ts` — clearing of the session cookie
+- `session-store.test.ts` — registration and expiry, revocation, `touch` throttling,
+  `describeDevice`
+
+**Storage and persistence**
+
+- `persist-store.test.ts` — file / KV backends, key validation, breaker behaviour
+- `github-commit-files.test.ts` — the single GraphQL commit path, including deletion-only
+  batches and error surfacing
+- `export-bundle.test.ts` — bundle assembly for export and import
+- `zip.test.ts` — the self-built zip writer and reader
+
+**Markdown and MDX preview**
+
+- `remark-mdx-flatten.test.ts`, `mdx-runtime.test.ts`, `mdx-preview.test.ts` — the MD/MDX
+  preview channels and the flatten fallback
+
+**Admin shell and configuration**
+
+- `admin-config-snapshot.test.ts` — build-time config snapshot generation
+- `admin-path-guard.test.ts` — route and path guarding
+- `admin-probe.test.ts`, `admin-secrets.test.ts` — service probing and secret metadata
+- `admin-session.test.ts` — session listing and revocation endpoints
+- `bootstrap-mode.test.ts` — the first-run `canBootstrap` gate
+- `tab-lock.test.ts` — the single-tab route lock
+- `audit-log.test.ts`, `alert.test.ts`, `reading-stats.test.ts` — supporting utilities
+
+**Content and safety**
+
+- `taxonomy.test.ts`, `taxonomy-batch.test.ts` — category / tag registry and batch writes
+- `turnstile.test.ts` — the optional bot check
 
 Conventions:
 
