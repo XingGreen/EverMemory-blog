@@ -462,7 +462,7 @@ export const zh_TW: Translation = {
 	[Key.adminSettingsOverview]: "設定總覽",
 	[Key.adminBackHome]: "返回前台",
 	[Key.adminMediaLibrary]: "媒體庫",
-	[Key.adminMediaReplace]: "替換",
+	[Key.adminMediaReplace]: "重新命名",
 	[Key.adminMediaPreview]: "檔案預覽",
 	[Key.adminMediaCopyLink]: "複製連結",
 	[Key.adminMediaStats]: "{count} 張 · {size}",

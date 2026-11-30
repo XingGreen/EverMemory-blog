@@ -477,7 +477,7 @@ export const en: Translation = {
 	[Key.adminSettingsOverview]: "Configuration Overview",
 	[Key.adminBackHome]: "Back to site",
 	[Key.adminMediaLibrary]: "Media library",
-	[Key.adminMediaReplace]: "Replace",
+	[Key.adminMediaReplace]: "Rename",
 	[Key.adminMediaPreview]: "File preview",
 	[Key.adminMediaCopyLink]: "Copy link",
 	[Key.adminMediaStats]: "{count} files · {size}",

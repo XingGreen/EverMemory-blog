@@ -477,7 +477,7 @@ export const ru: Translation = {
 	[Key.adminSettingsOverview]: "Обзор конфигурации",
 	[Key.adminBackHome]: "На сайт",
 	[Key.adminMediaLibrary]: "Медиатека",
-	[Key.adminMediaReplace]: "Заменить",
+	[Key.adminMediaReplace]: "Переименовать",
 	[Key.adminMediaPreview]: "Предпросмотр файла",
 	[Key.adminMediaCopyLink]: "Копировать ссылку",
 	[Key.adminMediaStats]: "{count} файлов · {size}",
