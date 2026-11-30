@@ -189,6 +189,11 @@ to re-derive it.
   missing before adding one.
 - **Do not widen it.** Reuse covers the visual and interaction definition. It is not a licence to
   refactor the component you are borrowing from.
+- **Reuse the matching part, keep the rest.** Copy the treatment that answers the same question —
+  a selected state, a hover, a row's rhythm — and leave the element's own structure intact. A
+  segmented toggle owns its track; a card owns its border. Deleting the control's own background
+  because the reference element has none is not reuse: the reference solved a different problem,
+  and the track is what tells the user the options belong together.
 
 ## 10. Reference projects
 
