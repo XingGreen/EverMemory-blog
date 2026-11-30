@@ -31,8 +31,8 @@
 
 - [x] 导航栏「Firefly 链接」子菜单——经核实整块在 `/* */` 块注释内，前端不存在，按用户指示直接忽略（2026-11-18 勾选）。另：排查中在自研 admin API（post-asset.ts）发现 User-Agent "Firefly-Blog" 上游痕迹，已改为 "EverMemory-Blog"
 
-- [ ] package.json 的 `"license": "ISC"` 与项目 MIT LICENSE 不一致（2026-11-15）
-- [ ] README.en.md 缺 GPL 灵感来源声明（2026-11-15）
+- [x] ~~package.json 的 `"license": "ISC"` 与项目 MIT LICENSE 不一致~~ **不成立**（2026-11-30 核实）：`package.json` 的 `license` 字段为 `MIT`，与 LICENSE 一致
+- [x] ~~README.en.md 缺 GPL 灵感来源声明~~ **不成立**（2026-11-30 核实）：`README.en.md:187` 已有该声明，五个语言版本均齐备
 
 ## 架构待办
 
