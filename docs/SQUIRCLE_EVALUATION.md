@@ -1,7 +1,8 @@
 # C1 连续曲线圆角（squircle）方案评估
 
-> 依据 AGENTS.md「先给方案再写代码」：本文只评估，不改代码。
-> 待用户确认后再实施。
+> 依据 AGENTS.md「先给方案再写代码」：本文最初只评估，不改代码。
+> **实施状态（2026-11-30）**：已落地并升级为可配置项，见文末「五、实施结果」。本文的
+> 「一、现状」记录的是实施前的状态，保留作为决策背景。
 
 ## 一、现状
 
@@ -9,7 +10,7 @@
 - 圆角令牌在 `src/styles/variables.styl` 第 253–259 行：
   `--radius-sm: 0.25rem` / `md: 0.375rem` / `lg: 0.5rem` / `xl: 0.75rem` /
   `2xl: 1rem` / `3xl: 1.5rem` / `full: 9999px`，另有 `--radius-large: 1rem`。
-- **未实现任何 squircle**（`squircle` / `corner-shape` 全库零命中）。
+- ~~**未实现任何 squircle**~~（实施前：`squircle` / `corner-shape` 全库零命中）。**现已实现**，见文末。
 - `docs/ADMIN_UI.md` 未对圆角形状作规定，只涉及尺寸。
 
 ## 二、技术能力实测
@@ -119,3 +120,51 @@ corner-shape: squircle;   /* 把圆锥曲线的圆角变成超椭圆 */
    这是可选优化，不做也能用。
 
 确认后我再动代码。
+
+---
+
+## 六、实施结果（2026-11-30）
+
+结论：**方案 A 已落地，并升级为配置项**（提交 `8449e303`）。
+
+### 落地方式
+
+通配一条规则覆盖整个后台，不改任何一处 `border-radius`：
+
+```css
+.admin-shell,
+.admin-shell * {
+  corner-shape: var(--admin-corner-shape);
+}
+```
+
+变量由 `adminConfig.cornerShape` 下发：`AdminDashboard` 计算后写成内联
+`--admin-corner-shape`，`admin.css` 里的值只是兜底。
+
+**可配置**：`/admin/settings/admin/` →「圆角形状（连续曲线 / 普通圆弧）」下拉，取值
+`squircle`（默认）或 `round`。
+
+### 实测计算值（Chrome 157，headless）
+
+| 声明值 | 计算值 | 说明 |
+| :--- | :--- | :--- |
+| `round` | `superellipse(1)` | 普通圆弧 |
+| `squircle` | `superellipse(2)` | 连续曲线（超椭圆） |
+| `bevel` | `superellipse(0)` | 斜切 |
+| `notch` | `superellipse(-infinity)` | 内凹 |
+| `scoop` | `superellipse(-1)` | 内弧 |
+
+### 重要发现：参考项目并没有用 squircle
+
+`E:\flare-stack-blog` 全仓（582 个样式/源码文件）**搜不到 `corner-shape`**，
+其后台卡片计算值为 `superellipse(1)`，即普通圆弧。
+
+因此 squircle 是**本项目自己的选择**，不是与参考项目对齐的结果。这也解释了为什么
+它应当独立成配置项：设计基准是 flare-stack-blog，而这一项刻意偏离基准，需要能被关掉。
+
+### 仍待处理
+
+- 正圆元素靠类名白名单排除（`.sidebar-collapse` / `.menu-toggle` / `.user-avatar` /
+  `.post-status-dot` / `.tour-icon` / `.stage-seg`），另支持 `[data-corner="round"]`。
+  新增正圆组件时白名单要同步，否则会被切成「不方不圆」。
+- Safari / Firefox 不支持 `corner-shape`，直接降级为普通圆弧——与 `round` 档一致，无副作用。

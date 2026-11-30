@@ -127,6 +127,12 @@
 
 ### §0.6 动画规范
 
+- [x] **0.6.0 开屏动画暂时关闭**（2026-11-30 完成，`8449e303`）
+      做法：`AdminEntryVeil.svelte` 加 `ENTRY_VEIL_ENABLED = false`，初始相位直接取 `done`。
+      **关键点**：遮罩是 SSR 输出，只在 `onMount` 里改相位会让首屏先渲染一帧黑幕；
+      必须让初始值就是 `done`，SSR 才不输出节点。实测 `document.querySelector('.intro-black')` = null。
+      恢复方式：把常量改回 `true`，时间线仍在 `onMount` 里。
+
 - [ ] **0.6.1 已批准的 UI/UX 设计，下一轮必须补动画**（2026-11-30 确立为常驻规则）
       含义：设计通过验收 ≠ 完工；下一轮开启前必须为该设计补上对应动效并能演示。
       约束：所有动效遵守 `rules/a11y.md` §6——`prefers-reduced-motion` 下折叠到近零时长；
@@ -387,6 +393,16 @@ shows an underline」。但项目里每一处 `.link-btn` 都是 `<button>`，�
       修法：`:focus` 留边框变色、`:focus-visible` 补 2px 轮廓；后台交互元素统一补轮廓。
       实测 43/43 类控件有焦点指示。**注**：首轮报「36 类缺失」是误判——未聚焦时读 outline 恒为 none。
 - [x] B5 路由转场：**已完成**。applyRoute 增加 animate 参数，首次同步（后台刷新/直接打开链接）传 false。实测刷新 hasAnim=false、内部导航 t+150 播 / t+600 自动摘、animationstart+end 都触发。前后台互切是整页加载，走 AdminEntryVeil（该组件状态见上方失败记录）。
+- [x] **连续圆角改为可配置项**（2026-11-30 完成，`8449e303`）
+      新增 `adminConfig.cornerShape`（`"squircle" | "round"`，默认 squircle），
+      登记为 `/admin/settings/admin/` 的可视化下拉项，标签「圆角形状（连续曲线 / 普通圆弧）」。
+      链路：`adminConfig` → `AdminDashboard` 计算 → 内联 `--admin-corner-shape` →
+      `admin.css` 的 `.admin-shell, .admin-shell *` 通配规则消费。
+      **实测（Chrome 157）**：`round` → `superellipse(1)`，`squircle` → `superellipse(2)`；
+      设置页下拉两选项均渲染，值 `squircle`，`.admin-layout` 上变量读回 `squircle`。
+      **重要发现**：参考项目 flare-stack-blog 用的是**普通圆弧**（实测 `superellipse(1)`），
+      全仓搜不到 `corner-shape`。squircle 是本项目**自己的选择**，不是对齐参考项目的结果——
+      这正是它需要独立配置项的原因。已写进 `admin.css` 注释。
 - [x] C1 连续曲线圆角（squircle）：**已完成**（645ba9c9）。用原生 `corner-shape: squircle`
       一条通配规则覆盖后台，替代 293 处 `border-radius` 逐改；仅限 `.admin-shell`，前台不动。
       正圆元素按类名排除（实测 17 个），保持正圆。评估见 `docs/SQUIRCLE_EVALUATION.md`。
