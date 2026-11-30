@@ -1,0 +1,1063 @@
+<script lang="ts">
+import { onMount } from "svelte";
+import AdminPage from "./AdminPage.svelte";
+import ConfirmDialog from "./ConfirmDialog.svelte";
+import Icon from "@/components/common/Icon.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+/**
+ * 媒体库。
+ *
+ * 版式逐条对照 flare-stack-blog 的真实界面（localhost:3000/admin/media）：
+ *   - 页头：标题 + 「N 张 · 共 X MB」小字，右侧只有上传按钮，没有搜索框
+ *   - 工具行：左侧「全部 N / 未引用 M」tab，右侧「网格 / 清单」视图切换
+ *   - 缩略图：正方形、圆角，正常态无描边，未引用不描边也不加角标，
+ *     只在文件名下的元信息里写「未引用 · 68.82 KB」
+ *   - 底部：「已加载全部」或「加载更多」
+ *   - 点图：右侧滑出详情面板
+ */
+
+interface MediaItem {
+	path: string;
+	name: string;
+	size: number;
+	mtime: number;
+	root: "posts" | "public";
+	usedBy: string[];
+}
+
+let items = $state<MediaItem[]>([]);
+let loading = $state(true);
+let error = $state("");
+let writable = $state(false);
+
+let totalCount = $state(0);
+let unusedCount = $state(0);
+let totalBytes = $state(0);
+
+let unusedOnly = $state(false);
+let view = $state<"grid" | "list">("grid");
+
+let selected = $state<MediaItem | null>(null);
+let uploadInput = $state<HTMLInputElement | undefined>();
+let busy = $state(false);
+
+/** 删除确认 */
+let pendingDelete = $state<MediaItem | null>(null);
+/** 重命名 */
+let renaming = $state<MediaItem | null>(null);
+let renameValue = $state("");
+/** 拖拽 */
+let dragging = $state(false);
+let dragDepth = 0;
+/** 分页 */
+let visibleCount = $state(60);
+
+const visibleItems = $derived(items.slice(0, visibleCount));
+const hasMore = $derived(items.length > visibleCount);
+
+function previewUrl(item: MediaItem): string {
+	return `/api/admin/post-asset/?path=${encodeURIComponent(item.path)}`;
+}
+
+function formatBytes(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+	return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function insertPath(item: MediaItem): string {
+	return item.root === "public" ? `/${item.name}` : `./images/${item.name}`;
+}
+
+async function load() {
+	loading = true;
+	error = "";
+	try {
+		const params = new URLSearchParams({ root: "posts", sort: "mtime" });
+		if (unusedOnly) params.set("unused", "1");
+		const res = await fetch(`/api/admin/media/?${params}`, { cache: "no-store" });
+		const data = await res.json();
+		if (!res.ok || !data.success) {
+			error = data?.message ?? `加载失败（HTTP ${res.status}）`;
+			return;
+		}
+		items = data.items ?? [];
+		totalCount = data.total ?? items.length;
+		unusedCount = data.unusedCount ?? 0;
+		totalBytes = data.totalBytes ?? 0;
+		writable = data.writable === true;
+	} catch (err) {
+		error = err instanceof Error ? err.message : String(err);
+	} finally {
+		loading = false;
+	}
+}
+
+async function uploadFile(file: File) {
+	if (!writable) return;
+	busy = true;
+	try {
+		const buffer = await file.arrayBuffer();
+		const bytes = new Uint8Array(buffer);
+		let binary = "";
+		for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+		await fetch("/api/admin/media/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action: "upload", root: "posts", name: file.name, data: btoa(binary) }),
+		});
+		await load();
+	} finally {
+		busy = false;
+	}
+}
+
+async function doRename() {
+	const item = renaming;
+	const next = renameValue.trim();
+	if (!item || !next || next === item.name) {
+		renaming = null;
+		return;
+	}
+	busy = true;
+	try {
+		await fetch("/api/admin/media/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action: "rename", root: item.root, from: item.name, to: next }),
+		});
+		renaming = null;
+		selected = null;
+		await load();
+	} finally {
+		busy = false;
+	}
+}
+
+async function doDelete() {
+	const item = pendingDelete;
+	if (!item) return;
+	busy = true;
+	try {
+		await fetch("/api/admin/media/", {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ path: item.path }),
+		});
+		pendingDelete = null;
+		selected = null;
+		await load();
+	} finally {
+		busy = false;
+	}
+}
+
+async function copyPath(item: MediaItem) {
+	try {
+		await navigator.clipboard.writeText(insertPath(item));
+	} catch {
+		// 剪贴板不可用时静默失败，用户可手动选中
+	}
+}
+
+function onDragEnter(event: DragEvent) {
+	if (!event.dataTransfer?.types.includes("Files")) return;
+	event.preventDefault();
+	dragDepth += 1;
+	dragging = true;
+}
+
+function onDragOver(event: DragEvent) {
+	if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+}
+
+function onDragLeave(event: DragEvent) {
+	event.preventDefault();
+	dragDepth = Math.max(0, dragDepth - 1);
+	if (dragDepth === 0) dragging = false;
+}
+
+async function onDrop(event: DragEvent) {
+	event.preventDefault();
+	dragDepth = 0;
+	dragging = false;
+	const files = Array.from(event.dataTransfer?.files ?? []).filter((f) =>
+		f.type.startsWith("image/"),
+	);
+	if (!files.length || !writable) return;
+	busy = true;
+	try {
+		for (const file of files) await uploadFile(file);
+	} finally {
+		busy = false;
+	}
+}
+
+/**
+ * 列数变化时的位移过渡（照搬 flare 的 useMediaGridMotion）。
+ *
+ * 侧边栏开合会改变容器宽度，网格列数随之变化（5 → 6），瓦片整体跳到新位置。
+ * 这里用 FLIP 把「跳变」变成「滑过去」：记录旧坐标 → 让浏览器重排 →
+ * 从旧位置补一段位移。
+ *
+ * 用 $effect 而不是 onMount：bind:this 的元素在 onMount 时还没赋值，
+ * 那时 observe 会静默跳过，动画一次都不会跑（实测 count: 0）。
+ */
+const LAYOUT_DURATION = 320;
+
+let gridEl = $state<HTMLDivElement | null>(null);
+
+$effect(() => {
+	const grid = gridEl;
+	if (!grid) return;
+
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+	let previous: Array<{ el: HTMLElement; x: number; y: number }> = [];
+	let columns = 0;
+	const animations = new Map<HTMLElement, Animation>();
+
+	const read = () =>
+		Array.from(grid.querySelectorAll<HTMLElement>(".media-tile"), (el) => ({
+			el,
+			x: el.offsetLeft,
+			y: el.offsetTop,
+		}));
+
+	const countColumns = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+
+	previous = read();
+	columns = countColumns();
+
+	const observer = new ResizeObserver(() => {
+		const nextColumns = countColumns();
+		const next = read();
+
+		if (nextColumns !== columns) {
+			const oldByEl = new Map(previous.map((p) => [p.el, p]));
+			for (const item of next) {
+				const old = oldByEl.get(item.el);
+				if (!old) continue;
+				const matrix = new DOMMatrixReadOnly(getComputedStyle(item.el).transform);
+				const dx = old.x - item.x + matrix.e;
+				const dy = old.y - item.y + matrix.f;
+				if (dx === 0 && dy === 0) continue;
+
+				animations.get(item.el)?.cancel();
+				animations.set(
+					item.el,
+					item.el.animate(
+						[
+							{ transform: `translate(${dx}px, ${dy}px)` },
+							{ transform: "translate(0, 0)" },
+						],
+						{ duration: LAYOUT_DURATION, easing: "cubic-bezier(0.25, 0.8, 0.25, 1)" },
+					),
+				);
+			}
+		}
+
+		previous = next;
+		columns = nextColumns;
+	});
+
+	observer.observe(grid);
+
+	return () => {
+		observer.disconnect();
+		for (const a of animations.values()) a.cancel();
+	};
+});
+
+onMount(() => {
+	void load();
+});
+</script>
+
+<AdminPage title={i18n(I18nKey.adminMediaLibrary)}>
+	{#snippet actions()}
+		{#if writable}
+			<button class="media-upload" onclick={() => uploadInput?.click()} disabled={busy}>
+				<Icon icon="material-symbols:upload" />
+				<span>{i18n(I18nKey.adminMediaUpload)}</span>
+			</button>
+			<input
+				type="file"
+				accept="image/*"
+				multiple
+				hidden
+				bind:this={uploadInput}
+				onchange={async (e) => {
+					const files = Array.from(e.currentTarget.files ?? []);
+					e.currentTarget.value = "";
+					for (const file of files) await uploadFile(file);
+				}}
+			/>
+		{/if}
+	{/snippet}
+
+	<div
+		class="media-workspace"
+		ondragenter={onDragEnter}
+		ondragover={onDragOver}
+		ondragleave={onDragLeave}
+		ondrop={onDrop}
+		role="region"
+		aria-label={i18n(I18nKey.adminMediaLibrary)}
+	>
+		<!-- 统计小字：与参考项目一致，标题下方一行「N 张 · 共 X MB」 -->
+		<p class="media-stats">
+			{i18n(I18nKey.adminMediaStats)
+				.replace("{count}", String(totalCount))
+				.replace("{size}", formatBytes(totalBytes))}
+		</p>
+
+		<!-- 工具行：左 tab、右视图切换 -->
+		<div class="media-toolbar">
+			<div class="media-tabs" role="tablist">
+				<button
+					role="tab"
+					aria-selected={!unusedOnly}
+					class:active={!unusedOnly}
+					onclick={() => {
+						unusedOnly = false;
+						selected = null;
+						void load();
+					}}
+				>
+					{i18n(I18nKey.adminMediaFilterAll)}
+					<span class="tab-n">{totalCount}</span>
+				</button>
+				<button
+					role="tab"
+					aria-selected={unusedOnly}
+					class:active={unusedOnly}
+					onclick={() => {
+						unusedOnly = true;
+						selected = null;
+						void load();
+					}}
+				>
+					{i18n(I18nKey.adminMediaUnused)}
+					<span class="tab-n">{unusedCount}</span>
+				</button>
+			</div>
+
+			<!-- 图标实心与否只编码选中状态（ADMIN_UI.md §7a）：
+			     选中的视图用实心，未选中的用线框。
+			     list 没有 outline 变体，故统一用 view-list / view-list-outline 这一对。 -->
+			<div class="media-view-switch" role="group" aria-label={i18n(I18nKey.adminMediaView)}>
+				<button
+					aria-pressed={view === "grid"}
+					class:selected={view === "grid"}
+					onclick={() => (view = "grid")}
+				>
+					<Icon
+						icon={view === "grid"
+							? "material-symbols:grid-view"
+							: "material-symbols:grid-view-outline"}
+					/>
+					<span>{i18n(I18nKey.adminMediaViewGrid)}</span>
+				</button>
+				<button
+					aria-pressed={view === "list"}
+					class:selected={view === "list"}
+					onclick={() => (view = "list")}
+				>
+					<Icon
+						icon={view === "list"
+							? "material-symbols:view-list"
+							: "material-symbols:view-list-outline"}
+					/>
+					<span>{i18n(I18nKey.adminMediaViewList)}</span>
+				</button>
+			</div>
+		</div>
+
+		{#if error}
+			<div class="media-empty" role="alert">
+				<p>{error}</p>
+				<button class="media-btn" onclick={() => load()}>{i18n(I18nKey.postRetry)}</button>
+			</div>
+		{:else if loading}
+			<div class="media-empty"><p>{i18n(I18nKey.postLoading)}</p></div>
+		{:else if items.length === 0}
+			<div class="media-empty">
+				<p>{unusedOnly ? i18n(I18nKey.adminMediaUnusedEmpty) : i18n(I18nKey.adminMediaEmpty)}</p>
+				<button
+					class="media-btn"
+					onclick={() => {
+						if (unusedOnly) {
+							unusedOnly = false;
+							void load();
+						} else {
+							uploadInput?.click();
+						}
+					}}
+				>
+					{unusedOnly ? i18n(I18nKey.adminMediaFilterAll) : i18n(I18nKey.adminMediaUpload)}
+				</button>
+			</div>
+		{:else}
+			<div class="media-body" class:has-preview={selected !== null}>
+				<div class="media-browser">
+					{#if view === "grid"}
+						<div class="media-grid" bind:this={gridEl}>
+							{#each visibleItems as item (item.path)}
+								<button class="media-tile" onclick={() => (selected = item)}>
+									<span
+										class="media-thumb"
+										class:selected={selected?.path === item.path}
+									>
+										<img src={previewUrl(item)} alt={item.name} loading="lazy" />
+									</span>
+									<span class="media-info">
+										<span class="media-name" title={item.name}>{item.name}</span>
+										<span class="media-meta">
+											{#if item.usedBy.length === 0}
+												<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
+											{:else}
+												<span
+													>{i18n(I18nKey.adminMediaUsedBy).replace(
+														"{count}",
+														String(item.usedBy.length),
+													)}</span
+												>
+											{/if}
+											<span>·</span>
+											<span>{formatBytes(item.size)}</span>
+										</span>
+									</span>
+								</button>
+							{/each}
+						</div>
+					{:else}
+						<div class="media-list">
+							{#each visibleItems as item (item.path)}
+								<button
+									class="media-row"
+									class:selected={selected?.path === item.path}
+									onclick={() => (selected = item)}
+								>
+									<span class="row-thumb">
+										<img src={previewUrl(item)} alt={item.name} loading="lazy" />
+									</span>
+									<span class="row-main">
+										<span class="media-name" title={item.name}>{item.name}</span>
+										<span class="media-meta">
+											{#if item.usedBy.length === 0}
+												<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
+											{:else}
+												<span
+													>{i18n(I18nKey.adminMediaUsedBy).replace(
+														"{count}",
+														String(item.usedBy.length),
+													)}</span
+												>
+											{/if}
+											<span>·</span>
+											<span>{formatBytes(item.size)}</span>
+										</span>
+									</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
+
+					<footer class="media-browser-footer">
+						{#if hasMore}
+							<button class="media-btn" onclick={() => (visibleCount += 60)}>
+								{i18n(I18nKey.adminMediaLoadMore)}
+							</button>
+						{:else}
+							<span>{i18n(I18nKey.adminMediaAllLoaded)}</span>
+						{/if}
+					</footer>
+				</div>
+
+				{#if selected}
+					<!-- 详情面板：结构逐条对照参考项目（localhost:3000/admin/media）：
+					     标题「文件预览」+ 关闭；大图；完整文件名（可换行不截断）；
+					     「尺寸 × 尺寸 · 体积」一行；引用状态一行；
+					     [复制链接] [替换]；删除独立成行、红色文字。 -->
+					<aside class="media-detail" aria-label={i18n(I18nKey.adminMediaPreview)}>
+						<header class="detail-head">
+							<h2>{i18n(I18nKey.adminMediaPreview)}</h2>
+							<button
+								class="detail-close"
+								onclick={() => (selected = null)}
+								aria-label={i18n(I18nKey.announcementClose)}
+							>
+								<Icon icon="material-symbols:close" />
+							</button>
+						</header>
+
+						<div class="detail-preview">
+							<img src={previewUrl(selected)} alt={selected.name} />
+						</div>
+
+						<!-- 完整文件名：参考项目里不截断，长名字换行显示 -->
+						<p class="detail-name">{selected.name}</p>
+
+						<!-- 尺寸 · 体积：对应参考项目的「4966 × 3500 · 633.35 KB」 -->
+						<p class="detail-dims">
+							{#if selected.width && selected.height}
+								{selected.width} × {selected.height} ·
+							{/if}
+							{formatBytes(selected.size)}
+						</p>
+
+						<p class="detail-usage">
+							{#if selected.usedBy.length === 0}
+								{i18n(I18nKey.adminMediaUnusedBadge)}
+							{:else}
+								{i18n(I18nKey.adminMediaUsedBy).replace("{count}", String(selected.usedBy.length))}
+							{/if}
+						</p>
+
+						<div class="detail-actions">
+							<!-- 图标形状对齐参考项目：复制=双方块，替换=上箭头+托盘 -->
+							<button class="media-btn" onclick={() => copyPath(selected)}>
+								<Icon icon="material-symbols:content-copy-outline" />
+								<span>{i18n(I18nKey.adminMediaCopyLink)}</span>
+							</button>
+							<button
+								class="media-btn"
+								onclick={() => {
+									renaming = selected;
+									renameValue = selected.name;
+								}}
+							>
+								<Icon icon="material-symbols:upload" />
+								<span>{i18n(I18nKey.adminMediaReplace)}</span>
+							</button>
+						</div>
+
+						{#if renaming?.path === selected.path}
+							<div class="detail-rename">
+								<input bind:value={renameValue} class="media-input" />
+								<button class="media-btn" onclick={() => doRename()}>{i18n(I18nKey.taxonomyConfirm)}</button>
+								<button class="media-btn" onclick={() => (renaming = null)}>{i18n(I18nKey.postCancel)}</button>
+							</div>
+						{:else if writable}
+							<!-- 删除独立成行、红色文字，与参考项目一致 -->
+							<button class="detail-delete" onclick={() => (pendingDelete = selected)}>
+								{i18n(I18nKey.adminMediaDelete)}
+							</button>
+						{/if}
+					</aside>
+				{/if}
+			</div>
+		{/if}
+
+		{#if dragging && writable}
+			<div class="media-drop" aria-hidden="true">{i18n(I18nKey.adminMediaDropHint)}</div>
+		{/if}
+	</div>
+</AdminPage>
+
+<ConfirmDialog
+	open={pendingDelete !== null}
+	title={i18n(I18nKey.adminMediaDelete)}
+	body={i18n(I18nKey.adminMediaDeleteConfirm).replace("{name}", pendingDelete?.name ?? "")}
+	tone="danger"
+	confirmText={i18n(I18nKey.adminMediaDelete)}
+	onConfirm={() => void doDelete()}
+	onCancel={() => (pendingDelete = null)}
+/>
+
+<style>
+	.media-upload {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 2.625rem;
+		padding: 0 1.125rem;
+		border: none;
+		border-radius: 0.75rem;
+		background: var(--primary);
+		color: var(--page-bg);
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.media-upload:hover:not(:disabled) {
+		filter: brightness(1.06);
+	}
+
+	.media-upload:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	.media-workspace {
+		position: relative;
+	}
+
+	/* 统计小字：标题正下方，低调的灰 */
+	.media-stats {
+		margin: 0.5rem 0 0;
+		font-size: 1.0925rem;
+		color: var(--content-meta);
+	}
+
+	/* 工具行：tab 靠左，视图切换靠右 */
+	.media-toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+		margin: 1.25rem 0 1.125rem;
+	}
+
+	.media-tabs {
+		display: flex;
+		align-self: stretch;
+		gap: 1.625rem;
+		border-bottom: 1px solid var(--line-divider);
+	}
+
+	.media-tabs button {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		/* 上下留出 62px 的总高（参考项目 tabs 高度实测 62） */
+		padding: 0.95rem 0.25rem 1.05rem;
+		margin-bottom: -1px;
+		border: none;
+		border-bottom: 2px solid transparent;
+		background: transparent;
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--content-meta);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.media-tabs button.active {
+		color: var(--primary);
+		border-bottom-color: var(--primary);
+		font-weight: 600;
+	}
+
+	.tab-n {
+		font-size: var(--admin-fs-meta, 0.75rem);
+	}
+
+	.media-view-switch {
+		display: flex;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border-radius: 0.625rem;
+		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+	}
+
+	.media-view-switch button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		/* 参考项目视图切换实测 213px 宽、58px 高 */
+		padding: 0.75rem 1.125rem;
+		border: none;
+		border-radius: 0.5rem;
+		background: transparent;
+		font: inherit;
+		font-size: 0.875rem;
+		/* 文字是主色而非 deep-text：参考项目实测 oklch(0.75 0.14 270) */
+		color: var(--primary);
+		cursor: pointer;
+	}
+
+	.media-view-switch button.selected {
+		background: color-mix(in srgb, var(--deep-text) 14%, var(--card-bg));
+		color: var(--primary);
+	}
+
+	/* 网格：5 / 4 / 3 / 2 列，与参考项目一致 */
+	/* 自适应列宽：每列最小 185px，行间 26px、列间 18px */
+	/* 参考项目实测：列宽 273px，行 gap 34.9、列 gap 24.2 */
+	.media-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+		gap: 34.9px 24.2px;
+	}
+
+	.media-tile {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		padding: 0;
+		border: none;
+		border-radius: 12px;
+		background: transparent;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	/* 比例 1.12:1（不是正方形），圆角 10px；
+	   选中态是「外扩 3px 的主色 outline」，不是内描边。 */
+	.media-thumb {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		aspect-ratio: 1.12;
+		border-radius: 10px;
+		overflow: hidden;
+		flex-shrink: 0;
+		background: var(--btn-regular-bg, color-mix(in srgb, var(--deep-text) 6%, transparent));
+		outline: 2px solid transparent;
+		outline-offset: 3px;
+		transition: box-shadow 0.2s, transform 0.2s, outline-color 0.2s;
+	}
+
+	.media-tile:hover .media-thumb {
+		box-shadow: 0 3px 10px color-mix(in srgb, var(--content-meta) 12%, transparent);
+		transform: translateY(-2px);
+	}
+
+	.media-thumb.selected {
+		outline-color: var(--primary);
+	}
+
+	.media-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	.media-info {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.media-name {
+		display: block;
+		max-width: 100%;
+		margin-top: 11px;
+		font-size: 13px;
+		line-height: 1.5;
+		color: var(--deep-text);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.media-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 1.5;
+		color: var(--content-meta);
+	}
+
+	.media-meta .is-unused {
+		color: var(--content-meta);
+	}
+
+	/* 清单视图：横向一行，缩略图小方 */
+	.media-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.media-row {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.75rem 0.5rem;
+		border: none;
+		border-bottom: 1px solid var(--line-divider);
+		background: transparent;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.media-row:hover,
+	.media-row.selected {
+		background: color-mix(in srgb, var(--deep-text) 4%, transparent);
+	}
+
+	.row-thumb {
+		width: 4rem;
+		height: 3.25rem;
+		flex-shrink: 0;
+		border-radius: 0.5rem;
+		overflow: hidden;
+		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+	}
+
+	.row-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		display: block;
+	}
+
+	.row-main {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		min-width: 0;
+	}
+
+	.media-browser-footer {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 1rem;
+		min-height: 5.5rem;
+		margin-top: 1.875rem;
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--content-meta);
+	}
+
+	.media-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.625rem 1rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.625rem;
+		background: transparent;
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--deep-text);
+		cursor: pointer;
+	}
+
+	.media-btn:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+	}
+
+	.media-btn.danger {
+		color: var(--destructive);
+	}
+
+	.media-empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 4rem 1rem;
+		color: var(--content-meta);
+	}
+
+	.media-input {
+		width: 100%;
+		height: 2.25rem;
+		padding: 0 0.625rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.375rem;
+		background: transparent;
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--deep-text);
+	}
+
+	/* 两栏：网格 + 右侧详情。has-preview 时右侧让出 330px */
+	.media-body {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 0;
+		transition: grid-template-columns 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.media-body.has-preview {
+		grid-template-columns: minmax(0, 1fr) 20.625rem;
+		gap: 1.5rem;
+	}
+
+	@media (max-width: 1100px) {
+		.media-body.has-preview {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.media-browser {
+		min-width: 0;
+	}
+
+	/* 参考项目里详情面板不是卡片：它在右侧独立成列，
+	   与网格之间用一条 1px 竖线分开，自身无底色无圆角无描边。 */
+	.media-detail {
+		position: sticky;
+		top: 1.5rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-width: 0;
+		padding-left: 1.5rem;
+		border-left: 1px solid var(--line-divider);
+		max-height: calc(100vh - 9rem);
+		overflow-y: auto;
+	}
+
+	.detail-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.detail-head h2 {
+		margin: 0;
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 600;
+		color: var(--deep-text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		min-width: 0;
+	}
+
+	.detail-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: none;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: var(--content-meta);
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	.detail-close:hover {
+		background: color-mix(in srgb, var(--deep-text) 8%, transparent);
+		color: var(--deep-text);
+	}
+
+	.detail-preview {
+		border-radius: 0.75rem;
+		overflow: hidden;
+		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+	}
+
+	.detail-preview img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.detail-head h2 {
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 600;
+	}
+
+	/* 完整文件名：允许换行，不截断——参考项目里长 UUID 名会折成两行 */
+	.detail-name {
+		margin: 0;
+		font-size: var(--admin-fs-body, 0.875rem);
+		line-height: 1.45;
+		color: var(--deep-text);
+		word-break: break-all;
+	}
+
+	/* 「2192 × 1233 · 89.56 KB」 */
+	.detail-dims {
+		margin: 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+	}
+
+	.detail-usage {
+		margin: 0;
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--content-meta);
+	}
+
+	/* 删除：独立一行、红色文字、无边框 */
+	.detail-delete {
+		align-self: flex-start;
+		padding: 0;
+		border: none;
+		background: transparent;
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--destructive);
+		cursor: pointer;
+	}
+
+	.detail-delete:hover {
+		text-decoration: line-through;
+	}
+
+	.detail-meta {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
+	}
+
+	.detail-meta > div {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.detail-meta dt {
+		color: var(--content-meta);
+		flex-shrink: 0;
+	}
+
+	.detail-meta dd {
+		margin: 0;
+		color: var(--deep-text);
+		text-align: right;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.detail-path {
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.detail-path code {
+		flex: 1;
+		min-width: 0;
+		padding: 0.375rem 0.5rem;
+		border-radius: 0.375rem;
+		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--deep-text);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.detail-rename,
+	.detail-actions {
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	/* 拖拽覆盖层：整块虚线，无额外配色 */
+	.media-drop {
+		position: absolute;
+		inset: 0;
+		z-index: 20;
+		display: grid;
+		place-items: center;
+		pointer-events: none;
+		border: 2px dashed var(--primary);
+		border-radius: 0.75rem;
+		color: var(--primary);
+		background: color-mix(in srgb, var(--card-bg) 92%, transparent);
+		font-size: var(--admin-fs-body, 0.875rem);
+	}
+</style>

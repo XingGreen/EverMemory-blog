@@ -23,6 +23,8 @@ export interface PostEditorFields {
 	isDraft: boolean;
 	isPinned: boolean;
 	image: string;
+	/** 文章文件在仓库内的路径；换算图片地址时用来定位相对目录 */
+	filePath: string;
 	lang: string;
 	licenseName: string;
 	licenseUrl: string;

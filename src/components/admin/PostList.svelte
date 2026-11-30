@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import PageHeader from "@/components/admin/ui/PageHeader.svelte";
+import Dropdown from "@/components/common/Dropdown.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
@@ -27,7 +28,8 @@ let {
 	posts: AdminPostSummary[];
 	isLoading: boolean;
 	error: string;
-	onEdit: (post: AdminPostSummary) => void;
+	/** tab 决定进编辑器后落在哪个面板：preview=预览，editor=书写 */
+	onEdit: (post: AdminPostSummary, tab?: "editor" | "preview") => void;
 	onRefresh: () => void;
 	onCreate: () => void;
 	onSync?: () => void;
@@ -47,6 +49,14 @@ let {
 } = $props();
 
 let importInput = $state<HTMLInputElement | undefined>();
+/** 页头溢出菜单（导出 / 导入 / 同步）的开合 */
+let moreMenuOpen = $state(false);
+/** 页头筛选弹层（分类 / 标签 / 排序）的开合 */
+let filterMenuOpen = $state(false);
+/** 生效中的筛选器个数：分类、标签，以及非默认排序 */
+const activeFilterCount = $derived(
+	(categoryFilter ? 1 : 0) + (tagFilter ? 1 : 0) + (sortKey !== "updated" ? 1 : 0),
+);
 
 /** 同步面板开关：点「同步文章」打开专门的面板，不再直接触发同步 */
 
@@ -151,6 +161,24 @@ function fileExt(post: AdminPostSummary): string {
 	return post.filePath.slice(post.filePath.lastIndexOf(".")) || "";
 }
 
+/**
+ * 规格行：`249 字 · .md`。
+ *
+ * 字数直接用接口给的 `post.words`，不做任何重算——
+ * 前台显示几个字，后台就显示几个字，这是两边一致的定义。
+ * 曾试图在这里「修正」数字（认为只有图片的文章显示「3 字」不对），
+ * 那是把一致性改成了不一致，已撤销。
+ */
+function specLine(post: AdminPostSummary): string {
+	const ext = fileExt(post);
+	return post.words ? `${formatWords(post.words)} 字 · ${ext}` : ext;
+}
+
+/** 千分位：249 保持 249，2874 读作 2,874 */
+function formatWords(n: number): string {
+	return new Intl.NumberFormat().format(n);
+}
+
 let categoryFilter = $state("");
 let tagFilter = $state("");
 /* 默认按最近修改排：草稿没有 published，按发布时间排会全部沉底，
@@ -198,6 +226,51 @@ const notOnGithubCount = $derived(
 	posts.filter((post) => post.syncState === "not-on-github").length,
 );
 const unsyncedCount = $derived(pendingDeployCount + notOnGithubCount);
+
+/** 已在远端仓库的篇数（已部署 + 等待部署） */
+const remoteCount = $derived(
+	posts.filter(
+		(p) => p.syncState === "deployed" || p.syncState === "pending-deploy",
+	).length,
+);
+
+/** 这些远端篇目里最近一次改动：样张「上次同步 12 分钟前」取的就是它 */
+const lastSyncAt = $derived.by(() => {
+	let latest = 0;
+	for (const p of posts) {
+		if (p.syncState !== "deployed" && p.syncState !== "pending-deploy") continue;
+		const ts = timeOf(p);
+		if (ts > latest) latest = ts;
+	}
+	return latest || null;
+});
+
+/** 页脚那条同步账；没有远端记录时不编造时间 */
+const footLedger = $derived.by(() => {
+	const count = String(remoteCount);
+	if (!lastSyncAt) {
+		return i18n(I18nKey.postFootSyncLedger)
+			.replace("{time}", "—")
+			.replace("{count}", count);
+	}
+	const diff = lastSyncAt - Date.now();
+	const abs = Math.abs(diff);
+	/* 词形取自 Intl（不编造单位词），只在数字与单位之间补一个空格：
+	   Intl 的中文输出是 "12分钟前"，而项目既有写法与样张都是 "12 分钟前"。
+	   "昨天""上周" 这类不带数字的词形不匹配正则，原样保留。 */
+	const rtf = new Intl.RelativeTimeFormat(RELATIVE_LOCALE, { numeric: "auto" });
+	let raw: string;
+	if (abs < HOUR) raw = rtf.format(Math.round(diff / MINUTE), "minute");
+	else if (abs < DAY) raw = rtf.format(Math.round(diff / HOUR), "hour");
+	else if (abs < WEEK) raw = rtf.format(Math.round(diff / DAY), "day");
+	else if (abs < MONTH) raw = rtf.format(Math.round(diff / WEEK), "week");
+	else if (abs < YEAR) raw = rtf.format(Math.round(diff / MONTH), "month");
+	else raw = rtf.format(Math.round(diff / YEAR), "year");
+	const time = raw.replace(/^(\d+)(\D)/, "$1 $2");
+	return i18n(I18nKey.postFootSyncLedger)
+		.replace("{time}", time)
+		.replace("{count}", count);
+});
 
 const filteredPosts = $derived.by(() => {
 	let result = [...posts];
@@ -250,6 +323,40 @@ const filteredPosts = $derived.by(() => {
 	else result.sort((a, b) => byTitle(b, a));
 
 	return result;
+});
+
+/**
+ * 时间分组：按最后一次改动把列表切成「本周 / 更早」两段。
+ *
+ * 为什么不是按月份分更多段：一屏能看到十行左右，再多分组头只会把列表切碎，
+ * 且月份名本身不携带决定信息——真正要回答的是「哪些是我最近在动的」。
+ * 分组只在默认的「最近修改」排序下成立：用户按标题排时，时间分组会自相矛盾。
+ */
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+const postGroups = $derived.by(() => {
+	const groups: Array<{ key: "week" | "earlier"; label: string; posts: AdminPostSummary[] }> = [];
+
+	if (sortKey !== "updated") {
+		return groups;
+	}
+
+	const now = Date.now();
+	const week: AdminPostSummary[] = [];
+	const earlier: AdminPostSummary[] = [];
+	for (const post of filteredPosts) {
+		const ts = timeOf(post);
+		if (ts && now - ts <= WEEK_MS) week.push(post);
+		else earlier.push(post);
+	}
+
+	if (week.length) {
+		groups.push({ key: "week", label: i18n(I18nKey.postGroupThisWeek), posts: week });
+	}
+	if (earlier.length) {
+		groups.push({ key: "earlier", label: i18n(I18nKey.postGroupEarlier), posts: earlier });
+	}
+	return groups;
 });
 
 function clearAllFilters() {
@@ -493,53 +600,154 @@ function actionLabel(action: string, title: string): string {
 				{/if}
 			</div>
 
-			{#if onExport}
-				<button
-					class="ui-btn ui-btn-soft header-export"
-					onclick={onExport}
-					disabled={isLoading || importExportBusy}
-				>
-					<Icon icon="material-symbols:download" class="btn-icon" />
-					<span class="btn-label"
-						>{importExportBusy ? i18n(I18nKey.postExporting) : i18n(I18nKey.postExport)}</span
+			<!-- 分类 / 标签 / 排序收进「筛选」弹层。
+			     样张的页头只有搜索 + 新建，首行因此在 120px；
+			     此前这三枚下拉独占一行 59px，把首行推到 224px。
+			     它们是真实功能不能砍，但都不是高频动作——收进弹层后
+			     页头仍是一条基线，且筛选生效时按钮会显示计数。 -->
+			<Dropdown bind:open={filterMenuOpen} title={i18n(I18nKey.postFilterTitle)}>
+				{#snippet trigger()}
+					<button
+						class="ui-btn ui-btn-soft header-filter"
+						class:has-filter={hasExtraFilter}
+						aria-label={i18n(I18nKey.postFilterTitle)}
+						title={i18n(I18nKey.postFilterTitle)}
+						aria-expanded={filterMenuOpen}
+						onclick={() => (filterMenuOpen = !filterMenuOpen)}
 					>
-				</button>
-			{/if}
-			{#if onImport}
-				<button
-					class="ui-btn ui-btn-soft header-import"
-					onclick={() => importInput?.click()}
-					disabled={isLoading || importExportBusy}
-				>
-					<Icon icon="material-symbols:upload" class="btn-icon" />
-					<span class="btn-label"
-						>{importExportBusy ? i18n(I18nKey.postImporting) : i18n(I18nKey.postImport)}</span
-					>
-				</button>
-				<input
-					type="file"
-					accept=".json"
-					hidden
-					bind:this={importInput}
-					onchange={async (e) => {
-						const file = e.currentTarget.files?.[0];
-						e.currentTarget.value = "";
-						if (file) onImport?.(file);
-					}}
-				/>
-			{/if}
-			{#if onSync}
-				<button
-					class="ui-btn ui-btn-soft header-sync"
-					onclick={() => onOpenSync?.()}
-					disabled={isLoading || isSyncing}
-					aria-label={i18n(I18nKey.postSyncNow)}
-				>
-					<Icon icon="material-symbols:cloud" class="btn-icon" />
-					<span class="btn-label"
-						>{isSyncing ? i18n(I18nKey.postSyncing) : i18n(I18nKey.postSyncNow)}</span
-					>
-				</button>
+						<Icon icon="material-symbols:tune" class="btn-icon" />
+						{#if activeFilterCount > 0}
+							<span class="filter-count">{activeFilterCount}</span>
+						{/if}
+					</button>
+				{/snippet}
+				{#snippet content()}
+					<div class="filter-menu">
+						<label class="filter-menu-field">
+							<span>{i18n(I18nKey.postFilterCategory)}</span>
+							<Select
+								value={categoryFilter}
+								options={[
+									{ value: "", label: i18n(I18nKey.postAll) },
+									...categories.map((c) => ({ value: c, label: c })),
+								]}
+								onChange={(v) => (categoryFilter = v)}
+								disabled={categories.length === 0}
+							/>
+						</label>
+						<label class="filter-menu-field">
+							<span>{i18n(I18nKey.postFilterTag)}</span>
+							<Select
+								value={tagFilter}
+								options={[
+									{ value: "", label: i18n(I18nKey.postAll) },
+									...tags.map((t) => ({ value: t, label: t })),
+								]}
+								onChange={(v) => (tagFilter = v)}
+								disabled={tags.length === 0}
+							/>
+						</label>
+						<label class="filter-menu-field">
+							<span>{i18n(I18nKey.postSort)}</span>
+							<Select
+								value={sortKey}
+								options={[
+									{ value: "updated", label: i18n(I18nKey.postSortUpdated) },
+									{ value: "newest", label: i18n(I18nKey.postSortNewest) },
+									{ value: "oldest", label: i18n(I18nKey.postSortOldest) },
+									{ value: "titleAsc", label: i18n(I18nKey.postSortTitleAsc) },
+									{ value: "titleDesc", label: i18n(I18nKey.postSortTitleDesc) },
+								]}
+								onChange={(v) => (sortKey = v as typeof sortKey)}
+							/>
+						</label>
+						{#if hasExtraFilter}
+							<button
+								type="button"
+								class="filter-menu-reset"
+								onclick={clearAllFilters}
+							>
+								{i18n(I18nKey.postClearFilter)}
+							</button>
+						{/if}
+					</div>
+				{/snippet}
+			</Dropdown>
+
+			<!-- 导出 / 导入 / 同步收进一个溢出菜单（docs/ADMIN_UI.md §5：页头一行放不下
+			     的控件移进 popover，页头只留「搜索 + 新建」）。
+			     这三件事都是低频动作：同步有独立面板入口，导入导出更是偶尔一次。
+			     常驻三枚带文字的按钮会把页头挤成工具栏，而标题和列表才是这一页的内容。 -->
+			{#if onExport || onImport || onSync}
+				<Dropdown bind:open={moreMenuOpen} title={i18n(I18nKey.postMoreActions)}>
+					{#snippet trigger()}
+						<button
+							class="ui-btn ui-btn-soft header-more"
+							aria-label={i18n(I18nKey.postMoreActions)}
+							title={i18n(I18nKey.postMoreActions)}
+							aria-expanded={moreMenuOpen}
+							onclick={() => (moreMenuOpen = !moreMenuOpen)}
+						>
+							<Icon icon="material-symbols:more-horiz" class="btn-icon" />
+						</button>
+					{/snippet}
+					{#snippet content()}
+						<div class="more-menu">
+							{#if onExport}
+								<button
+									class="more-item"
+									onclick={() => {
+										moreMenuOpen = false;
+										onExport?.();
+									}}
+									disabled={isLoading || importExportBusy}
+								>
+									<Icon icon="material-symbols:download" />
+									<span>{i18n(I18nKey.postExport)}</span>
+								</button>
+							{/if}
+							{#if onImport}
+								<button
+									class="more-item"
+									onclick={() => {
+										moreMenuOpen = false;
+										importInput?.click();
+									}}
+									disabled={isLoading || importExportBusy}
+								>
+									<Icon icon="material-symbols:upload" />
+									<span>{i18n(I18nKey.postImport)}</span>
+								</button>
+							{/if}
+							{#if onSync}
+								<button
+									class="more-item"
+									onclick={() => {
+										moreMenuOpen = false;
+										onOpenSync?.();
+									}}
+									disabled={isLoading || isSyncing}
+								>
+									<Icon icon="material-symbols:cloud" />
+									<span>{isSyncing ? i18n(I18nKey.postSyncing) : i18n(I18nKey.postSyncNow)}</span>
+								</button>
+							{/if}
+						</div>
+					{/snippet}
+				</Dropdown>
+				{#if onImport}
+					<input
+						type="file"
+						accept=".json"
+						hidden
+						bind:this={importInput}
+						onchange={async (e) => {
+							const file = e.currentTarget.files?.[0];
+							e.currentTarget.value = "";
+							if (file) onImport?.(file);
+						}}
+					/>
+				{/if}
 			{/if}
 
 			<button class="ui-btn ui-btn-primary header-create" onclick={onCreate}>
@@ -548,56 +756,6 @@ function actionLabel(action: string, title: string): string {
 			</button>
 		{/snippet}
 	</PageHeader>
-
-	<!-- 筛选：常驻但安静，三个紧凑控件，不带分隔线——页头那条已经划分了区域 -->
-	<div class="filter-row">
-		<label class="filter-field">
-			<span class="filter-label">{i18n(I18nKey.postFilterCategory)}</span>
-			<Select
-				value={categoryFilter}
-				options={[
-					{ value: "", label: i18n(I18nKey.postAll) },
-					...categories.map((c) => ({ value: c, label: c })),
-				]}
-				onChange={(v) => (categoryFilter = v)}
-				disabled={categories.length === 0}
-			/>
-		</label>
-
-		<label class="filter-field">
-			<span class="filter-label">{i18n(I18nKey.postFilterTag)}</span>
-			<Select
-				value={tagFilter}
-				options={[
-					{ value: "", label: i18n(I18nKey.postAll) },
-					...tags.map((t) => ({ value: t, label: t })),
-				]}
-				onChange={(v) => (tagFilter = v)}
-				disabled={tags.length === 0}
-			/>
-		</label>
-
-		<label class="filter-field">
-			<span class="filter-label">{i18n(I18nKey.postSort)}</span>
-			<Select
-				value={sortKey}
-				options={[
-					{ value: "updated", label: i18n(I18nKey.postSortUpdated) },
-					{ value: "newest", label: i18n(I18nKey.postSortNewest) },
-					{ value: "oldest", label: i18n(I18nKey.postSortOldest) },
-					{ value: "titleAsc", label: i18n(I18nKey.postSortTitleAsc) },
-					{ value: "titleDesc", label: i18n(I18nKey.postSortTitleDesc) },
-				]}
-				onChange={(v) => (sortKey = v as typeof sortKey)}
-			/>
-		</label>
-
-		{#if hasExtraFilter}
-			<button class="filter-reset" type="button" onclick={clearAllFilters}>
-				{i18n(I18nKey.postClearFilter)}
-			</button>
-		{/if}
-	</div>
 
 	<!-- 唯一的滚动区：错误 / 空态 / 列表 / 页脚都装在这里 -->
 	<div class="list-scroll">
@@ -651,9 +809,15 @@ function actionLabel(action: string, title: string): string {
 					{/each}
 				</div>
 			{:else}
-			<!-- 列表项：一列校样 + 右侧一条账目栏。日期与状态不再是列，而是页边的一行账。 -->
-			<div class="md3-list" role="rowgroup">
-				{#each filteredPosts as post (post.id)}
+			<!-- 列表项：一列校样 + 右侧一条账目栏。日期与状态不再是列，而是页边的一行账。
+			     按时间分组：默认排序下切「本周 / 更早」，换排序时 postGroups 为空，
+			     退回一张连续的列表（分组在按标题排时会自相矛盾）。 -->
+			{#each postGroups.length ? postGroups : [{ key: "all", label: "", posts: filteredPosts }] as group (group.key)}
+				<div class="md3-list" role="rowgroup" aria-label={group.label || undefined}>
+					{#if group.label}
+						<div class="list-group" aria-hidden="true">{group.label}</div>
+					{/if}
+					{#each group.posts as post (post.id)}
 					{@const rail = railState(post)}
 					<div class="list-item" role="row">
 						<div class="row-body" role="cell" data-label={i18n(I18nKey.postColTitle)}>
@@ -667,17 +831,15 @@ function actionLabel(action: string, title: string): string {
 									<Icon icon="material-symbols:lock-outline" class="lock-icon" />
 								{/if}
 							</span>
-							<span class="intro" title={post.description || post.slug}>
-								{post.description || post.slug}
+							<!-- 一行说完：简介 + 机器数据。样张只有两行（标题 / 这一行），
+							     分类与扩展名不再另起一层——它们是「这篇归在哪儿」，
+							     和字数同属可扫读的规格信息，挤在同一行才有分量。 -->
+							<span class="row-meta">
+								<span class="intro" title={post.description || post.slug}>
+									{post.description || post.slug}
+								</span>
+								<span class="spec">{specLine(post)}</span>
 							</span>
-									<!-- 归档信息单独一层：分类与扩展名是「这篇归在哪儿」，
-									     不能和摘要共享一行行文 -->
-									<span class="meta-line">
-										{#if post.category}
-											<span class="meta-cat">{post.category}</span>
-										{/if}
-										<span class="meta-ext">{fileExt(post)}</span>
-									</span>
 						</div>
 
 						<!-- 账目栏：状态在上、时间在下，都是等宽；悬停时整栏让给动作 -->
@@ -688,30 +850,36 @@ function actionLabel(action: string, title: string): string {
 								</span>
 								<span class="ledger-time" title={absoluteTime(post)}>{timeAgo(post)}</span>
 							</div>
+							<!-- 悬停动作带文字（样张 .acts 是「查看 / 继续写」两枚文字链）。
+							     两个动作对应编辑器里的「编辑」与「预览」两个模式：
+							     点在后台查看 → 进编辑器并直接切到预览面板，
+							     点编辑 → 进编辑器的书写面板。
+							     都留在后台内，不再跳前台文章页——后台自己有预览。 -->
 							<div class="icon-actions">
-								<a
+								<button
 									class="icon-action view"
-									href={`/posts/${post.slug}`}
-									target="_blank"
-									rel="noopener noreferrer"
+									onclick={() => onEdit(post, "preview")}
 									aria-label={actionLabel(i18n(I18nKey.postView), post.title)}
 									title={i18n(I18nKey.postView)}
 								>
-									<Icon icon="material-symbols:visibility-outline-rounded" class="action-icon" />
-								</a>
+									<Icon icon="material-symbols:open-in-new-rounded" class="action-icon" />
+									<span>{i18n(I18nKey.postView)}</span>
+								</button>
 								<button
 									class="icon-action edit"
-									onclick={() => onEdit(post)}
+									onclick={() => onEdit(post, "editor")}
 									aria-label={actionLabel(i18n(I18nKey.postEdit), post.title)}
 									title={i18n(I18nKey.postEdit)}
 								>
 									<Icon icon="material-symbols:edit" class="action-icon" />
+									<span>{i18n(I18nKey.postEdit)}</span>
 								</button>
 							</div>
 						</div>
 					</div>
-				{/each}
-			</div>
+					{/each}
+				</div>
+			{/each}
 			{/if}
 		</div>
 
@@ -720,23 +888,35 @@ function actionLabel(action: string, title: string): string {
 				{i18n(I18nKey.postLoading)}
 			</p>
 		{:else}
-			<!-- 页脚只在筛选中出现：未筛选时总数已经在状态轨里，再写一遍是同一句话的第三份拷贝 -->
+		{/if}
+	{/if}
+	</div>
+		<!-- 页脚按样张常驻：左边一条同步账（上次同步多久前 · 远端多少篇），
+	     右边是进同步面板的入口。筛选生效时这一行改成「筛出 N 篇 + 清除」，
+	     因为筛选状态下用户问的是「我看到几条」，不是「上次同步什么时候」。
+	     未筛选时不再重复总篇数——状态轨已经写着。 -->
+		<div class="list-footer">
 			{#if hasExtraFilter}
-				<div class="list-footer">
-					<div class="footer-stats">
-						<span>{i18n(I18nKey.postListCount).replace("{count}", String(filteredPosts.length))}</span>
-					</div>
+				<div class="footer-stats">
+					<span>{i18n(I18nKey.postListCount).replace("{count}", String(filteredPosts.length))}</span>
 					<button type="button" class="footer-reset" onclick={clearAllFilters}>
 						{i18n(I18nKey.postClearFilter)}
 					</button>
 				</div>
+			{:else}
+				<div class="footer-stats">
+					<span>{footLedger}</span>
+				</div>
+				{#if onOpenSync}
+					<button type="button" class="footer-reset" onclick={() => onOpenSync?.()}>
+						{i18n(I18nKey.postSyncNow)}
+					</button>
+				{/if}
 			{/if}
-			<p class="sr-only" role="status" aria-live="polite">
-				{i18n(I18nKey.postResultCount).replace("{count}", String(filteredPosts.length))}
-			</p>
-		{/if}
-	{/if}
-	</div>
+		</div>
+		<p class="sr-only" role="status" aria-live="polite">
+			{i18n(I18nKey.postResultCount).replace("{count}", String(filteredPosts.length))}
+		</p>
 </div>
 
 <!-- 冲突检查结果：显示状态；真冲突时给出两个方向的覆盖按钮，不做自动合并 -->
@@ -752,6 +932,18 @@ function actionLabel(action: string, title: string): string {
 		--md-on-surface: var(--deep-text);
 		--md-on-surface-variant: var(--content-meta);
 		--md-outline: var(--line-divider);
+
+		/* 三级墨阶，取样张 ink / ink2 / ink3 的递进比例（相邻约 2 倍）。
+		   底色 rgb(26,29,36) 上的实测对比度：
+		     --deep-text  14.55:1  标题（一级）
+		     62%           7.18:1  二级：简介、状态字、分组头
+		     50%           4.55:1  三级：字数规格、时间
+		   二级直接用样张 ink2 的 62%——78% 与一级只差 1.5 倍，层级会糊。
+		   三级样张用 40%(3.78:1)，低于 rules/a11y.md 的 4.5:1，
+		   取 50% 是保住 AA（实测 4.55:1）前提下最接近样张的值。
+		   三级同一色相只改浓度，所以层次靠深浅而不是换色。 */
+		--md-ink-2: color-mix(in srgb, var(--deep-text) 62%, transparent);
+		--md-ink-3: color-mix(in srgb, var(--deep-text) 50%, transparent);
 
 		/* primary 直接当文字色只有 2.7:1（暗色 7.4:1 尚可，亮色不达标），
 		   朝 deep-text 混 42% 后亮色 7.4:1、暗色 11.1:1，两端都稳过 AA。 */
@@ -798,6 +990,96 @@ function actionLabel(action: string, title: string): string {
 	/* 固定区：不随列表滚动（页头由 PageHeader 自己处理） */
 	.filter-row {
 		flex-shrink: 0;
+	}
+
+	/* 页头筛选弹层（分类 / 标签 / 排序）。
+	     三枚下拉原本独占一行 59px，把首行推到 224px；样张是 120px。
+	     收进弹层后页头恢复一条基线，筛选生效时按钮显示计数。
+	     菜单体 portal 到 body，所以内容样式必须用 :global。 */
+	:global(.filter-menu) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-width: 15rem;
+		padding: 0.25rem;
+	}
+
+	:global(.filter-menu-field) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+	}
+
+	:global(.filter-menu-field > span) {
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--md-ink-2);
+	}
+
+	:global(.filter-menu-reset) {
+		align-self: flex-start;
+		padding: 0.25rem 0.5rem;
+		border: none;
+		border-radius: var(--radius-sm, 0.375rem);
+		background: transparent;
+		color: var(--md-primary-text);
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		cursor: pointer;
+	}
+
+	:global(.filter-menu-reset:hover) {
+		background: var(--md-state-layer-hover);
+	}
+
+	/* 筛选按钮上的计数徽标：只有存在生效中的筛选器才出现，
+	   点击后能一眼看出「还筛着什么」，不必逐个打开确认。 */
+	.filter-count {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.125rem;
+		height: 1.125rem;
+		padding: 0 0.25rem;
+		border-radius: 999px;
+		background: var(--primary);
+		color: var(--page-bg);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		font-weight: 600;
+		line-height: 1;
+	}
+
+	/* 页头溢出菜单（导出 / 导入 / 同步）。
+	   菜单体由 Dropdown 定位并 portal 到 body，组件作用域选择器到不了那里，
+	   所以这三条用 :global —— 这是 portal 的既有约定，不是绕过作用域。 */
+	:global(.more-menu) {
+		display: flex;
+		flex-direction: column;
+		min-width: 11rem;
+	}
+
+	:global(.more-menu .more-item) {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.5rem 0.75rem;
+		border: none;
+		border-radius: var(--radius-sm, 0.375rem);
+		background: transparent;
+		color: var(--md-on-surface);
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		text-align: left;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	:global(.more-menu .more-item:hover:not(:disabled)) {
+		background: var(--md-state-layer-hover);
+	}
+
+	:global(.more-menu .more-item:disabled) {
+		opacity: 0.5;
+		cursor: default;
 	}
 
 	/* ── 页头：标题、状态轨、搜索、操作同一条基线 ──
@@ -1059,6 +1341,39 @@ function actionLabel(action: string, title: string): string {
 		   最近的滚动祖先，仍然是 .list-scroll。 */
 	}
 
+	/* 时间分组头：等宽小字 + 一条延伸到右边的细线，与样张的 group 一致。
+	   它不是列表项，不参与行悬停，也不吃负边距——它标记的是一段区间，
+	   不是其中一行。
+	   横线的对比度比 --md-outline 提一档：行分隔线是 0.08 白，用作装饰可以，
+	   用作分组边界就几乎看不见（实测截图上是一条空白）。 */
+	.list-group {
+		display: flex;
+		align-items: center;
+		gap: 0.875rem;
+		padding: 1.25rem 0 0.5625rem;
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		letter-spacing: 0.04em;
+		font-weight: 500;
+		/* 三级墨色：分组头只是区间标记，不承担内容权重。
+		   样张 .group 用的正是 ink3；此前误设为二级，和简介同重，
+		   放大截图后能看出它抢了正文的注意力。 */
+		color: var(--md-ink-3);
+	}
+
+	.list-group::after {
+		content: "";
+		flex: 1;
+		height: 1px;
+		/* 16% 白在深底上几乎看不见；28% 才是「看得见但仍克制」的边界线 */
+		background: color-mix(in srgb, var(--deep-text) 28%, transparent);
+	}
+
+	/* 第一个分组头不需要额外上边距：页头已经给了分隔 */
+	.md3-list:first-of-type .list-group {
+		padding-top: 0.25rem;
+	}
+
 	/* 列表项：一列校样。负边距让标题左缘与页头同轴，
 	   悬停底色却能一直铺到卡片边缘。 */
 	.list-item {
@@ -1100,7 +1415,13 @@ function actionLabel(action: string, title: string): string {
 		align-items: flex-end;
 		justify-content: center;
 		gap: 0.125rem;
-		font-family: var(--font-mono, ui-monospace, monospace);
+		/* 等宽栈后面必须接中文无衬线回退：
+		   JetBrains Mono / Monaco / Consolas 都没有中文字形，
+		   「已发布」这类中文会落到系统默认衬线（Windows 是宋体），
+		   小字号下显得又细又虚。补上 CJK 无衬线后中文不再走衬线。 */
+		font-family:
+			var(--font-mono, ui-monospace, monospace),
+			"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		white-space: nowrap;
@@ -1111,7 +1432,7 @@ function actionLabel(action: string, title: string): string {
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 500;
 		letter-spacing: 0.02em;
-		color: var(--md-on-surface-variant);
+		color: var(--md-ink-2);
 	}
 
 	/* 只有「需要你动手」的状态升到主色，其余都是墨色深浅 */
@@ -1122,7 +1443,11 @@ function actionLabel(action: string, title: string): string {
 /* 已发布是最安静的一档：它不需要你做任何事 */
 	.ledger-time {
 		font-size: var(--admin-fs-data, 0.71875rem);
-		color: var(--md-on-surface-variant);
+		font-weight: 500;
+		/* 与状态字同色：靠字号（11 对 12）与字重（400 对 500）区分，
+		   不再压暗——透明度差 1.5 个对比度单位，人眼看不出来。
+		   docs/ADMIN_UI.md §3：Weight carries hierarchy before colour does. */
+		color: var(--md-ink-3);
 	}
 
 	/* 悬停/聚焦时整栏让给动作：账目淡出，三枚按钮在同一个位置浮上来，
@@ -1177,15 +1502,41 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	/* 摘要：给人读的第二行 */
+	/* 简介行：文字 + 规格同一行，基线对齐。
+	   样张的 .row .d 就是这个结构——简介占满剩余宽度并省略号收尾，
+	   规格用等宽、不换行、不压缩，贴在行尾。
+	   两者刻意不同色：简介是被读的内容，规格是被扫的编号，
+	   同色会让一行读成一句话（实测两者都是 7.94:1 时完全分不开）。 */
+	.row-meta {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5625rem;
+		margin-top: 0.1875rem;
+		min-width: 0;
+	}
+
 	.intro {
-		display: block;
 		font-size: var(--admin-fs-meta, 0.75rem);
-		font-weight: 400;
-		color: var(--md-on-surface-variant);
+		/* 12px 下 400 在 1920 屏上发虚，提到 500 */
+		font-weight: 500;
+		color: var(--md-ink-2);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		min-width: 0;
+	}
+
+	/* 规格：字数与扩展名。机器数据，等宽、贴行尾、不许折行。
+	   分层只靠字体与字号，不靠透明度：55% 与 60% 只差 1.5 个对比度单位，
+	   人眼分辨不出；再压暗就掉到 4.5:1 以下，11px 会读不清。
+	   等宽 + 更小字号 + 千分位已经足够把它和简介分开。 */
+	.spec {
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		letter-spacing: 0.02em;
+		color: var(--md-ink-3);
+		white-space: nowrap;
+		flex-shrink: 0;
 	}
 
 	/* 归档信息：独立一层，小一号、等宽。它回答的是「这篇归在哪儿」，
@@ -1245,17 +1596,25 @@ function actionLabel(action: string, title: string): string {
 		pointer-events: auto;
 	}
 
+	/* 行内动作是「图标 + 文字」的文字链，不是方形图标按钮。
+	   样张 .side .acts 就是两条文字链（查看 / 继续写）：
+	   方形按钮在 34px 里只能放图标，两个动作要靠猜；
+	   带文字后「在后台查看」和「编辑」的差别一眼可见。
+	   高度仍是 34px 保住命中区，横向内距 8px 让文字与图标成组。 */
 	:global(.icon-action) {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
-		justify-content: center;
-		width: 34px;
+		gap: 0.3125rem;
 		height: 34px;
+		padding: 0 0.5rem;
 		border: none;
 		border-radius: 10px;
 		background: transparent;
 		color: var(--md-on-surface-variant);
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		white-space: nowrap;
 		cursor: pointer;
 		text-decoration: none;
 		transition:
@@ -1300,16 +1659,28 @@ function actionLabel(action: string, title: string): string {
 
 	/* Footer：固定在卡片左下角（不随列表滚动），
 	   与列表之间用一条细分隔线分层（对齐参考项目 post-list-footer）。 */
+	/* Footer：固定在卡片底部（不随列表滚动），与列表之间用一条细分隔线分层。
+	   靠 .md3-list-container 的 flex 纵向布局实现：页脚是它的直接子项，
+	   flex-shrink: 0 + margin-top: auto 把它压到底，上面 .list-scroll 吃掉剩余高度。
+	   不做 sticky/fixed——那两种会让它悬浮在内容之上，而这里它是卡片的一部分。 */
 	.list-footer {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
 		flex-shrink: 0;
-		padding: 0.75rem 1rem 0;
+		margin-top: auto;
+		/* 水平内距必须与 .list-scroll / .list-item 共用 --admin-gutter，
+		   这样页脚的左右文字与上方每一行的标题线在同一条竖线上。
+		   此前写死 1rem（16px）与 gutter 的 24px 差 8px，页脚比列表缩进一格。
+		   竖直方向用间距封闭集里的 0.75rem（12px），与行内边距同档。 */
+		padding: 0.75rem var(--admin-gutter, 1.5rem);
 		border-top: 1px solid var(--md-outline);
+		/* 与样张 .list-foot 一致：账目行用等宽小字，它是数据不是正文 */
+		font-family: var(--font-mono, ui-monospace, monospace);
 		color: var(--md-on-surface-variant);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		letter-spacing: 0.02em;
 	}
 
 	/* 左侧统计：只在筛选时出现，因此不必再分成「总数 + 未同步」两段 */
@@ -1331,7 +1702,8 @@ function actionLabel(action: string, title: string): string {
 		background: transparent;
 		color: var(--md-primary-text);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		/* 跟页脚同一档：页脚是等宽 11px，按钮不跟着缩会显得比账目还重 */
+		font-size: var(--admin-fs-data, 0.6875rem);
 		font-weight: 500;
 		cursor: pointer;
 		transition: background 0.15s;

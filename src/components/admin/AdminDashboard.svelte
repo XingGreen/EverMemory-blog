@@ -46,6 +46,7 @@ import SecretManager from "./SecretManager.svelte";
 import Select from "./Select.svelte";
 import SessionManager from "./SessionManager.svelte";
 import SettingsEditor from "./SettingsEditor.svelte";
+import MediaLibrary from "./MediaLibrary.svelte";
 import SyncPage from "./SyncPage.svelte";
 import TaxonomyManager from "./TaxonomyManager.svelte";
 import PageHeader from "./ui/PageHeader.svelte";
@@ -59,6 +60,7 @@ import PageHeader from "./ui/PageHeader.svelte";
  */
 const MOVED_SETTINGS: Record<string, { page: Page }> = {
 	gallery: { page: "gallery" },
+	media: { page: "media" },
 	app: { page: "apps" },
 	announcement: { page: "announcement" },
 };
@@ -93,6 +95,8 @@ type Page =
 	| "gallery"
 	| "apps"
 	| "announcement"
+	/** 媒体库（/admin/media/）：文章配图与站点资源的统一管理 */
+	| "media"
 	| "categories-and-tags"
 	| "settings"
 	| "env"
@@ -442,8 +446,10 @@ const activePage = $derived<Page>(
 					? "sync"
 					: route.page === "links"
 						? "links"
-						: route.page === "gallery"
-							? "gallery"
+						: route.page === "media"
+							? "media"
+							: route.page === "gallery"
+								? "gallery"
 							: route.page === "apps"
 								? "apps"
 								: route.page === "announcement"
@@ -689,6 +695,10 @@ function parseRoute(pathname: string): Route {
 			return { page: "dashboard" };
 		case "links":
 			return segments.length === 1 ? { page: "links" } : { page: "404" };
+		case "media":
+			/* 媒体库：单层路由，/admin/media/ 之外一律 404，
+			   与 links 同一套判定，避免 /admin/media/xxx/ 静默落到别的页。 */
+			return segments.length === 1 ? { page: "media" } : { page: "404" };
 		case "sync":
 			/* 同步工作台，左列表右详情：
 			   /admin/sync/         右栏显示概览
@@ -1155,6 +1165,7 @@ const headerTitle = $derived.by(() => {
 	   文案沿用既有 i18n 键与侧栏原文，不新造词条。 */
 	if (activePage === "sync") return i18n(I18nKey.postSyncNow);
 	if (activePage === "links") return "友链管理";
+	if (activePage === "media") return i18n(I18nKey.adminMediaLibrary);
 	if (activePage === "gallery") return i18n(I18nKey.configGallery);
 	if (activePage === "apps") return i18n(I18nKey.configApp);
 	if (activePage === "announcement") return i18n(I18nKey.configAnnouncement);
@@ -1623,6 +1634,10 @@ function goEnv() {
 }
 
 /* 从设置页提到主侧边栏的三项：各自独立的地址 */
+function goMedia() {
+	navigate(`${DASHBOARD_PATH}media/`);
+}
+
 function goGallery() {
 	navigate(`${DASHBOARD_PATH}gallery/`);
 }
@@ -1703,12 +1718,17 @@ function goCreatePost() {
 	navigate(`${DASHBOARD_PATH}posts/new/`);
 }
 
-function goEditPost(post: Post) {
-	navigate(`${DASHBOARD_PATH}posts/edit/${post.slug}/`);
+/** tab 决定进编辑器后落在哪个面板：preview=预览，editor=书写 */
+function goEditPost(post: Post, tab?: "editor" | "preview") {
+	const base = `${DASHBOARD_PATH}posts/edit/${post.slug}/`;
+	/* 用 query 而不是新增子路由：编辑器已有 editor/preview 两个面板，
+	   tab 只是初始状态，不该多出一个 URL 层级去解析。
+	   editor 是默认值，不必写进地址。 */
+	navigate(tab === "preview" ? `${base}?tab=preview` : base);
 }
 
-function handleEditPost(post: Post) {
-	goEditPost(post);
+function handleEditPost(post: Post, tab?: "editor" | "preview") {
+	goEditPost(post, tab);
 }
 
 function handleSaveSuccess(message?: string) {
@@ -2450,6 +2470,23 @@ function formatDate(dateStr: string | null): string {
 
 				<button
 					class="nav-item"
+					class:active={activePage === "media"}
+					onclick={goMedia}
+				>
+					<!-- 图标实心与否只编码「是否选中」（ADMIN_UI.md §7a）：
+					     选中 = image（实心），未选中 = image-outline-rounded（线框）。
+					     perm-media 是「媒体播放器」的画风，与图片库语义不符；
+					     参考项目这一项用 Lucide 的 image，对应这里的 image 系列。 -->
+					<Icon
+						icon={activePage === "media"
+							? "material-symbols:image"
+							: "material-symbols:image-outline-rounded"}
+					/>
+					<span>{i18n(I18nKey.adminMediaLibrary)}</span>
+				</button>
+
+				<button
+					class="nav-item"
 					class:active={activePage === "apps"}
 					onclick={goApps}
 				>
@@ -2608,6 +2645,8 @@ function formatDate(dateStr: string | null): string {
 					/>
 				{:else if activePage === "links"}
 					<LinksPage />
+				{:else if activePage === "media"}
+					<MediaLibrary />
 				{:else if activePage === "gallery" || activePage === "apps" || activePage === "announcement"}
 					<!-- 这三项从设置页提到侧栏，但编辑形态没变：仍是同一套配置表单。
 					     复用 SettingsEditor，只是把 section 固定成对应的配置项 key，

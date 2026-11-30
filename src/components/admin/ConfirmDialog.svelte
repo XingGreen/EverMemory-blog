@@ -1,6 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { portalToBody } from "@/utils/floating";
 
 /**
@@ -20,8 +22,10 @@ let {
 	title,
 	body,
 	hint = "",
-	confirmText = "确定",
-	cancelText = "取消",
+	/* 默认文案走 i18n，不再写死中文：写死会让 en / ja / ru 三种语言下
+	   这一个弹窗单独变成中文。调用方仍可传自己的措辞覆盖。 */
+	confirmText = i18n(I18nKey.taxonomyConfirm),
+	cancelText = i18n(I18nKey.postCancel),
 	/** 可选的第三个按钮：既不是确定也不是取消的第三条路，如「继续编辑」 */
 	tertiaryText = "",
 	tone = "default",
@@ -98,7 +102,7 @@ function handleKeydown(e: KeyboardEvent) {
 						class="close-btn"
 						type="button"
 						onclick={onTertiary}
-						aria-label="关闭"
+						aria-label={i18n(I18nKey.announcementClose)}
 					>
 						<Icon icon="material-symbols:close" />
 					</button>

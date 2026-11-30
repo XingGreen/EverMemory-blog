@@ -975,6 +975,8 @@ onMount(() => {
 		color: var(--content-meta);
 	}
 
+	/* 文字按钮：无边框无底色，只靠文字与主色。
+	   按 docs/ADMIN_UI.md:202「Buttons are not links」不加下划线。 */
 	.link-btn {
 		background: none;
 		border: none;

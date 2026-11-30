@@ -37,7 +37,19 @@ export function isAbsoluteAsset(value: string): boolean {
 		/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(value) ||
 		value.startsWith("data:") ||
 		value.startsWith("/") ||
-		value.startsWith("#")
+		value.startsWith("#") ||
+		/* Windows 本地绝对路径：`E:\x\y.png`、`E:/x/y.png`。
+		   正文里出现这种地址时是作者从资源管理器直接粘的，
+		   它不是相对文章目录的路径，拼到 post-asset 下必然 404。
+		   浏览器本身也取不到本地盘符，所以直接原样返回，
+		   让图片以「加载失败」呈现，而不是被改成一个更迷惑的 404 端点。
+
+		   第三个分支处理反斜杠已被编码的形态：markdownast 解析会把
+		   `E:\x\y.png` 里的反斜杠转义，到达这里时值是 `E:%5Cx%5Cy.png`。
+		   只认未转义的反斜杠会漏掉这一类——实测「正斜杠能过、反斜杠不能过」
+		   就是这条漏网造成的。 */
+		/^[a-z]:[\\/]/i.test(value) ||
+		/^[a-z]:%5c/i.test(value)
 	);
 }
 

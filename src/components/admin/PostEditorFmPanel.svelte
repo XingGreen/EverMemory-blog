@@ -2,6 +2,7 @@
 import { getContext, onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { findTitleConflict, loadPostTitles, type PostTitleEntry } from "@/utils/admin-post-titles";
+import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -17,6 +18,17 @@ const { state: editorState, actions } = getContext<{
 
 /** 封面地址输入框：点缩略图时把焦点送进来，代替之前的「点图即删除」 */
 let coverInputEl = $state<HTMLInputElement | undefined>();
+
+/** 封面用的媒体选择器：列表与弹窗都在共享的 MediaPicker 里，
+    这里只保留开合状态与选中后的写入动作。 */
+let mediaPickerOpen = $state(false);
+
+/** 选中一张媒体：写进封面字段的是相对路径，前台构建期才解析得动 */
+function pickMedia(item: { path: string }) {
+	const name = item.path.slice(item.path.lastIndexOf("/") + 1);
+	editorState.image = "./images/" + name;
+	mediaPickerOpen = false;
+}
 
 /**
  * 分类 / 标签候选项：来自后台聚合接口（扫描所有文章 frontmatter + registry 登记）。
@@ -392,8 +404,12 @@ function answerConfirm(ok: boolean) {
 										     删除只由右下角那个独立按钮触发（见 .cover-clear），
 										     并弹确认——之前缩略图和删除按钮挨得太近，
 										     点图就清空引用，等于误删封面。 -->
+										<!-- src 必须经过 resolveAdminAsset：直接塞 editorState.image 时，
+										     相对路径会以当前页面 URL 为基准解析（必然 404），
+										     Windows 盘符路径更是浏览器访问不到。
+										     换算后统一走 /api/admin/post-asset/，与正文预览同一条链路。 -->
 										<img
-											src={editorState.image}
+											src={resolveAdminAsset(editorState.image, editorState.filePath)}
 											alt={i18n(I18nKey.postCover)}
 											role="presentation"
 											onclick={() => coverInputEl?.focus()}
@@ -430,6 +446,20 @@ function answerConfirm(ok: boolean) {
 									placeholder={i18n(I18nKey.postCoverPlaceholder)}
 									class="ui-input"
 								/>
+
+								<!-- 从媒体库挑一张，避免手打路径。
+								     选中后写入相对路径 ./images/xxx，
+								     与正文里插入配图的写法一致。 -->
+								<button
+									type="button"
+									class="cover-pick"
+									onclick={() => (mediaPickerOpen = true)}
+									aria-expanded={mediaPickerOpen}
+									aria-haspopup="dialog"
+								>
+									<Icon icon="material-symbols:image" />
+									<span>{i18n(I18nKey.adminMediaPickFromLibrary)}</span>
+								</button>
 							</div>
 						</label>
 					</div>
@@ -602,6 +632,14 @@ function answerConfirm(ok: boolean) {
 		</section>
 	{/each}
 </aside>
+
+<!-- 媒体选择器：与正文插图共用同一个组件，不各写一份 -->
+<MediaPicker
+	open={mediaPickerOpen}
+	title={i18n(I18nKey.adminMediaPickFromLibrary)}
+	onClose={() => (mediaPickerOpen = false)}
+	onSelect={pickMedia}
+/>
 
 <style>
 	/* 作为抽屉内容渲染：外壳（卡片/滚动）由抽屉提供，此处只负责分组排布 */
@@ -792,6 +830,30 @@ function answerConfirm(ok: boolean) {
 		flex-direction: column;
 		gap: 0.75rem;
 	}
+
+	/* 从媒体库选择的按钮：与地址输入框同一行宽度，静音样式，
+	   不抢「填地址」这个主路径的注意力。 */
+	.cover-pick {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		align-self: flex-start;
+		padding: 0.375rem 0.625rem;
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-sm, 0.375rem);
+		background: transparent;
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+		cursor: pointer;
+	}
+
+	.cover-pick:hover {
+		color: var(--deep-text);
+		background: color-mix(in srgb, var(--deep-text) 5%, transparent);
+	}
+
+
 
 	.cover-preview {
 		position: relative;

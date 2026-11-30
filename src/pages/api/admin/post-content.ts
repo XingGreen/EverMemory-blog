@@ -114,20 +114,35 @@ export async function GET({ request, url }) {
 		}
 
 		/* 本地可读就读盘；只读部署（Vercel / Workers）下项目目录没有源码，回源 GitHub；
-		   两边都没有时用云端草稿 —— 这正是「线上打不开草稿」的修复点。 */
+		   两边都没有时用云端草稿 —— 这正是「线上打不开草稿」的修复点。
+
+		   readFailure 单独记「回源失败」这一种情况：断网、GitHub 5xx、token 失效
+		   都会走到这里，此时文件很可能是存在的。把它和「确实没有这个文件」
+		   混成一个 404「文章文件不存在」，用户会以为文章被删了，
+		   而不是「网断了，再试一次」。 */
 		let raw: string | null = null;
+		let readFailure = false;
 		if (resolved) {
 			const localPath = path.resolve(process.cwd(), resolved);
 			if (fs.existsSync(localPath)) {
 				raw = fs.readFileSync(localPath, "utf-8");
 			} else {
 				const read = await storage.readFile(resolved);
-				raw = read.ok ? read.content : null;
+				if (read.ok) raw = read.content;
+				else readFailure = true;
 			}
 		}
 		if (raw === null && storedDraft) raw = storedDraft.content;
 
 		if (raw === null) {
+			if (readFailure) {
+				/* 不在这里写中文文案：后端没有语言上下文，文案由前端按当前语言给。
+				   只回一个 retryable 标记，让前端区分「网络问题」与「文件不存在」。 */
+				return new Response(
+					JSON.stringify({ success: false, retryable: true }),
+					{ status: 503, headers: { "Content-Type": "application/json" } },
+				);
+			}
 			return new Response(
 				JSON.stringify({ success: false, message: "文章文件不存在" }),
 				{ status: 404, headers: { "Content-Type": "application/json" } },
