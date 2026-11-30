@@ -109,6 +109,19 @@ shared vocabulary, not per-page imitation.
      The correction does not license widening the task: fix the rule that blocked the work, and
      leave the rest of the document alone.
 
+- **Reuse a similar design; never build a second one.** (Owner's instruction, 2026-11-30.)
+  Before styling anything, find the existing element in this project that already solves the same
+  problem and **copy its values**: the selected state of the main sidebar, the button levels in
+  `ui-base.css`, the list-row shape, the form field. Reuse means the same tokens, the same
+  weights, the same radii, the same hover — not "a similar-looking one, built fresh".
+  The owner's reason is time: a hand-built near-duplicate costs a review round to be told it does
+  not match, which is slower than reusing the original. Two definitions of the same idea are a
+  defect even when both look acceptable in isolation, because the next change lands in only one
+  of them.
+  Concretely: a view switch that highlights its active option is the same problem as the sidebar
+  highlighting the current page — read `.nav-item.active` and reproduce it. If nothing in the
+  repository fits, say so before writing a new one; do not silently invent a third style.
+
 - **UI standards.** Anything under `/admin/` follows [`docs/ADMIN_UI.md`](./docs/ADMIN_UI.md):
   five type sizes, one spacing scale, one accent colour that only means "needs you", and the
   three primitives in `src/components/admin/ui/`. Pages fill in those primitives; they do not

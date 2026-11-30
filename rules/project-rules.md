@@ -165,7 +165,32 @@ moves in and returns out of dialogs, `:focus-visible` on all interactive styles,
 pass contrast, `prefers-reduced-motion` is honored. Screenshots are not acceptance for
 interactive changes — walk the flow with the keyboard.
 
-## 9. Reference projects
+## 9. Reusing a similar design
+
+The owner's standing instruction (2026-11-30): **when a design already exists in this project,
+copy it — do not build a fresh one that merely resembles it.**
+
+The cause is concrete. A view switch that highlights its active option is the same problem as
+the sidebar highlighting the current page. Building a second highlight from scratch produced a
+flat accent fill where the sidebar used an accent tint plus 600 weight; both are defensible in
+isolation, but only one is this project's answer, and the mismatch costs a review round that
+reuse would have avoided.
+
+So: before styling anything under `/admin/`, locate the existing element that already solves
+that problem and reproduce its values — the same tokens, weights, radii, hover and transition.
+`docs/ADMIN_UI.md` says where the vocabulary is defined; this rule says to use it rather than
+to re-derive it.
+
+- **Same idea, one definition.** Two implementations of one interaction are a defect even when
+  each looks acceptable alone, because a later change lands in only one of them.
+- **Read the source, not the screenshot.** Take the values from the component that owns the
+  behaviour, so the reuse survives a token change.
+- **If nothing fits, say so first.** Inventing a third style is the last resort; report what is
+  missing before adding one.
+- **Do not widen it.** Reuse covers the visual and interaction definition. It is not a licence to
+  refactor the component you are borrowing from.
+
+## 10. Reference projects
 
 Two reference projects, two jobs, never interchangeable:
 
