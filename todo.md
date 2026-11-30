@@ -92,11 +92,18 @@
 
 ### §0.3 媒体库（Media）
 
-- [x] **0.3.1 网格/清单切换按钮配色**（2026-11-30 完成，`4b237d68`）
-      **实测**：选中 `background: oklch(0.75 0.14 270)`（= --primary），文字 `rgb(255,255,255)`
-      （= --primary-foreground）；未选中 `rgba(0,0,0,0)` 全透明、文字 `--content-meta`。
-      第一版误用 `--on-primary-container`，暗色下解析为 0.75 明度、与主色底几乎同色，
-      已按规则回滚改用 `--primary-foreground`（与 `.ui-btn-primary` 同一套前景色）。
+- [x] **0.3.1 网格/清单切换按钮配色**（2026-11-30 完成，`4b237d68` → 重做 `7506f257`）
+      **第一版失败**（`4b237d68`）：自己造了一套「实心主色底」，owner 判定不符合设计。
+      第二次又误用 `--on-primary-container`，暗色下与主色底几乎同色。
+      **最终做法**（`7506f257`）：照主侧边栏 `.nav-item.active` 抄，不另造——
+      `background: color-mix(in oklab, var(--primary) 18%, transparent)`、
+      `color: var(--primary)`、`font-weight: 600`；悬停 26%；
+      未选中 `color: color-mix(in srgb, var(--deep-text) 78%, transparent)`、全透明底；
+      悬停 `--btn-regular-bg`（与 `.nav-item:hover` 同源）。
+      容器自身的 6% 灰底也去掉了——它会与选中态叠成两层。
+      **实测（媒体库 vs 侧边栏逐值对比）**：两边都是
+      `bg: oklab(0.75 1.66948e-9 -0.14 / 0.18)`、`color: oklch(0.75 0.14 270)`、`weight: 600`。
+      教训已固化为规范：`AGENTS.md`「Reuse a similar design」+ `rules/project-rules.md` §9。
 
 - [x] **0.3.2 预览页中间分隔线固定宽度**（2026-11-30 完成，`4b237d68`）
       做法：`border-left` 改为 `::before` 绝对定位，`height: min(calc(100vh - 9rem), 60rem)`。

@@ -3,6 +3,19 @@
 > 规范：任何未执行的任务（执行失败且暂不处理、提出但未确认、被遗漏或挂起的）都必须记录在此，严禁遗漏。
 > 每条注明来源与会话时间；完成即勾选并注明 commit。
 
+## 半成品（只完成一部分，owner 要求先记录）
+
+- [ ] **新手引导（Onboarding Tour）只做到「不再弹」，没有重做**（2026-11-30）
+      已完成（`7506f257`）：`src/utils/onboarding.ts` 加 `TOUR_ENABLED = false`，
+      `isTourDone()` 恒真；侧边栏「重新查看指引」按钮与其专属图标
+      `material-symbols:help-outline-rounded` 一并移除（生成器已从 `icons.ts` 删掉该图标）。
+      实测：全新 profile（无 localStorage 标记）进入 `/admin/media/`，弹窗 DOM 不存在、
+      「欢迎使用控制台」文案不出现、重开入口不存在。
+      **未完成的部分**：引导本身的内容与流程没有任何改进，把它重新打开还是要面对原来的四步介绍。
+      owner 的原话是「这个只做了一半，先记录」——即**不是**当作完成品收下。
+      重新开启的方式：`TOUR_ENABLED = true`，并恢复侧边栏入口（按钮代码在
+      `7506f257` 的 diff 里可以取回）。若要重做引导，先定内容，再决定入口放哪。
+
 ## 功能待办（提出但未执行）
 
 - [ ] OOBE 界面按 Windows 12 概念版风格重做（2026-11-18，用户提出待确认细节）：品牌区/标题的名称绑定已定案——与前台同款回退链（siteConfig.navbar.title || siteConfig.title），博主身份用 profileConfig.name，界面不出现开发者项目名；step3 已有 siteConfig 动态读写链路可复用
