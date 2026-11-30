@@ -44,9 +44,18 @@ const resolvedSrc = $derived(
 			: null),
 );
 
-let phase = $state<"black" | "logo" | "rise" | "fade" | "done">("black");
+/* 开屏动画总开关（2026-11-30 由 owner 要求暂时关闭）。
+   关掉时初始相位就是 done：SSR 不输出遮罩节点，客户端也不注册任何定时器——
+   零 DOM、零计时器、无水合前的一帧黑屏。
+   要恢复动画，把这个常量改回 true 即可；时间线仍保留在下面的 onMount 里。 */
+const ENTRY_VEIL_ENABLED = false;
+
+let phase = $state<"black" | "logo" | "rise" | "fade" | "done">(
+	ENTRY_VEIL_ENABLED ? "black" : "done",
+);
 
 onMount(() => {
+	if (!ENTRY_VEIL_ENABLED) return;
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		phase = "done";
 		return;
