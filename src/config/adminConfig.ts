@@ -7,7 +7,7 @@ export const adminConfig: AdminConfig = {
 	sidebarFlush: false,
 	// 圆角形状：squircle=连续曲线（超椭圆）；round=普通圆弧。
 	// 仅 Chrome/Edge 139+ 生效，其余浏览器忽略并退回普通圆弧。
-	cornerShape: "squircle",
+	cornerShape: "round",
 	// 页面切换动画（后台内部切页时生效）
 	pageTransition: {
 		enable: true,
