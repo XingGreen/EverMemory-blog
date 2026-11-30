@@ -621,6 +621,10 @@ $effect(() => {
 	}
 
 	/* 三级动作：安静的墨色，悬停才升一档；不用主色，那是因为「需要你」才配的颜色 */
+	/* 文字按钮：无边框、无底色，只有文字。
+	   按 docs/ADMIN_UI.md:202「Buttons are not links」不加下划线——
+	   下划线专属于 <a href>。可发现性靠 hover 变色 + 指针形状，
+	   而不是借用链接的视觉语言。 */
 	.link-btn {
 		padding: 0;
 		border: none;

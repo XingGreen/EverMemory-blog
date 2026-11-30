@@ -3,6 +3,7 @@ import { onDestroy, onMount, setContext } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
 import { fade, fly } from "svelte/transition";
 import Skeleton from "@/components/admin/Skeleton.svelte";
+import MediaPicker from "@/components/admin/MediaPicker.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import "@/styles/expressive-code.css";
 import { editorConfig } from "@/config/editorConfig";
@@ -201,6 +202,9 @@ $effect(() => {
 	editorState.canRedo = historyIndex < history.length - 1;
 });
 let isLoadingContent = $state(false);
+/* 正文回源失败（断网 / 远端 5xx）时保留原文并在这里报错，
+   不再把编辑器清空——清空后一保存就会把空正文写回去 */
+let contentLoadError = $state("");
 // 标记用户是否手动编辑过 slug，防止自动生成覆盖用户输入
 let slugTouched = $state(false);
 
@@ -538,6 +542,16 @@ function insertAtCursor(text: string) {
 	});
 }
 
+/** 正文插图用的媒体选择器 */
+let insertImageOpen = $state(false);
+
+/** 选中媒体后把 markdown 图片语法写进正文光标处 */
+function insertPickedImage(item: { path: string }) {
+	const name = item.path.slice(item.path.lastIndexOf("/") + 1);
+	insertAtCursor(`![${name}](./images/${name})`);
+	insertImageOpen = false;
+}
+
 function tocTop(item: { lineIndex: number }): number {
 	const el = editorState.editorEl;
 	if (!el) return 0;
@@ -680,7 +694,12 @@ setContext(POST_EDITOR_CONTEXT, {
 		insertInlineCode: () => wrapSelection("`", "`", "code"),
 		insertCodeBlock: () => wrapSelection("```\n", "\n```", "code"),
 		insertLink: () => wrapSelection("[", "](url)", "text"),
-		insertImage: () => wrapSelection("![", "](url)", "alt"),
+		/* 插入图片走媒体选择器：参考项目的编辑器点「插入图片」打开 MediaPicker，
+	   选中后把图片 URL 写进正文，而不是让用户手打 ![alt](url)。
+	   手打占位符对用户没有任何帮助——他不知道该填什么路径。 */
+	insertImage: () => {
+		insertImageOpen = true;
+	},
 		insertQuote: () => prependLines("> "),
 		insertUl: () => prependLines("- "),
 		insertOl: () => prependLines("1. "),
@@ -1390,11 +1409,20 @@ async function loadContent() {
 			const data = await response.json();
 			if (data.success && data.content) {
 				editorState.content = data.content;
+				contentLoadError = "";
+			} else if (data.retryable) {
+				/* 回源失败（断网 / GitHub 5xx）：文件很可能还在，不能把编辑器清空——
+				   清空后用户看到的是「文章没了」，接着一保存就把空正文写回去。
+				   保留正文不动，只报错并提示重试。 */
+				contentLoadError =
+					data.message || i18n(I18nKey.taxonomyLoadFailed);
 			} else {
 				editorState.content = "";
+				contentLoadError = "";
 			}
 		} catch {
-			editorState.content = "";
+			/* 网络异常同理：不清空，只提示 */
+			contentLoadError = i18n(I18nKey.taxonomyLoadFailed);
 		} finally {
 			isLoadingContent = false;
 			resetHistory();
@@ -1410,6 +1438,14 @@ onMount(() => {
 	registerBeforeUnload();
 	window.addEventListener("online", handleOnline);
 	window.addEventListener("offline", handleOffline);
+
+	/* 列表页的「在后台查看」用 ?tab=preview 进来，直接落到预览面板。
+	   只认这一个值：editor 是默认面板，不必写进地址；
+	   其他取值一律忽略，避免拼错参数时反而把用户送进预览。
+	   放在 onMount 而非初始化表达式里，因为 URL 只在浏览器端可读。 */
+	if (new URLSearchParams(window.location.search).get("tab") === "preview") {
+		editorState.activeTab = "preview";
+	}
 
 	/* 必须先等正文加载完再比对草稿：编辑页要拿「已加载的正文」与草稿比较，
 	   顺序反了会把草稿当成新改动、或把没有改动的旧草稿写回表单。 */
@@ -1844,6 +1880,14 @@ $effect(() => {
 		</div>
 	{/if}
 
+	{#if contentLoadError}
+		<div class="content-load-error" role="alert">
+			<Icon icon="material-symbols:cloud-off-outline" />
+			<span>{contentLoadError}</span>
+			<button type="button" onclick={() => loadContent()}>{i18n(I18nKey.postRetry)}</button>
+		</div>
+	{/if}
+
 	{#if isLoadingContent}
 		<Skeleton variant="panel" />
 	{:else}
@@ -1926,7 +1970,50 @@ $effect(() => {
 	{/if}
 </div>
 
+<!-- 正文插图：与封面共用同一个媒体选择器 -->
+<MediaPicker
+	open={insertImageOpen}
+	title={i18n(I18nKey.adminMediaPickFromLibrary)}
+	onClose={() => (insertImageOpen = false)}
+	onSelect={insertPickedImage}
+/>
+
 <style>
+	/* 正文回源失败提示：一条贴在编辑区上方的静音条。
+	   用 warning 而非 destructive——这是「暂时读不到」，不是数据损坏；
+	   按钮用文字链，不抢「保存」的视觉权重。 */
+	.content-load-error {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0 0 0.75rem;
+		padding: 0.625rem 0.875rem;
+		border-radius: var(--radius-large);
+		background: color-mix(in srgb, var(--warning) 12%, transparent);
+		color: var(--warning);
+		font-size: var(--admin-fs-meta, 0.75rem);
+	}
+
+	.content-load-error span {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.content-load-error button {
+		border: none;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	.content-load-error button:hover {
+		color: color-mix(in srgb, var(--warning) 75%, var(--deep-text));
+	}
+
 	/* 工作区：单张卡片，header 与书写区同处其内，用一条分隔线区分。
 	   高度与左侧边栏同步：用 --admin-viewport-h（由 AdminDashboard 定义，
 	   已在 .admin-content 的 zoom 内做过反算），避免被放大 43px。

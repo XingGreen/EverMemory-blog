@@ -465,6 +465,41 @@ enum I18nKey {
 	/** 退出登录确认弹窗的说明（参考 fuwari-confirmation 的 h2 + p 结构） */
 	adminLogoutConfirmMessage = "adminLogoutConfirmMessage",
 	adminBackHome = "adminBackHome",
+	adminMediaLibrary = "adminMediaLibrary",
+	adminMediaReplace = "adminMediaReplace",
+	adminMediaPreview = "adminMediaPreview",
+	adminMediaCopyLink = "adminMediaCopyLink",
+	adminMediaStats = "adminMediaStats",
+	adminMediaView = "adminMediaView",
+	adminMediaViewGrid = "adminMediaViewGrid",
+	adminMediaViewList = "adminMediaViewList",
+	adminMediaLoadMore = "adminMediaLoadMore",
+	adminMediaAllLoaded = "adminMediaAllLoaded",
+	adminMediaUnusedEmpty = "adminMediaUnusedEmpty",
+	adminMediaFilterAll = "adminMediaFilterAll",
+	adminMediaUnused = "adminMediaUnused",
+	adminMediaUnusedBadge = "adminMediaUnusedBadge",
+	adminMediaUsedBy = "adminMediaUsedBy",
+	adminMediaMore = "adminMediaMore",
+	adminMediaDropHint = "adminMediaDropHint",
+	adminMediaPickFromLibrary = "adminMediaPickFromLibrary",
+	adminMediaLibraryIntro = "adminMediaLibraryIntro",
+	adminMediaUpload = "adminMediaUpload",
+	adminMediaSearchPlaceholder = "adminMediaSearchPlaceholder",
+	adminMediaRoot = "adminMediaRoot",
+	adminMediaRootAll = "adminMediaRootAll",
+	adminMediaRootPosts = "adminMediaRootPosts",
+	adminMediaRootPublic = "adminMediaRootPublic",
+	adminMediaSort = "adminMediaSort",
+	adminMediaSortTime = "adminMediaSortTime",
+	adminMediaSortName = "adminMediaSortName",
+	adminMediaSortSize = "adminMediaSortSize",
+	adminMediaEmpty = "adminMediaEmpty",
+	adminMediaCopyPath = "adminMediaCopyPath",
+	adminMediaRename = "adminMediaRename",
+	adminMediaRenamePrompt = "adminMediaRenamePrompt",
+	adminMediaDelete = "adminMediaDelete",
+	adminMediaDeleteConfirm = "adminMediaDeleteConfirm",
 	/** 分类与标签合并页的标题（原先拼接「分类管理 & 标签管理」） */
 	adminCategoriesAndTags = "adminCategoriesAndTags",
 	adminUserCenter = "adminUserCenter",
@@ -612,6 +647,8 @@ enum I18nKey {
 	postNoMatch = "postNoMatch",
 	postNoPosts = "postNoPosts",
 	postClearFilter = "postClearFilter",
+	/** 页头「筛选」按钮：分类 / 标签 / 排序三者的入口 */
+	postFilterTitle = "postFilterTitle",
 	postFilterCategory = "postFilterCategory",
 	postFilterTag = "postFilterTag",
 	postSort = "postSort",
@@ -636,6 +673,8 @@ enum I18nKey {
 	postColPasswordYes = "postColPasswordYes",
 	postColActions = "postColActions",
 	postView = "postView",
+	/** 「查看」在后台的措辞：跳进编辑器并直接切到预览，不是跳前台文章页 */
+	postViewInAdmin = "postViewInAdmin",
 	postEdit = "postEdit",
 	postDelete = "postDelete",
 	postListCount = "postListCount",
@@ -652,7 +691,18 @@ enum I18nKey {
 	postSyncNotOnGithub = "postSyncNotOnGithub",
 	/** 文章列表「未同步」筛选项：涵盖未推送 + 待部署两种 */
 	postUnsynced = "postUnsynced",
+	/** 页头溢出菜单：导出 / 导入 / 同步 */
+	postMoreActions = "postMoreActions",
 	postSyncSummary = "postSyncSummary",
+	/** 文章列表页脚的一条同步账：上次同步 {time} · 远端 {count} 篇 */
+	postFootSyncLedger = "postFootSyncLedger",
+	/** 同步记录空态：上次同步发生的时间，{time} 为已格式化日期 */
+	adminSyncLastAt = "adminSyncLastAt",
+	/** 同步记录空态：远端仓库当前文章总数，{count} 为篇数 */
+	adminSyncRemoteTotal = "adminSyncRemoteTotal",
+	/** 文章列表的时间分组标签：一周内 / 一周以前 */
+	postGroupThisWeek = "postGroupThisWeek",
+	postGroupEarlier = "postGroupEarlier",
 
 	// 文章编辑器
 	postSave = "postSave",

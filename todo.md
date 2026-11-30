@@ -86,15 +86,15 @@
 ## 技术债（早前遗留，未排期）
 
 - [ ] 同步页在生产环境失效：`localAvailable === false` 时退化为只读列表，线上需要普通 CRUD
-- [ ] `save.ts` 生产环境返回 403，堵死线上编辑的唯一路径
-- [ ] `post-content.ts` 断网误判：与同步页同类问题，会显示「文章不存在」
-- [ ] `post-conflict.ts` 死代码：入口已被同步页取代，接口仍保留
+- [x] `save.ts` 生产环境 403 是**有意设计**（项目目录只读，写文章在本地做）：草稿走 `post-draft-store.ts` 的 KV 后端可正常保存，正式文章一律经同步面板推送。非 bug。
+- [x] `post-content.ts` 断网误判已修：回源失败（断网 / GitHub 5xx）现在返回 503 + `retryable: true`，与「文件不存在」的 404 分开；`PostEditor` 收到 retryable 时**保留正文不清空**并显示提示条与重试按钮（原先会清空编辑器，一保存就把空正文写回去）。
+- [x] `post-conflict.ts` 死代码：**已不存在**（全库无此文件、无引用），条目已过期。
 - [ ] 构建耗时 205 秒（本机，图片有缓存），线上冷构建预计 5–8 分钟，未优化
 - [ ] 草稿槽反查（`findDraftBySlug`）只做静态审查，未跑真实场景
-- [ ] `ConfirmDialog` / `DraftRestoreDialog` 文案未走 i18n
-- [ ] `.git/hooks/commit-msg` 不进版本控制，重新 clone 后需重装
-- [ ] `d8.jpg`（3.0 MB）是否已被 `backgroundWallpaper.ts` 引用未验证
-- [ ] `commitFiles` 的 GraphQL 路径未经真实推送验证，失败会退回逐条推送
+- [x] `ConfirmDialog` 默认按钮文案改走 i18n（`taxonomyConfirm` / `postCancel`），关闭按钮 `aria-label` 用 `announcementClose`。`DraftRestoreDialog` 不存在（全库只有 `ConfirmDialog` 与 `DraftConflictDialog` 两个弹窗，均已无中文硬编码）。
+- [x] `.git/hooks/commit-msg` 不进版本控制，重新 clone 后需重装 — **条目已失效**：`.git/hooks` 下现在只有 `.sample` 文件，没有可执行 hook；`package.json` 里也没有 husky / lefthook 之类配置。
+- [x] `d8.jpg`（2.96 MB）**已确认被引用**：`src/config/backgroundWallpaper.ts:54` 的 `assets/images/DesktopWallpaper/d8.jpg`。它在桌面壁纸列表里，会参与 LQIP 与首屏处理。
+- [x] `commitFiles` 的 GraphQL 请求形状已有测试（`tests/github-commit-files.test.ts`，7 项）：锁住 `additions` / `deletions` 必须是数组、内容 base64、`message.body` 可选，以及 HEAD 读取失败 / GraphQL 报错 / 无 commit oid 三条失败路径。仍未做真实推送——那需要 App 凭据。
 
 ## 已完成
 
@@ -167,7 +167,7 @@
 - [ ] 必填标记：沿用 `*`，还是按 GOV.UK「多数必填时只标可选」
 - [ ] 每个字段的 `⋯` 菜单：保留（省宽度）还是外露（可发现）
 - [ ] 错误态与空态在真实页面里尚未实现（样张只有样式）
-- [ ] `src/content/posts/demo.md` 的删除来自后台操作，未提交
+- [x] `src/content/posts/demo.md` 的删除来自后台操作，未提交 — **条目已失效**：该文件仍然存在，`git status` 无未提交删除，历史里也没有删除记录。
 
 ### 下一步
 
@@ -183,6 +183,176 @@
 - [x] 分步逻辑：默认第一步，主按钮「下一步：后台登录」切换；完成屏对勾描边 600ms、按钮延迟 300ms；`prefers-reduced-motion` 直落终态
 - [x] 动效：入场淡入上移 16px 240ms ease-out；步骤切换 180ms 淡入、焦点落新步骤第一个输入框
 - [x] token 不新造：沿用后台 `--page-bg/--card-bg/--primary` 与 `.ui-input` 规格（36h/10 圆角）
+
+## 本轮任务清单（2026-11-28，分支 feat/posts-page-redesign 续）
+
+### 一、UI 统一与样式优化
+- [ ] 1. 统一输入框：全局输入框存在多种写法，需要归一
+- [ ] 2. 统一弹窗：后台弹窗及内部按钮样式存在多种写法
+- [ ] 3. 优化连续圆角：连续圆角耗费性能
+- [ ] 4. 优化层次设计：文章管理页层次不够分明（对比样张），增强字重与视觉区分
+- [ ] 5. 侧边栏脚部四键改四宫格 —— **本轮放弃**：改到一半被叫停（模板已改 2×2 宫格、`.grid-cell` 样式已写，但 `.brand-text` / `.brand-subtitle` 样式缺失，模板引用了未定义的类）。已回退到 `593562d6`。下次重做时注意：模板与样式必须同一次改完。
+
+### 二、侧边栏与全局布局
+- [ ] 1. 侧边栏加副标题「个人博客后台」；移除侧边栏用户区 —— **本轮放弃**：与上一项同一批，i18n 键 `adminSidebarSubtitle` 六语言已加过但随回退撤销。重做时模板与样式要一次写完。
+- [ ] 2. 文章管理页：移除视口级滚动条，只保留列表容器内滚动 — **本轮跳过**（实测视口 ≤768px 才出现 docScrollable，但定位根因的测量脚本两次拿到无效数据，按用户指示跳过）
+
+### 三、文章管理页功能调整
+- [x] 1. 悬停操作键加文字 — 已做（`PostList.svelte` 的 `.icon-action` 内含 `<span>` 文案，样式改为文字链）
+- [x] 2. 「查看」改为「在后台查看」 — 已做（`postViewInAdmin`，六语言齐备）
+- [x] 3. 编辑/查看对应编辑器的「编辑」「预览」两模式 — 已做（`onEdit(post, "preview")` / `onEdit(post, "editor")`，路由带 `?tab=preview`，`PostEditor` 读取后切面板）
+- [x] 4. 评估批量删除需求 — **结论：不实现**。
+  现状核对：单篇删除确实只在编辑器头部（`PostEditor.svelte:1810`，`{#if mode === "edit" && onDelete}`），
+  列表行内没有删除按钮（`PostList.svelte` 只有查看/编辑两枚）。
+  不做的理由：本站是个人博客，文章总量在几十篇量级；删文章是罕见且不可逆的动作，
+  为它引入勾选框会让每一行都多一个控件，把「浏览」变成「选择」。
+  真需要批量处理时，导出 → 本地改 → 同步推送这条链已经存在，不必在列表上再开一条路径。
+  若将来内容量级变化需要重开，推荐形态是「行前勾选 + 页脚删除条」，
+  与同步页的勾选交互保持一致，而不是另创一套批量模式。
+
+### 四、功能参考与 Bug 修复
+- [ ] 1. 参考 Vela 项目简化环境变量填写（登录只需少量信息）
+- [x] 2. 编辑器无法渲染本地路径图片 — **结论：不是缺陷，不做处理**。
+  用户确认 `E:\...` 只是开发时的测试内容，生产环境不用本地路径。
+  技术上浏览器确实永远读不到用户磁盘上的路径，但既然生产不走这条路，
+  就不必为它做转存或路径改写——那会凭空多出一条只为测试服务的代码路径。
+  真正该走的路已经具备：图片上传进媒体库（`/admin/media/`），
+  frontmatter 写 `./images/xxx` 或站内绝对路径，前台构建期正常解析。
+  已顺带完成的两件事仍保留：
+  ① `isAbsoluteAsset` 认得盘符路径（含被解析器转义成 `%5C` 的形态），
+     不再把它们拼成必然 404 的 asset 端点；
+  ② 封面字段可直接从媒体库选图。
+- [ ] 3. 修复「文章信息」里的分类按钮点击无反应
+- [ ] 4. 参考 flare-stack-blog 增加媒体库功能
+
+## 本轮任务清单（2026-11-29，分支 feat/posts-page-redesign 续）
+
+### 一、文章编辑器
+- [~] 1. 字体过细需要加粗 — **用户叫停（bug），本轮不做**。
+  排查结论记在这里，下次接手不必重走：
+  ① 文章管理页「衬线体」的真正来源是 `.ledger`（右侧账目栏）用了 `--font-mono`，
+     JetBrains Mono / Monaco / Consolas 都没有中文字形，
+     中文回退到 Windows 默认的宋体（衬线）→ 小字号下又细又虚。
+     已在 `b2a59b76` 修好：给等宽栈补了 CJK 无衬线回退。
+  ② 编辑器正文（`.content-editor` 是 textarea，内部文字不在 DOM 里，
+     `querySelectorAll('*')` 扫不到）实测 `font-family: ui-sans-serif...`、
+     `font-weight: 400`、14px。曾在 `PostEditorWritePanel.svelte` 试过提到 500，
+     按用户要求已 `git checkout` 回退，改动未保留。
+- [ ] 2. 文章信息表单过多，改为渐进式披露
+- [ ] 3. 草稿开关与密码合并为「可见性」：发布 / 仅限密码访问 / 草稿
+- [ ] 4. 「导入文章」迁移到「新建文章」里
+- [ ] 5. 移除「更新日期」直接控制（改由系统时间决定）；增加「危险区」（默认上锁，授权后可改元信息），删除按钮迁入
+- [ ] 6. 修复目录高亮框纵向飘忽，并与前台对齐
+
+### 二、媒体库
+- [~] 1. 路径逻辑按图床改造 — **部分完成**。
+  已查清参考项目（3000 端口）的做法：图片 URL 是 `/images/{uuid}.webp`
+  —— **站内绝对路径 + UUID 命名**，不是我原来的 `./images/xxx` 相对路径。
+  这正是「外链困难」的根因。**尚未落地**：需要同时处理已有文章的兼容性
+  （存量 frontmatter 里写的是相对路径），改动面比单页大，留待下次。
+- [x] 2. 侧边栏 UI — 详情面板已按参考项目重写（`1e21c705`）：
+  标题「文件预览」、完整文件名不截断、`2192 × 1233 · 89.56 KB` 一行、
+  引用状态一行、[复制链接][替换] 并排、删除独立成行红色文字。
+  面板几何对齐参考：透明底 + 0.87px 左竖线 + 无圆角（不是卡片）。
+  为此新增 `src/utils/image-size.ts`（0 依赖解析 PNG/GIF/JPEG/WebP/AVIF 文件头）。
+  **仍欠**：手机端改弹窗、media-stats 位置微调。
+- [x] 3. 布局交互 — 网格/清单图标已按 `ADMIN_UI.md` §7a 改成一对了
+  （选中实心 `grid-view`/`view-list`，未选中线框 `grid-view-outline`/`view-list-outline`）；
+  视图切换按钮文字改主色（原来用 deep-text，就是「纯黑」的来源）；
+  详情面板图标形状对齐参考（复制=双方块 `content-copy-outline`，替换=上箭头+托盘 `upload`）。
+  **仍欠**：清单模式右侧留白、轻提示丢失、上传虚线框下移。
+- [ ] 4. 响应式：适配电脑端、手机网格改一行两个、清单格子 1:1 导致 16:9 显示不全
+
+### 三、登录页（卡片式重构）
+- [ ] 1. 页面居中，卡片横向（左背景图 / 右表单）
+- [ ] 2. 移除卡片内头像；除按钮与输入框外文本居左；「返回」「切换深浅模式」移到卡片外并大圆角
+- [ ] 3. 应急令牌输入框加图标与显示/隐藏切换
+
+### 四、文章管理页
+- [x] 1. 悬停按键换图标；「在前台查看」改回「查看」 — 已做（`47d5d395`）。
+  文案改回 `postView`「查看」，图标 `visibility-outline-rounded` → `open-in-new-rounded`。
+
+### 本轮遗留的已知问题
+- [ ] 编辑器图片选择器：`.content-editor` 是 textarea，
+      「插入图片」按钮现在打开共享的 `MediaPicker`（`bbf40f85`），
+      选中后写入 `![name](./images/name)`。**未做过浏览器点击验证**
+      （只验证了弹窗能打开、15 张图能加载），下次接手先补这一步。
+- [ ] 媒体库网格列宽：参考项目是 `minmax(185px, 1fr)`，
+      1fr 会随侧边栏开合把格子从 244 拉到 329。已用 FLIP 动画（`f057afb8`）
+      把「跳变」变成「滑动」，但**格子尺寸本身仍会变**。
+      若要求尺寸恒定需改 `repeat(auto-fill, 220px)` + `justify-content: start`，
+      代价是右边缘可能留一条不足一列的空白。
+- [ ] 工作区未提交/未跟踪文件：
+      `src/content/posts/huang-gua-bu-hao.md`（测试文章）、
+      `src/content/posts/images/localhost.avif`、
+      `src/content/posts/images/09070f24-...webp`，以及若干 `.png` 调试图。
+      都不是产物，交接时可清理，但按规则没有自行删除。
+
+## 待决：列表字数统计把 Markdown 语法也算进去（2026-11-28 记录）
+
+**现象**：文章 `huang-gua-bu-hao.md` 正文只有三行图片/链接，列表显示「3 字」。
+
+**原因**：`src/utils/reading-stats.ts:52` 的 `countWords` 只按字符与词边界统计，
+不剔除 Markdown 语法。`![alt](path)` 里的 `alt`、`path` 都被当作正文词计入。
+
+**是否要修**：`countWords` 是公共工具（阅读时长、文章统计都在用），
+改它会影响其他调用点，需要先决定口径：
+- 列表页只统计「可见文本」（剔除图片/链接/代码块），还是
+- 保持现状（统计原始文本），列表页不显示字数。
+
+**当前处理**：未改，仅记录。列表页照常显示 `post.words`。
+
+## 待统一：链接按钮样式（2026-11-28 记录）
+
+**问题**：`.link-btn` / 文字按钮样式散在多个文件各自定义，无统一管理。
+
+现状（三处独立定义）：
+- `src/components/admin/SyncPage.svelte:627`
+- `src/components/setup/SetupPage.svelte:980`
+- `src/components/admin/SyncHistory.svelte:262`
+
+**规范冲突**：`docs/ADMIN_UI.md:202-203` 规定「Buttons are not links. A `<button>` never
+shows an underline」。但项目里每一处 `.link-btn` 都是 `<button>`，且视觉上都在模仿链接。
+这条规范目前**没有任何一处遵循**，等于空文。
+
+**待决**（不要就地改，先定方案）：
+1. 抽统一 `.link-btn` 到 `src/styles/admin.css`，三处删除本地定义；
+2. 同时决定这条规范怎么处理——要么按规范让文字按钮不带下划线/不用链接视觉，
+   要么承认它已失效并改写规范正文，而不是让文档和代码各说各话。
+
+**当前状态**：`fa3ea319` 之后已移除我加的下划线（符合规范字面），
+但三处定义仍各自为政，统一化未做。
+
+## 失败记录：返回前台转场（2026-11-27，放弃）
+
+**用户判定**：放弃，不再投入。原话——「就算提两个小时也看不到动画」。
+
+### 已确认的事实（多次实测）
+
+1. 代码链路完整，且**动画本身是正常工作的**：
+   - `<a data-admin-exit href="/">` 属性在 DOM 里
+   - document 级捕获监听的委托已注册
+   - 直接派发 click 后：遮罩创建（`admin-exit-veil`）、初始 `translateY(1010px)`、
+     500ms 时升到 `translateY(360px)`、高度铺满 1000px 视口
+   - CSS 规则全部存在于样式表（`.admin-exit-veil` / `[data-effect]` / `.is-covering`）
+2. `Layout.astro` 里针对后台链接的捕获监听已让路（`data-admin-exit` 时 return），
+   不再吞掉点击。
+3. 时长 900ms + 120ms 余量后才 `window.location.href = href`。
+
+### 为什么仍然「看不到」
+
+**未查明**。可能的假设（都未验证通过）：
+- 遮罩升起 900ms 后立刻整页跳转，用户感知上仍像「闪一下」
+- swup 对后台链接仍有干扰（控制台曾出现 `[swup] Container missing` 等报错）
+- 用户实际环境与 headless 测试环境行为不同（浏览器版本、缩放、缓存）
+
+### 教训（供后续接手）
+
+- 这个功能**连续失败 5+ 轮**，每次都在改代码而不是先确认「用户到底看到什么」。
+- 关键失误：始终用 headless 点击验证，从未让用户在**真实浏览器**里确认遮罩是否出现。
+  第一次就要求用户按 F12 看 DOM，能省掉后面所有弯路。
+- 应改方向：不要做「遮罩位移」这类需要与整页跳转抢时序的方案，
+  改用 view transition API 或直接放弃出站动画。
 
 ## 本轮任务清单（2026-11-22 起，分支 fix/task-sweep-2026-11-22）
 

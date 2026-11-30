@@ -359,3 +359,64 @@
       之后首次配置页完全没有开屏。现已恢复，并与后台入口共用同一份样式与配置；
       从前台转场进入时跳过 320ms 前置静默，避免两段空白叠加（保留当初的修复意图）。
 
+---
+
+## 本轮 · 2026-11-29 管理后台 UI 修复（4 个模块）
+
+主题：文章管理页、媒体库、编辑器的规范对齐与缺陷修复。分支 `feat/posts-page-redesign`。
+
+- [ ] **四.1 悬停按键换图标；「在前台查看」改回「查看」**（提交 `47d5d395`）
+      文案由 `postViewInAdmin` 改回 `postView`；图标由 `visibility-outline-rounded`
+      换成 `open-in-new-rounded`。实测行内按钮为「查看 / 编辑」。
+
+- [ ] **一.1 文章管理页衬线体过粗——实为等宽字体缺 CJK 回退**（提交 `b2a59b76`）
+      根因：`.ledger` 用 `--font-mono`，JetBrains Mono / Monaco / Consolas 都无中文字形，
+      「已发布」「11个月前」回退到 Windows 默认宋体（衬线），小字号下发虚。
+      修法：给等宽栈补 `"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`。
+      证据：1920×1080 截图，账目栏中文与其他中文字形一致。
+
+- [ ] **一.1b 文章列表小字加粗**（提交 `428a6198`）
+      `.intro` / `.ledger-time` / 分组头 由 400 提到 500（11–12px 在 1920 下过细）。
+
+- [ ] **二.1 查清参考项目的图床路径设计**
+      参考项目（3000 端口）图片 URL 为 `/images/{uuid}.webp` —— 站内绝对路径 + UUID，
+      而非本项目的 `./images/xxx` 相对路径。这是「外链困难」的根因。**尚未落地改造**。
+
+- [ ] **二.2 / 二.3 媒体库详情面板按参考项目重写**（提交 `1e21c705`、`bbf40f85`）
+      结构：标题「文件预览」→ 大图 → 完整文件名（不截断）→ `2192 × 1233 · 89.56 KB`
+      → 引用状态 → [复制链接][替换] → 删除（独立成行、红色文字）。
+      几何：透明底、0.869px 左竖线、无圆角（不是卡片），与参考项目实测一致。
+      图标：复制 = `content-copy-outline`（双方块），替换 = `upload`（上箭头+托盘），
+      删除无图标 —— 全部按参考项目 DOM 里的 Lucide path 对齐。
+      新增 `src/utils/image-size.ts`：0 依赖解析 PNG/GIF/JPEG/WebP/AVIF 文件头。
+      证据：`2192 × 1233 · 89.56 KB` 实测输出；面板 `backgroundColor: transparent`、
+      `borderLeft: 0.869565px`、`borderRadius: 0px`。
+
+- [ ] **二.3 图标实心规范**（提交 `4d7ad624`、`bbf40f85`）
+      按 `docs/ADMIN_UI.md` §7a：实心只编码选中状态。
+      侧边栏 `image` / `image-outline-rounded`；
+      视图切换 `grid-view` / `grid-view-outline`、`view-list` / `view-list-outline`。
+      视图切换按钮文字色由 `--deep-text` 改 `--primary`（参考项目实测主色）。
+
+- [ ] **一.4 / 二.3 编辑器与封面共用一个媒体选择器**（提交 `4d7ad624`、`bbf40f85`、`f0f0fbc7`）
+      新增 `src/components/admin/MediaPicker.svelte`，两处复用：
+      ① 封面字段「从媒体库选择」→ 写入 `./images/name`；
+      ② 编辑器「插入图片」→ 打开同一弹窗 → 写入 `![name](./images/name)`
+         （原先只插入占位符 `![alt](url)`，用户不知道填什么）。
+      弹窗结构对照参考项目 `media-picker.tsx`：标题+关闭、4 列网格、选中即回调、`max-height: 80dvh`。
+      证据：弹窗 `1030 × 994`、15 张图加载成功、`gridCols: 4`、无运行时错误。
+
+- [ ] **二.3 媒体库列数变化动画**（提交 `f057afb8`）
+      照搬参考项目 `use-media-grid-motion.ts`：侧边栏开合导致列数变化时，
+      用 FLIP + Web Animations API 把瓦片的「跳变」改成 320ms 滑动。
+      证据：探针捕获 `count: 14`、`dur: 320`、`translate(13px, 0px) → translate(0,0)`。
+      注：第一版用 `onMount` 时动画一次未触发（`bind:this` 元素此时为 null），
+      改用 `$effect` 后修复。
+
+### 本轮遗留（交接必读）
+
+- 字体加粗任务：用户叫停（有 bug），`PostEditorWritePanel.svelte` 的改动已 `git checkout` 回退，
+  未保留。排查结论已写入 `todo.md`，下次不必重走。
+- 编辑器「插入图片」的点击链路未做浏览器验证（只验到弹窗能开、图能加载）。
+- 媒体库格子尺寸仍随侧边栏开合变化（有 FLIP 动画缓解，未做到尺寸恒定）。
+- 二.1 图床绝对路径改造未落地；三（登录页卡片重构）整块未开始。
