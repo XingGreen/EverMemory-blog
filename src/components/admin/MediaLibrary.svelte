@@ -653,7 +653,9 @@ onMount(() => {
 		gap: 0.25rem;
 		padding: 0.25rem;
 		border-radius: 0.625rem;
-		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
+		/* 容器不再自带底色：选中态本身就是 18% 主色淡底，再垫一层会让
+		   「未选中」也带着灰底，读起来像两个都选中。分组感由间距与圆角提供。 */
+		background: transparent;
 	}
 
 	.media-view-switch button {
@@ -668,22 +670,31 @@ onMount(() => {
 		background: transparent;
 		font: inherit;
 		font-size: 0.875rem;
-		color: var(--content-meta);
+		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		cursor: pointer;
 		transition:
 			background-color 0.2s,
 			color 0.2s;
 	}
 
+	/* 悬停与 .nav-item:hover 同一套：中性底板，不染主色 */
 	.media-view-switch button:hover:not(.selected) {
+		background: var(--btn-regular-bg);
 		color: var(--deep-text);
 	}
 
 	/* 选中态底色用主色：灰底读作「不可用」，主色才读作「当前这个」。
 	   文字落在主色底上，用 --primary-foreground 保证对比度。 */
+	/* 选中态照主侧边栏的 .nav-item.active，不另造一套：
+	   主色 18% 淡底 + 主色文字 + 600 字重。实心主色底是「主按钮」的语义，
+	   用在这里会把一个视图切换器读成一个动作按钮。 */
 	.media-view-switch button.selected {
-		background: var(--primary);
-		color: var(--primary-foreground);
+		background: color-mix(in oklab, var(--primary) 18%, transparent);
+		color: var(--primary);
+		font-weight: 600;
+	}
+	.media-view-switch button.selected:hover {
+		background: color-mix(in oklab, var(--primary) 26%, transparent);
 	}
 
 	/* 网格：5 / 4 / 3 / 2 列，与参考项目一致 */
