@@ -413,6 +413,35 @@ function answerConfirm(ok: boolean) {
 						</div>
 					</div>
 
+					<!-- 密码就在这里，不放进「高级选项」：选了「仅限密码访问」却不给输入框，
+					     等于让用户自己去另一个折叠组里找，那一步谁都不会想到。
+					     只在这一态出现——发布或草稿下密码存着也不生效。 -->
+					{#if visibility === "protected"}
+						<div class="form-group">
+							<label>
+								{i18n(I18nKey.postPassword)}
+								<input
+									type="text"
+									bind:value={editorState.password}
+									placeholder={i18n(I18nKey.postPasswordPlaceholder)}
+									class="ui-input"
+								/>
+							</label>
+						</div>
+
+						<div class="form-group">
+							<label>
+								{i18n(I18nKey.postPasswordHint)}
+								<input
+									type="text"
+									bind:value={editorState.passwordHint}
+									placeholder={i18n(I18nKey.postPasswordHintPlaceholder)}
+									class="ui-input"
+								/>
+							</label>
+						</div>
+					{/if}
+
 					<div class="form-group full-width switch-list">
 
 						<label class="md3-switch">
@@ -620,35 +649,6 @@ function answerConfirm(ok: boolean) {
 							</label>
 						</div>
 					{:else}
-						<!-- 密码字段只在「仅限密码访问」下出现：
-						     选了「发布」或「草稿」，密码存着也不生效，
-						     继续摆两个输入框只会让人以为还有一层设置要填。 -->
-						{#if visibility === "protected"}
-							<div class="form-group">
-								<label>
-									{i18n(I18nKey.postPassword)}
-									<input
-										type="text"
-										bind:value={editorState.password}
-										placeholder={i18n(I18nKey.postPasswordPlaceholder)}
-										class="ui-input"
-									/>
-								</label>
-							</div>
-
-							<div class="form-group">
-								<label>
-									{i18n(I18nKey.postPasswordHint)}
-									<input
-										type="text"
-										bind:value={editorState.passwordHint}
-										placeholder={i18n(I18nKey.postPasswordHintPlaceholder)}
-										class="ui-input"
-									/>
-								</label>
-							</div>
-						{/if}
-
 						<div class="form-group">
 							<label>
 								{i18n(I18nKey.postLicenseName)}
