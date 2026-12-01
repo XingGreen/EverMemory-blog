@@ -599,6 +599,18 @@
       硬约束：Dashboard 5663 行单实例 + 路由锁「同路由唯一」+ 草稿按 slug 单键（多开会覆盖丢数据）。
       替代：命令面板（找页面慢）/ 分屏（同时看两样），成本约 1/10。
 
+## §R2.5 已修复的缺陷（回归记录）
+
+- [x] **文章信息面板点不开（2026-12-01 修复，`6ba4d268`）**
+      现象：编辑器顶栏「文章信息」点击无反应，`aria-expanded` 始终 false。
+      根因：`PostEditorFmPanel.svelte` 使用了 `<MediaPicker>`，但 import 列表里**没有它**。
+      打开面板时组件先求值模板 → `ReferenceError: MediaPicker is not defined` → 事件处理器抛错中断，
+      于是状态从未翻转。来源是 `5d6431ca`（媒体库合并）把选择器接进封面字段时漏了 import。
+      **为什么 tsc 与 Vite 都没拦住**：该标识符在编译产物里被视为运行时全局引用，
+      TypeScript 对 `.svelte` 模板内的未声明组件名不报错；Vite 只做转译，不做作用域检查。
+      **验证方式**：`tsc` 通过 ≠ 组件可用。真实浏览器点击 + 捕获 `window.onerror` 才能发现。
+      已补 import，实测面板正常展开（`aria-expanded: true`、`.fm-panel` 出现、零错误）。
+
 ## §R2 失败记录
 
 - [x] ~~B-divider 正文与工具栏之间的分隔线~~ **放弃（2026-11-23，用户判定未修好）**
