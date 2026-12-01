@@ -244,6 +244,9 @@ shared vocabulary, not per-page imitation.
 - [`docs/screenshot-guide.md`](./docs/screenshot-guide.md) — headless capture for UI acceptance.
 - [`src/config/README.md`](./src/config/README.md) — configuration reference. Required before
   changing config types or values.
+- [`docs/CONFIG_EFFECT_MODE.md`](./docs/CONFIG_EFFECT_MODE.md) — which config keys are
+  runtime and which need a rebuild, and what upgrading one actually costs. Required before
+  changing a config item's `runtime` flag or adding runtime merging on the frontend.
 - [`README.md`](./README.md) and the four language versions — positioning and usage.
 
 ## Validation
