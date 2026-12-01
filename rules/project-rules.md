@@ -79,8 +79,10 @@ inside what was asked.
 - Run `pnpm check` (and `pnpm test:run` for logic changes) before committing.
 - For style changes, also run `npx biome check <files>` and verify brace balance; `astro check`
   does not parse CSS.
-- For UI changes, request screenshots before declaring completion. A type check is not visual
-  proof.
+- For UI changes, **attach the screenshot yourself** before declaring completion — the owner
+  should not have to run the app to find out what changed. A type check is not visual proof, and
+  neither is a DOM probe: if the change is only detectable by reading the DOM, it has not been
+  demonstrated. Name the path to reach it when it sits in a collapsed group or below the fold.
 - Report concrete evidence: command output, file paths, hashes, diff size. Never "should be
   fine".
 

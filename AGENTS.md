@@ -84,6 +84,17 @@ shared vocabulary, not per-page imitation.
      the task in progress. The conversation context and the current task goal decide what gets
      touched; never switch the object of work on your own initiative (for example, do not
      wander onto an unrelated branch while the task is about a specific screen).
+  12. **Every UI task is reported with a screenshot.** (Owner's instruction, 2026-12-01.)
+     A DOM probe, a computed-style read, or "`tsc` passes" is not evidence that the interface
+     changed — the owner cannot see any of it. Before reporting a UI change as done, attach a
+     screenshot of the rendered result in which the change is **visible**, and point at what to
+     look at: which panel, which group, which row. A change that is only detectable by reading
+     the DOM has not been demonstrated.
+     When the change sits inside a collapsed group, a sub-panel, or below the fold, say so and
+     give the path to reach it ("文章信息 → 高级选项 → 底部"), or open it for the screenshot.
+     "Verified by probe" without an image is the same defect as claiming a fix that was never
+     rendered.
+
   11. **Restate, then act; never claim unverified work.** Before touching anything, restate the
      task goal in one sentence and keep every edit inside it — a wider reading is not a licence
      to widen the change. When a reference image, layout, or sample exists, it is the contract:
@@ -91,7 +102,7 @@ shared vocabulary, not per-page imitation.
      finished only after a screenshot self-check at the real viewport — read the rendered result,
      name what is wrong, fix it, shoot again. "Done" without that check is not allowed, and
      neither is reporting a fix that was never rendered.
-  12. **Compare against the reference until the geometry matches.** Screenshots are compared to
+  13. **Compare against the reference until the geometry matches.** Screenshots are compared to
      the reference repeatedly, not once: after the first render, after every fix, and again
      before reporting. The comparison covers padding, gutters, and the boundaries between
      regions — not just whether the content appeared. Copy that renders is not a layout that
@@ -99,7 +110,7 @@ shared vocabulary, not per-page imitation.
      shifted off its column, or two independent regions that visually merge into one (padding
      and gutter too close in size) are all failures, and are fixed before anything is claimed.
 
-  13. **A rule that contradicts the code is fixed, not obeyed.** The owner's standing
+  14. **A rule that contradicts the code is fixed, not obeyed.** The owner's standing
      instruction (2026-11-30): this file, `rules/`, and `docs/` are allowed to be wrong. When a
      procedure described here no longer matches what the repository actually does — a file that
      does not exist, a check that cannot run, a rule the code never followed, a duplicated or
