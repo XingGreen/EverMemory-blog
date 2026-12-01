@@ -684,39 +684,39 @@ function answerConfirm(ok: boolean) {
 							</label>
 						</div>
 
-					<!-- 危险区：默认上锁。
-					     删除是不可逆的，而它原先和「历史」「保存」并排在顶栏，
-					     和日常操作混在一起。上锁一步换一个「不会误点」。 -->
-					{#if mode === "edit" && onDelete}
-						<div class="form-group full-width danger-zone">
-							<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
-							{#if dangerUnlocked}
-								<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
-								<button
-									class="danger-delete"
-									type="button"
-									onclick={(e) => onDelete?.(e.currentTarget)}
-								>
-									<Icon icon="material-symbols:delete-outline" />
-									{i18n(I18nKey.postDelete)}
-								</button>
-							{:else}
-								<button
-									class="danger-lock"
-									type="button"
-									onclick={() => (dangerUnlocked = true)}
-								>
-									<Icon icon="material-symbols:lock-outline" />
-									{i18n(I18nKey.postDangerZoneUnlock)}
-								</button>
-							{/if}
-						</div>
-					{/if}
 					{/if}
 				</div>
 			{/if}
 		</section>
 	{/each}
+			<!-- 危险区：默认上锁。
+			     删除是不可逆的，而它原先和「历史」「保存」并排在顶栏，
+			     和日常操作混在一起。上锁一步换一个「不会误点」。 -->
+			{#if mode === "edit" && onDelete}
+				<div class="form-group full-width danger-zone">
+					<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
+					{#if dangerUnlocked}
+						<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
+						<button
+							class="danger-delete"
+							type="button"
+							onclick={(e) => onDelete?.(e.currentTarget)}
+						>
+							<Icon icon="material-symbols:delete-outline" />
+							{i18n(I18nKey.postDelete)}
+						</button>
+					{:else}
+						<button
+							class="danger-lock"
+							type="button"
+							onclick={() => (dangerUnlocked = true)}
+						>
+							<Icon icon="material-symbols:lock-outline" />
+							{i18n(I18nKey.postDangerZoneUnlock)}
+						</button>
+					{/if}
+				</div>
+			{/if}
 </aside>
 
 <!-- 媒体选择器：与正文插图共用同一个组件，不各写一份 -->
