@@ -12,6 +12,15 @@ import MediaPicker from "./MediaPicker.svelte";
 import { type FormGroup, POST_EDITOR_CONTEXT } from "./postEditorContext";
 import Select from "./Select.svelte";
 
+let {
+	mode,
+	onDelete,
+}: {
+	mode: "edit" | "create";
+	/** 删除入口现在在这页的「危险区」里，不再放顶栏 */
+	onDelete?: (trigger?: HTMLElement | null) => void;
+} = $props();
+
 const { state: editorState, actions } = getContext<{
 	state: import("./postEditorContext").PostEditorContextValue["state"];
 	actions: import("./postEditorContext").PostEditorContextValue["actions"];
@@ -23,6 +32,8 @@ let coverInputEl = $state<HTMLInputElement | undefined>();
 /** 封面用的媒体选择器：列表与弹窗都在共享的 MediaPicker 里，
     这里只保留开合状态与选中后的写入动作。 */
 let mediaPickerOpen = $state(false);
+/** 危险区是否已解锁：默认锁住，删除按钮解锁后才出现 */
+let dangerUnlocked = $state(false);
 
 /** 选中一张媒体：写进封面字段的是相对路径，前台构建期才解析得动 */
 function pickMedia(item: { path: string }) {
@@ -382,18 +393,6 @@ function answerConfirm(ok: boolean) {
 						</label>
 					</div>
 
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postUpdateDate)}
-							<DatePicker
-								value={editorState.updated}
-								maxDate={todayStr}
-								placeholder={i18n(I18nKey.postUpdateDate)}
-								onChange={(v) => (editorState.updated = v)}
-							/>
-						</label>
-					</div>
-
 					<div class="form-group full-width">
 						<span class="field-label">{i18n(I18nKey.postVisibility)}</span>
 						<div class="visibility-tabs" role="group" aria-label={i18n(I18nKey.postVisibility)}>
@@ -684,6 +683,35 @@ function answerConfirm(ok: boolean) {
 								/>
 							</label>
 						</div>
+
+					<!-- 危险区：默认上锁。
+					     删除是不可逆的，而它原先和「历史」「保存」并排在顶栏，
+					     和日常操作混在一起。上锁一步换一个「不会误点」。 -->
+					{#if mode === "edit" && onDelete}
+						<div class="form-group full-width danger-zone">
+							<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
+							{#if dangerUnlocked}
+								<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
+								<button
+									class="danger-delete"
+									type="button"
+									onclick={(e) => onDelete?.(e.currentTarget)}
+								>
+									<Icon icon="material-symbols:delete-outline" />
+									{i18n(I18nKey.postDelete)}
+								</button>
+							{:else}
+								<button
+									class="danger-lock"
+									type="button"
+									onclick={() => (dangerUnlocked = true)}
+								>
+									<Icon icon="material-symbols:lock-outline" />
+									{i18n(I18nKey.postDangerZoneUnlock)}
+								</button>
+							{/if}
+						</div>
+					{/if}
 					{/if}
 				</div>
 			{/if}
@@ -960,6 +988,55 @@ function answerConfirm(ok: boolean) {
 		background: var(--btn-regular-bg);
 		font-size: 0.875rem;
 		color: var(--content-meta);
+	}
+
+	/* ── 危险区：默认上锁 ──
+	   与正文形成分界（上方一条 hairline），但不染色——它只是「另一类操作」，
+	   不是「需要你处理」。真正的红只落在删除按钮上。 */
+	.danger-zone {
+		gap: 0.5rem;
+		padding-top: 1rem;
+		margin-top: 0.5rem;
+		border-top: 1px solid var(--line-divider);
+	}
+
+	.danger-hint {
+		margin: 0;
+		font-size: 0.75rem;
+		line-height: 1.5;
+		color: var(--content-meta);
+	}
+
+	.danger-lock,
+	.danger-delete {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		align-self: flex-start;
+		padding: 0.5rem 0.875rem;
+		border: none;
+		border-radius: 0.625rem;
+		background: var(--btn-regular-bg);
+		font-family: inherit;
+		font-size: 0.8125rem;
+		color: var(--content-meta);
+		cursor: pointer;
+		transition:
+			background 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.danger-lock:hover {
+		background: var(--btn-regular-bg-hover);
+		color: var(--deep-text);
+	}
+
+	.danger-delete {
+		color: var(--destructive);
+	}
+
+	.danger-delete:hover {
+		background: color-mix(in oklab, var(--destructive) 14%, transparent);
 	}
 
 	/* 可见性三选一：规格取自 .taxonomy-mode-tabs（同一类「分段选择」控件）。

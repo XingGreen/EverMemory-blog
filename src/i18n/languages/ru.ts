@@ -688,6 +688,9 @@ export const ru: Translation = {
 	[Key.postViewInAdmin]: "Просмотр в админке",
 	[Key.postEdit]: "Редактировать",
 	[Key.postDelete]: "Удалить",
+	[Key.postDangerZone]: "Опасная зона",
+	[Key.postDangerZoneHint]: "Удаление статьи необратимо. Подтверждение всё равно появится.",
+	[Key.postDangerZoneUnlock]: "Разблокировать",
 	[Key.postListCount]: "Всего {count} шт.",
 	[Key.postSearchLabel]:
 		"Поиск статей по заголовку, автору, категории или тегу",
