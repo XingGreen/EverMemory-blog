@@ -18,7 +18,6 @@ let {
 	onCreate,
 	onSync,
 	onExport,
-	onImport,
 	importExportBusy = false,
 	onOpenDiff,
 	onOpenSync,
@@ -35,8 +34,6 @@ let {
 	onSync?: () => void;
 	/** 导出全部文章为 JSON 附件 */
 	onExport?: () => void;
-	/** 从导出文件导入文章（file input 的 change 回调） */
-	onImport?: (file: File) => void;
 	importExportBusy?: boolean;
 	/** 跳转到独立差异页，由上层注入路由 */
 	onOpenDiff?: (slug: string) => void;
@@ -48,7 +45,6 @@ let {
 	heading?: boolean;
 } = $props();
 
-let importInput = $state<HTMLInputElement | undefined>();
 /** 页头溢出菜单（导出 / 导入 / 同步）的开合 */
 let moreMenuOpen = $state(false);
 /** 页头筛选弹层（分类 / 标签 / 排序）的开合 */
@@ -678,7 +674,7 @@ function actionLabel(action: string, title: string): string {
 			     的控件移进 popover，页头只留「搜索 + 新建」）。
 			     这三件事都是低频动作：同步有独立面板入口，导入导出更是偶尔一次。
 			     常驻三枚带文字的按钮会把页头挤成工具栏，而标题和列表才是这一页的内容。 -->
-			{#if onExport || onImport || onSync}
+			{#if onExport || onSync}
 				<Dropdown bind:open={moreMenuOpen} title={i18n(I18nKey.postMoreActions)}>
 					{#snippet trigger()}
 						<button
@@ -706,19 +702,6 @@ function actionLabel(action: string, title: string): string {
 									<span>{i18n(I18nKey.postExport)}</span>
 								</button>
 							{/if}
-							{#if onImport}
-								<button
-									class="more-item"
-									onclick={() => {
-										moreMenuOpen = false;
-										importInput?.click();
-									}}
-									disabled={isLoading || importExportBusy}
-								>
-									<Icon icon="material-symbols:upload" />
-									<span>{i18n(I18nKey.postImport)}</span>
-								</button>
-							{/if}
 							{#if onSync}
 								<button
 									class="more-item"
@@ -735,19 +718,6 @@ function actionLabel(action: string, title: string): string {
 						</div>
 					{/snippet}
 				</Dropdown>
-				{#if onImport}
-					<input
-						type="file"
-						accept=".json"
-						hidden
-						bind:this={importInput}
-						onchange={async (e) => {
-							const file = e.currentTarget.files?.[0];
-							e.currentTarget.value = "";
-							if (file) onImport?.(file);
-						}}
-					/>
-				{/if}
 			{/if}
 
 			<button class="ui-btn ui-btn-primary header-create" onclick={onCreate}>
