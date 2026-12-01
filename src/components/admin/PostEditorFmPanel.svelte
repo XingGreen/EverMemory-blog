@@ -8,6 +8,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DatePicker from "./DatePicker.svelte";
+import MediaPicker from "./MediaPicker.svelte";
 import { type FormGroup, POST_EDITOR_CONTEXT } from "./postEditorContext";
 import Select from "./Select.svelte";
 
