@@ -84,6 +84,13 @@ shared vocabulary, not per-page imitation.
      the task in progress. The conversation context and the current task goal decide what gets
      touched; never switch the object of work on your own initiative (for example, do not
      wander onto an unrelated branch while the task is about a specific screen).
+  11. **Restate, then act; never claim unverified work.** Before touching anything, restate the
+     task goal in one sentence and keep every edit inside it — a wider reading is not a licence
+     to widen the change. When a reference image, layout, or sample exists, it is the contract:
+     match its structure, and never substitute your own arrangement for it. Any UI change is
+     finished only after a screenshot self-check at the real viewport — read the rendered result,
+     name what is wrong, fix it, shoot again. "Done" without that check is not allowed, and
+     neither is reporting a fix that was never rendered.
   12. **Every UI task is reported with a screenshot.** (Owner's instruction, 2026-12-01.)
      A DOM probe, a computed-style read, or "`tsc` passes" is not evidence that the interface
      changed — the owner cannot see any of it. Before reporting a UI change as done, attach a
@@ -95,13 +102,6 @@ shared vocabulary, not per-page imitation.
      "Verified by probe" without an image is the same defect as claiming a fix that was never
      rendered.
 
-  11. **Restate, then act; never claim unverified work.** Before touching anything, restate the
-     task goal in one sentence and keep every edit inside it — a wider reading is not a licence
-     to widen the change. When a reference image, layout, or sample exists, it is the contract:
-     match its structure, and never substitute your own arrangement for it. Any UI change is
-     finished only after a screenshot self-check at the real viewport — read the rendered result,
-     name what is wrong, fix it, shoot again. "Done" without that check is not allowed, and
-     neither is reporting a fix that was never rendered.
   13. **Compare against the reference until the geometry matches.** Screenshots are compared to
      the reference repeatedly, not once: after the first render, after every fix, and again
      before reporting. The comparison covers padding, gutters, and the boundaries between
