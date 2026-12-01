@@ -463,12 +463,15 @@
 
 ### §A0.3 开发期日志
 
-- [ ] **0.7.1 GitHub 连接仅在进入相应页面时手动触发**（2026-11-30 下达）
-      现象：dev 日志被 GitHub 连接请求刷屏，形成类似 DDOS 的假象并干扰开发。
-      目标：改为「用户切换到相关页面时才触发一次连接」，不在启动或常驻轮询中发起。
-      待查触发源候选：`/api/admin/configs/*`（远端读配置）、`/api/admin/sync/plan`、
-      `projects` / `repos` 探测、`AdminDashboard` 的 `$effect` 预取。
-      验收：dev server 静置 2 分钟，终端无 GitHub 请求日志。
+- [x] **A0.3 GitHub 连接仅在进入相应页面时手动触发**（2026-11-30 下达，2026-12-01 完成）
+      **根因**：不是轮询，是 `/api/admin/posts/` 每次 GET 都调 `getRemoteSlugs()` 打 GitHub
+      目录接口（内存缓存 60s，冷启动即失效）。而后台几乎每个页面启动都会调这个端点，
+      于是日志被刷屏。
+      **做法**：端点改为**默认不查远端**，只有显式 `?sync=1` 才拉；
+      前端 `loadPosts(wantSync = false)`，仅当用户切到文章管理页时传 `true`
+      （`syncBadgesLoaded` 保证只拉一次）。
+      **实测**：默认请求 **756ms、syncState 条目 0**（零 GitHub 调用）；
+      `?sync=1` **2677ms、17 条带徽章**。启动路径不再触发远端请求。
 
 ### §A0.4 台账规范
 

@@ -234,6 +234,8 @@ let isLoading = $state(true);
 let error = $state("");
 /* 并发请求守卫：同一份数据被两个入口同时拉取时，只认最后一次发出的请求 */
 let postsRequestSeq = 0;
+/** 同步徽章只在首次进入文章管理页时拉一次远端，之后进列表复用结果 */
+let syncBadgesLoaded = false;
 let settingsRequestSeq = 0;
 let route = $state<Route>({ page: "login" });
 let editingPost = $state<Post | null>(null);
@@ -1042,6 +1044,14 @@ function applyRoute() {
 		);
 	}
 
+	/* 进入文章管理页时才补拉同步徽章。
+	   启动时的那次 loadPosts() 不带远端查询（见其注释），这里补上——
+	   用户确实要看这一页了，为徽章付一次 GitHub 往返是合理的。 */
+	if (next.page === "posts" && !syncBadgesLoaded) {
+		syncBadgesLoaded = true;
+		void loadPosts(true);
+	}
+
 	// 多标签页路由锁：同路由只允许一个标签页，不同路由互不影响。
 	// 握手失败/过期锁会由 tryLockRoute 内部处理；序号丢弃过期结果。
 	const seq = ++lockSeq;
@@ -1191,13 +1201,23 @@ $effect(() => {
 		: segments.join(" - ");
 });
 
-async function loadPosts() {
+/**
+ * 取文章列表。
+ *
+ * `wantSync` 决定是否让服务端去 GitHub 拉远端清单（用于列表里的同步徽章）。
+ * 默认 false：后台启动、保存后刷新等场景都只是要文章数据，没必要为徽章打一次
+ * GitHub——那会让 dev 日志被远端请求刷屏（2026-12-01，owner 要求日志降噪）。
+ * 只有用户真的切到文章管理页时才传 true。
+ */
+async function loadPosts(wantSync = false) {
 	/* 请求序号：刷新按钮与首屏加载可以并发，慢的那个后到会把新结果覆盖掉 */
 	const seq = ++postsRequestSeq;
 	isLoading = true;
 	error = "";
 	try {
-		const response = await fetch("/api/admin/posts/");
+		const response = await fetch(
+			wantSync ? "/api/admin/posts/?sync=1" : "/api/admin/posts/",
+		);
 		const data: AdminPostsResponse = await response.json();
 		if (seq !== postsRequestSeq) return;
 		if (data.success) {
