@@ -1852,16 +1852,6 @@ $effect(() => {
 					{i18n(I18nKey.postHistory)}
 				</button>
 			{/if}
-			{#if mode === "edit" && onDelete}
-				<button
-					class="editor-delete"
-					onclick={(e) => onDelete?.(e.currentTarget)}
-					title={i18n(I18nKey.postDelete)}
-				>
-					<Icon icon="material-symbols:delete-outline" class="text-sm" />
-					{i18n(I18nKey.postDelete)}
-				</button>
-			{/if}
 			<button class="ui-btn ui-btn-primary" onclick={handleSave} disabled={isSaving}>
 				{#if isSaving}
 					<span class="spinner"></span>
@@ -1979,7 +1969,7 @@ $effect(() => {
 					</header>
 					<div class="drawer-body">
 						{#if drawer === "info"}
-							<PostEditorFmPanel />
+							<PostEditorFmPanel {mode} {onDelete} />
 						{:else}
 							<PostEditorTocPanel />
 						{/if}
