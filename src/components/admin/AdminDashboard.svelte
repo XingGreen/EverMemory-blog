@@ -2673,8 +2673,7 @@ function formatDate(dateStr: string | null): string {
 								onCreate={goCreatePost}
 								onSync={handleSync}
 								onExport={exportPosts}
-								onImport={importPosts}
-								importExportBusy={importExportBusy}
+									importExportBusy={importExportBusy}
 								onOpenDiff={(slug) => navigate(`${DASHBOARD_PATH}sync/${slug}/`)}
 								onOpenSync={() => navigate(`${DASHBOARD_PATH}sync/`)}
 								{isSyncing}
@@ -2698,6 +2697,7 @@ function formatDate(dateStr: string | null): string {
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onError={(msg) => showToast(msg, "error", 10000)}
+							onImport={importPosts}
 						/>
 					{/if}
 				{:else if activePage === "settings"}

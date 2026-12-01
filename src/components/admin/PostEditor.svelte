@@ -37,6 +37,7 @@ let {
 	onCancel,
 	onError,
 	onDelete,
+	onImport,
 }: {
 	post: any;
 	mode: "edit" | "create";
@@ -46,6 +47,12 @@ let {
 	onError: (msg: string) => void;
 	/** 删除只在这里出现：个人博客删文章是罕见动作，不值得每行占一格 */
 	onDelete?: (trigger?: HTMLElement | null) => void;
+	/**
+	 * 从导出文件导入文章。只在新建态出现（2026-12-01）：
+	 * 「导入」是「开始写一篇」的另一种入口，放在新建流程里比放在列表的溢出菜单
+	 * 更符合使用顺序——用户先决定「要发文章」，再决定「自己写还是导入」。
+	 */
+	onImport?: (file: File) => void;
 } = $props();
 
 /**
@@ -334,6 +341,8 @@ const docState = $derived<DocState>(
 	dirty ? "dirty" : mode === "create" && !savedOnce ? "fresh" : "saved",
 );
 let draftTimer: ReturnType<typeof setTimeout> | null = null;
+/** 新建态的「导入文章」文件选择器 */
+let importInput: HTMLInputElement | null = $state(null);
 let beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null;
 // 云端草稿同步（跨设备）：自动上传到服务端存储（本机文件 / Vercel KV）
 /**
@@ -1701,6 +1710,26 @@ $effect(() => {
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
 				{i18n(I18nKey.postCancel)}
 			</button>
+			<!-- 「导入文章」属于「开始写一篇」的一种方式，因此放在新建流程里，
+			     而不是列表页的溢出菜单。只在新建态出现：编辑已有文章时导入另一篇
+			     会把当前内容顶掉，那不是这里该做的事。 -->
+			{#if mode === "create" && onImport}
+				<button class="editor-import" onclick={() => importInput?.click()}>
+					<Icon icon="material-symbols:upload" class="text-sm" />
+					{i18n(I18nKey.postImport)}
+				</button>
+				<input
+					type="file"
+					accept=".zip,.json"
+					hidden
+					bind:this={importInput}
+					onchange={(e) => {
+						const file = e.currentTarget.files?.[0];
+						e.currentTarget.value = "";
+						if (file) onImport?.(file);
+					}}
+				/>
+			{/if}
 			<!-- 文档状态：一眼看清「编辑区里的东西到底存没存进正文」。
 			     草稿自动保存只保证内容不丢，并不等于保存，所以状态必须放在最显眼的位置 -->
 			<span
@@ -2186,8 +2215,11 @@ $effect(() => {
 		}
 	}
 
-	/* 左侧返回 + 右侧文字按钮：共用无底色样式，hover 才浮现浅底（对齐参考 header 的层级） */
+	/* 左侧返回 / 导入 + 右侧文字按钮：共用无底色样式，hover 才浮现浅底（对齐参考 header 的层级）。
+	   「导入文章」与「返回」同级同形——它们都是顶栏的次要动作，
+	   另起一套样式只会让这一行出现两种次要按钮。 */
 	.editor-back,
+	.editor-import,
 	.editor-text-btn {
 		display: inline-flex;
 		align-items: center;
@@ -2210,6 +2242,7 @@ $effect(() => {
 	}
 
 	.editor-back:hover,
+	.editor-import:hover,
 	.editor-text-btn:hover {
 		background: var(--btn-regular-bg);
 		color: var(--btn-content);
