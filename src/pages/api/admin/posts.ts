@@ -129,11 +129,19 @@ export async function GET({ request }) {
 		return auth.response;
 	}
 
+	/* 远端同步状态改为**按需拉取**（2026-12-01，owner 要求日志降噪）。
+	 *
+	 * 原来每次 GET 都会打一遍 GitHub 目录接口，而后台几乎每个页面启动都会调它，
+	 * 于是 dev 日志被 GitHub 请求刷屏，看起来像在被动刷接口。
+	 * 现在默认只返回本地文章；只有显式带 ?sync=1（文章管理页要画同步徽章时）
+	 * 才去问 GitHub。不带该参数时 syncState 保持 null，列表不显示徽章。
+	 */
+	const wantSync = new URL(request.url).searchParams.get("sync") === "1";
+
 	try {
-		/* 本地集合与远端清单并行取：远端受限时最多多等一次网络往返，而不是串行叠加 */
 		const [posts, remoteSlugs] = await Promise.all([
 			getCollection("posts"),
-			getRemoteSlugs(),
+			wantSync ? getRemoteSlugs() : Promise.resolve(null),
 		]);
 		const localSlugs = new Set(posts.map((post) => normalizeSlug(post.id)));
 
