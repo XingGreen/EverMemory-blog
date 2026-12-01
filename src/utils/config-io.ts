@@ -42,6 +42,11 @@ export function isRemoteRuntime(): boolean {
  * 从构建时生成的配置快照中读取指定配置项的求值结果（Serverless 使用）。
  * 快照由 scripts/generate-config-snapshot.ts 在构建阶段生成并随函数打包。
  * 返回 undefined 表示未命中（该 key 为 html 类型 / 快照缺失 / 求值失败）。
+ *
+ * 这是快照**唯一**的消费点（方案 A，2026-12-01）：前端曾经也读一份
+ * 注入到 HTML 里的同一份快照当缓存（`#admin-config-snapshot`），
+ * 于是同一条链上出现两个真相源、且两边的刷新时机不同。现在前端一律走 API，
+ * 快照只在这里被读，作为「线上没有本地文件系统时」的表单数据来源。
  */
 export async function readConfigSnapshot(
 	key: string,
