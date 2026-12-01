@@ -40,7 +40,6 @@ const SELECT_OPTIONS: Record<string, readonly string[]> = {
 	"admin.appearanceStrategy": ["inherit", "custom"],
 	"admin.pageTransition.effect": ["slide-fade", "fade", "slide", "zoom"],
 	"admin.background.source": ["inherit", "custom"],
-	"admin.cornerShape": ["squircle", "round"],
 	// 导航栏（navbar，含单独编辑时的裸键回退）
 	"navbar.menuAlign": ["left", "center"],
 	"navbar.mode": ["attached", "detached"],
