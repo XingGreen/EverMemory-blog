@@ -180,6 +180,46 @@ function localDateStr(d: Date): string {
 }
 const todayStr = localDateStr(new Date());
 
+/**
+ * 可见性三态（2026-12-01）。
+ *
+ * 底层字段没有变，仍是 `draft` 与 `password` 两个——这里只是把它们归并成一个
+ * 用户能理解的概念。原先「草稿」开关在发布设置里、「密码」在高级选项里，
+ * 两者互相独立，用户很难意识到「填了密码等于文章被锁住」。
+ *
+ *   published  发布：draft=false 且无密码
+ *   protected  仅限密码访问：draft=false 且有密码
+ *   private    草稿：draft=true（密码保留但不生效）
+ */
+type PostVisibility = "published" | "protected" | "private";
+
+/**
+ * 选中的可见性。三态是从 draft/password 派生的，但「仅限密码访问」在没有密码时
+ * 无法从派生值上反推出来——用户点了它、密码还是空的，派生结果就退回「发布」，
+ * 表现为「点了没反应」。所以另存一个显式选择，覆盖派生值。
+ */
+let visibilityChoice = $state<PostVisibility | null>(null);
+
+const visibility = $derived<PostVisibility>(
+	visibilityChoice ??
+		(editorState.isDraft
+			? "private"
+			: editorState.password.trim()
+				? "protected"
+				: "published"),
+);
+
+/** 切到某一态。草稿态保留已有密码，切回受保护态时不必重输。 */
+function setVisibility(next: PostVisibility) {
+	visibilityChoice = next;
+	if (next === "private") {
+		editorState.isDraft = true;
+		return;
+	}
+	editorState.isDraft = false;
+	if (next === "published") editorState.password = "";
+}
+
 /** 分组元数据：key / 标题 / 收起时的字段摘要 */
 const GROUPS: { key: FormGroup; title: I18nKey; hint: I18nKey }[] = [
 	{
@@ -354,14 +394,26 @@ function answerConfirm(ok: boolean) {
 						</label>
 					</div>
 
+					<div class="form-group full-width">
+						<span class="field-label">{i18n(I18nKey.postVisibility)}</span>
+						<div class="visibility-tabs" role="group" aria-label={i18n(I18nKey.postVisibility)}>
+							{#each [
+								["published", I18nKey.postVisibilityPublic],
+								["protected", I18nKey.postVisibilityProtected],
+								["private", I18nKey.postVisibilityPrivate],
+							] as [value, labelKey] (value)}
+								<button
+									type="button"
+									aria-pressed={visibility === value}
+									onclick={() => setVisibility(value)}
+								>
+									{i18n(labelKey)}
+								</button>
+							{/each}
+						</div>
+					</div>
+
 					<div class="form-group full-width switch-list">
-						<label class="md3-switch">
-							<input type="checkbox" bind:checked={editorState.isDraft} />
-							<span class="switch-label">{i18n(I18nKey.postDraft)}</span>
-							<span class="switch-track">
-								<span class="switch-thumb"></span>
-							</span>
-						</label>
 
 						<label class="md3-switch">
 							<input type="checkbox" bind:checked={editorState.isPinned} />
@@ -568,29 +620,34 @@ function answerConfirm(ok: boolean) {
 							</label>
 						</div>
 					{:else}
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postPassword)}
-								<input
-									type="text"
-									bind:value={editorState.password}
-									placeholder={i18n(I18nKey.postPasswordPlaceholder)}
-									class="ui-input"
-								/>
-							</label>
-						</div>
+						<!-- 密码字段只在「仅限密码访问」下出现：
+						     选了「发布」或「草稿」，密码存着也不生效，
+						     继续摆两个输入框只会让人以为还有一层设置要填。 -->
+						{#if visibility === "protected"}
+							<div class="form-group">
+								<label>
+									{i18n(I18nKey.postPassword)}
+									<input
+										type="text"
+										bind:value={editorState.password}
+										placeholder={i18n(I18nKey.postPasswordPlaceholder)}
+										class="ui-input"
+									/>
+								</label>
+							</div>
 
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postPasswordHint)}
-								<input
-									type="text"
-									bind:value={editorState.passwordHint}
-									placeholder={i18n(I18nKey.postPasswordHintPlaceholder)}
-									class="ui-input"
-								/>
-							</label>
-						</div>
+							<div class="form-group">
+								<label>
+									{i18n(I18nKey.postPasswordHint)}
+									<input
+										type="text"
+										bind:value={editorState.passwordHint}
+										placeholder={i18n(I18nKey.postPasswordHintPlaceholder)}
+										class="ui-input"
+									/>
+								</label>
+							</div>
+						{/if}
 
 						<div class="form-group">
 							<label>
@@ -903,6 +960,44 @@ function answerConfirm(ok: boolean) {
 		background: var(--btn-regular-bg);
 		font-size: 0.875rem;
 		color: var(--content-meta);
+	}
+
+	/* 可见性三选一：规格取自 .taxonomy-mode-tabs（同一类「分段选择」控件）。
+	   容器底、圆角、按钮高度与选中态配色都照它，不另造一套。 */
+	.field-label {
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: var(--content-meta);
+	}
+
+	.visibility-tabs {
+		display: flex;
+		gap: 3px;
+		padding: 4px;
+		border-radius: 11px;
+		background: color-mix(in srgb, var(--btn-regular-bg) 30%, var(--card-bg));
+	}
+
+	.visibility-tabs button {
+		flex: 1;
+		min-height: 32px;
+		padding: 0 8px;
+		border: none;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--content-meta);
+		font-family: inherit;
+		font-size: 13px;
+		cursor: pointer;
+		transition:
+			background 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.visibility-tabs button[aria-pressed="true"] {
+		background: var(--btn-regular-bg);
+		color: var(--primary);
+		font-weight: 500;
 	}
 
 	/* ── MD3 Switch 设置列表:三行竖排,文字在左、开关在右 ── */

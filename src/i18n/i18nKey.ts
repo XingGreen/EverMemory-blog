@@ -642,6 +642,11 @@ enum I18nKey {
 	postAll = "postAll",
 	postPublished = "postPublished",
 	postDraft = "postDraft",
+	/** 可见性：发布 / 仅限密码访问 / 草稿 */
+	postVisibility = "postVisibility",
+	postVisibilityPublic = "postVisibilityPublic",
+	postVisibilityProtected = "postVisibilityProtected",
+	postVisibilityPrivate = "postVisibilityPrivate",
 	postLoading = "postLoading",
 	postRetry = "postRetry",
 	postNoMatch = "postNoMatch",

@@ -243,7 +243,16 @@
      `font-weight: 400`、14px。曾在 `PostEditorWritePanel.svelte` 试过提到 500，
      按用户要求已 `git checkout` 回退，改动未保留。
 - [ ] 2. 文章信息表单过多，改为渐进式披露
-- [ ] 3. 草稿开关与密码合并为「可见性」：发布 / 仅限密码访问 / 草稿
+- [x] 3. 草稿开关与密码合并为「可见性」：发布 / 仅限密码访问 / 草稿（2026-12-01 完成）
+      **做法**：`PostEditorFmPanel` 加重叠在发布设置组里的三选一控件
+      （`.visibility-tabs`，规格照 `.taxonomy-mode-tabs`——同一类分段选择控件）；
+      底层字段未变，仍是 `isDraft` + `password`，只是把两者归并成一个概念。
+      密码两个输入框改为 `{#if visibility === "protected"}` 条件渲染。
+      **踩到的坑**：三态原本完全从 `draft/password` 派生，于是点「仅限密码访问」时密码尚为空，
+      派生结果立刻退回「发布」，表现为「点了没反应」。修法：另存显式 `visibilityChoice`，
+      覆盖派生值（`visibilityChoice ?? 派生值`）。
+      **实测**：三态切换 `aria-pressed` 均正确；密码框数量 发布 0 → 仅限密码访问 2 → 草稿 0；
+      六语言（en / ja / ru / zh_CN / zh_TW / zh_CN_zaku）词条齐全；`tsc` 81 条未增长。
 - [x] 4. 「导入文章」迁移到「新建文章」里（2026-12-01 完成）
       **做法**：`PostEditor` 新增可选 `onImport` 回调，只在 `mode === "create"` 时渲染
       「导入文章」按钮（位于顶栏，与「取消」同级）；`accept=".zip,.json"` 与导入实现原有格式一致。
