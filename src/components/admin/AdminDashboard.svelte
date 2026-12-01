@@ -183,8 +183,8 @@ const adminDialogBlur = (() => {
 	return `${Math.max(0, adminConfig.dialogBlur?.radius ?? 4)}px`;
 })();
 
-/** 圆角形状：连续曲线（squircle）或普通圆弧。下发为 CSS 变量，由 admin.css 的通配规则消费。 */
-const adminCornerShape = adminConfig.cornerShape === "round" ? "round" : "squircle";
+/** 连续圆角：默认关闭。下发为 CSS 变量，由 admin.css 的通配规则消费。 */
+const adminCornerShape = adminConfig.squircleCorners ? "squircle" : "round";
 
 /** 后台背景图：inherit 取前台第一张桌面壁纸，custom 取自定义地址 */
 const adminBgUrl = (() => {

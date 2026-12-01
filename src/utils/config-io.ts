@@ -184,12 +184,19 @@ export async function saveConfigSource(
 	const { saveFileLocally } = await import("./github-app");
 	const { getStorageProvider } = await import("./providers/registry");
 	const local = saveFileLocally(item.file, source);
+
+	/* 与 saveConfigJson 同一条规则：本地写成功就不再提交远端。
+	   源码模式同样会留下真实 commit，必须由人决定何时发布。 */
+	if (local) {
+		return { file: item.file, local: true, github: false };
+	}
+
 	const github = await getStorageProvider().writeFile(
 		item.file,
 		source,
 		`update config source (${key}) via admin dashboard`,
 	);
-	if (!local && !github) throw new Error("保存失败（本地与 GitHub 均失败）");
+	if (!github) throw new Error("保存失败（本地与 GitHub 均失败）");
 	return { file: item.file, local, github };
 }
 
@@ -252,12 +259,27 @@ export async function saveConfigJson(
 		item.kind === "html" ? (data as string) : buildConfigFileContent(key, data);
 	const { saveFileLocally } = await import("./github-app");
 	const { getStorageProvider } = await import("./providers/registry");
+
 	const local = saveFileLocally(item.file, content);
+
+	/* 本地写成功就到此为止，不再提交远端（2026-11-30，owner 指令 §0.0.1）。
+	 *
+	 * 原实现无条件调用 storage.writeFile，于是 dev 下每点一次「保存配置」
+	 * 都会在仓库里留下一个真实 commit（实测出现过 76db69e2
+	 * "update config (admin) via admin dashboard"）。本地已经是唯一真相，
+	 * 远端提交属于发布动作，必须由人决定。
+	 *
+	 * 生产（Serverless）没有本地文件系统，写盘必然失败，走下方远端分支——
+	 * 那条路径不经本函数，见 API 路由里的 isRemoteRuntime() 分支。 */
+	if (local) {
+		return { file: item.file, local: true, github: false };
+	}
+
 	const github = await getStorageProvider().writeFile(
 		item.file,
 		content,
 		`update config (${key}) via admin dashboard`,
 	);
-	if (!local && !github) throw new Error("保存失败（本地与 GitHub 均失败）");
+	if (!github) throw new Error("保存失败（本地与 GitHub 均失败）");
 	return { file: item.file, local, github };
 }

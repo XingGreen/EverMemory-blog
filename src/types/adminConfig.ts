@@ -33,13 +33,14 @@ export type AdminConfig = {
 	sidebarFlush?: boolean;
 
 	/**
-	 * 圆角形状：圆角是「圆锥曲线圆弧」还是「连续曲线超椭圆（squircle）」。
-	 * - "squircle"：连续曲线（默认）
-	 * - "round"：普通圆弧
-	 * 由 `corner-shape` 实现（CSS Borders Level 4），Chrome/Edge 139+ 支持；
-	 * 不支持的浏览器会忽略该属性，圆角自动退回普通圆弧，无需降级代码。
+	 * 连续圆角（squircle）。
+	 * - false / 未设置：关闭（默认）。圆角是普通圆弧。
+	 * - true：开启。用 `corner-shape` 把圆角换成超椭圆。
+	 *
+	 * 默认关闭（owner 指令 2026-11-30）：连续圆角影响性能，且在部分环境会导致渲染失败。
+	 * 该属性是 CSS Borders Level 4，仅 Chrome/Edge 139+ 支持，其余浏览器忽略并退回普通圆弧。
 	 */
-	cornerShape?: "round" | "squircle";
+	squircleCorners?: boolean;
 
 	/** 页面切换动画 */
 	pageTransition?: {
