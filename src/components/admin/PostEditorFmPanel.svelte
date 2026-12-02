@@ -1,7 +1,11 @@
 <script lang="ts">
 import { getContext, onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { findTitleConflict, loadPostTitles, type PostTitleEntry } from "@/utils/admin-post-titles";
+import {
+	findTitleConflict,
+	loadPostTitles,
+	type PostTitleEntry,
+} from "@/utils/admin-post-titles";
 import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
 import I18nKey from "@/i18n/i18nKey";
@@ -381,30 +385,6 @@ function answerConfirm(ok: boolean) {
 						</label>
 					</div>
 
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postPubDate)}
-							<DatePicker
-								value={editorState.published}
-								maxDate={todayStr}
-								placeholder={i18n(I18nKey.postPubDate)}
-								onChange={(v) => (editorState.published = v)}
-							/>
-						</label>
-					</div>
-
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postUpdateDate)}
-							<DatePicker
-								value={editorState.updated}
-								maxDate={todayStr}
-								placeholder={i18n(I18nKey.postUpdateDate)}
-								onChange={(v) => (editorState.updated = v)}
-							/>
-						</label>
-					</div>
-
 					<div class="form-group full-width">
 						<span class="field-label">{i18n(I18nKey.postVisibility)}</span>
 						<div class="visibility-tabs" role="group" aria-label={i18n(I18nKey.postVisibility)}>
@@ -713,6 +693,34 @@ function answerConfirm(ok: boolean) {
 					</header>
 
 					<div class="danger-module-body">
+						<!-- 元信息（部分）：只收「发布日期」与「更新日期」。
+						     它们决定文章在时间线上的位置，定下之后通常不该再动；
+						     标题、标识、分类等日常写作要用的字段仍在原来的分组里。 -->
+						{#if dangerUnlocked}
+					<div class="form-group">
+					<label>
+						{i18n(I18nKey.postPubDate)}
+						<DatePicker
+							value={editorState.published}
+							maxDate={todayStr}
+							placeholder={i18n(I18nKey.postPubDate)}
+							onChange={(v) => (editorState.published = v)}
+						/>
+					</label>
+					</div>
+
+					<div class="form-group">
+					<label>
+						{i18n(I18nKey.postUpdateDate)}
+						<DatePicker
+							value={editorState.updated}
+							maxDate={todayStr}
+							placeholder={i18n(I18nKey.postUpdateDate)}
+							onChange={(v) => (editorState.updated = v)}
+						/>
+					</label>
+					</div>
+						{/if}
 						{#if onDelete}
 							<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
 							<button
