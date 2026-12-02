@@ -1,7 +1,11 @@
 <script lang="ts">
 import { getContext, onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { findTitleConflict, loadPostTitles, type PostTitleEntry } from "@/utils/admin-post-titles";
+import {
+	findTitleConflict,
+	loadPostTitles,
+	type PostTitleEntry,
+} from "@/utils/admin-post-titles";
 import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
 import I18nKey from "@/i18n/i18nKey";
@@ -300,111 +304,7 @@ function answerConfirm(ok: boolean) {
 			{#if editorState.openGroups[group.key]}
 				<div class="form-grid">
 					{#if group.key === "essential"}
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postTitle)}
-								<input
-									type="text"
-									bind:value={editorState.title}
-									placeholder={i18n(I18nKey.postTitlePlaceholder)}
-									class="ui-input"
-									class:ui-input-error={Boolean(titleConflict)}
-									aria-invalid={Boolean(titleConflict)}
-									aria-describedby={titleConflict ? "post-title-error" : undefined}
-								/>
-							</label>
-							{#if titleConflict}
-								<p class="field-error" id="post-title-error" role="alert">
-									{i18n(I18nKey.postTitleDuplicate)}
-								</p>
-							{/if}
-							<p class="field-stats">
-								{i18n(I18nKey.postStatsLine)
-									.replace("{words}", String(wordCount))
-									.replace("{minutes}", String(minutes))}
-							</p>
-						</div>
-
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postSlug)}
-							<div class="slug-field">
-								<span class="slug-prefix">/posts/</span>
-								<input
-									type="text"
-									bind:value={editorState.slug}
-									oninput={actions.handleSlugInput}
-									onblur={actions.normalizeSlug}
-									placeholder={i18n(I18nKey.postSlugPlaceholder)}
-									class="ui-input"
-								/>
-								<button
-									type="button"
-									class="slug-generate"
-									class:is-verified={editorState.slugVerified}
-									onclick={actions.generateSlugFromTitle}
-									disabled={!editorState.title}
-									title={i18n(I18nKey.postSlugGenerate)}
-									aria-label={i18n(I18nKey.postSlugGenerate)}
-								>
-									<Icon
-										icon={editorState.slugVerified
-											? "material-symbols:check"
-											: "material-symbols:refresh"}
-									/>
-								</button>
-							</div>
-						</label>
-					</div>
-
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postCategory)}
-								<Select
-									value={editorState.category}
-									options={categoryOptions()}
-									placeholder={i18n(I18nKey.postCategoryPlaceholder)}
-									onChange={(v) => (editorState.category = v)}
-								/>
-							</label>
-						</div>
 {:else if group.key === "publish"}
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postAuthor)}
-							<input
-								type="text"
-								bind:value={editorState.author}
-								placeholder={i18n(I18nKey.postAuthorPlaceholder)}
-								class="ui-input"
-							/>
-						</label>
-					</div>
-
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postPubDate)}
-							<DatePicker
-								value={editorState.published}
-								maxDate={todayStr}
-								placeholder={i18n(I18nKey.postPubDate)}
-								onChange={(v) => (editorState.published = v)}
-							/>
-						</label>
-					</div>
-
-					<div class="form-group">
-						<label>
-							{i18n(I18nKey.postUpdateDate)}
-							<DatePicker
-								value={editorState.updated}
-								maxDate={todayStr}
-								placeholder={i18n(I18nKey.postUpdateDate)}
-								onChange={(v) => (editorState.updated = v)}
-							/>
-						</label>
-					</div>
-
 					<div class="form-group full-width">
 						<span class="field-label">{i18n(I18nKey.postVisibility)}</span>
 						<div class="visibility-tabs" role="group" aria-label={i18n(I18nKey.postVisibility)}>
@@ -713,6 +613,115 @@ function answerConfirm(ok: boolean) {
 					</header>
 
 					<div class="danger-module-body">
+						<!-- 元信息：决定文章的身份与地址。默认不可改，解锁后才可编辑。
+						     它们不是写作时要碰的东西，改错会让旧链接失效或发表时间失真。 -->
+							{#if dangerUnlocked}
+						<div class="form-group">
+							<label>
+								{i18n(I18nKey.postTitle)}
+								<input
+									type="text"
+									bind:value={editorState.title}
+									placeholder={i18n(I18nKey.postTitlePlaceholder)}
+									class="ui-input"
+									class:ui-input-error={Boolean(titleConflict)}
+									aria-invalid={Boolean(titleConflict)}
+									aria-describedby={titleConflict ? "post-title-error" : undefined}
+								/>
+							</label>
+							{#if titleConflict}
+								<p class="field-error" id="post-title-error" role="alert">
+									{i18n(I18nKey.postTitleDuplicate)}
+								</p>
+							{/if}
+						<p class="field-stats">
+							{i18n(I18nKey.postStatsLine)
+								.replace("{words}", String(wordCount))
+								.replace("{minutes}", String(minutes))}
+						</p>
+											</div>
+
+											<div class="form-group">
+						<label>
+							{i18n(I18nKey.postSlug)}
+						<div class="slug-field">
+							<span class="slug-prefix">/posts/</span>
+							<input
+								type="text"
+								bind:value={editorState.slug}
+								oninput={actions.handleSlugInput}
+								onblur={actions.normalizeSlug}
+								placeholder={i18n(I18nKey.postSlugPlaceholder)}
+								class="ui-input"
+							/>
+							<button
+								type="button"
+								class="slug-generate"
+								class:is-verified={editorState.slugVerified}
+								onclick={actions.generateSlugFromTitle}
+								disabled={!editorState.title}
+								title={i18n(I18nKey.postSlugGenerate)}
+								aria-label={i18n(I18nKey.postSlugGenerate)}
+							>
+								<Icon
+									icon={editorState.slugVerified
+										? "material-symbols:check"
+										: "material-symbols:refresh"}
+								/>
+							</button>
+						</div>
+											</label>
+											</div>
+
+											<div class="form-group">
+						<label>
+							{i18n(I18nKey.postCategory)}
+							<Select
+								value={editorState.category}
+								options={categoryOptions()}
+								placeholder={i18n(I18nKey.postCategoryPlaceholder)}
+								onChange={(v) => (editorState.category = v)}
+							/>
+						</label>
+											</div>
+
+											<div class="form-group">
+											<label>
+						{i18n(I18nKey.postAuthor)}
+						<input
+							type="text"
+							bind:value={editorState.author}
+							placeholder={i18n(I18nKey.postAuthorPlaceholder)}
+							class="ui-input"
+						/>
+											</label>
+											</div>
+
+											<div class="form-group">
+											<label>
+						{i18n(I18nKey.postPubDate)}
+						<DatePicker
+							value={editorState.published}
+							maxDate={todayStr}
+							placeholder={i18n(I18nKey.postPubDate)}
+							onChange={(v) => (editorState.published = v)}
+						/>
+											</label>
+											</div>
+
+											<div class="form-group">
+											<label>
+						{i18n(I18nKey.postUpdateDate)}
+						<DatePicker
+							value={editorState.updated}
+							maxDate={todayStr}
+							placeholder={i18n(I18nKey.postUpdateDate)}
+							onChange={(v) => (editorState.updated = v)}
+						/>
+											</label>
+											</div>
+
+						{/if}
 						{#if onDelete}
 							<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
 							<button
