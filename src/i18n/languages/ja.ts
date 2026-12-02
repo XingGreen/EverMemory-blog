@@ -686,7 +686,7 @@ export const ja: Translation = {
 	[Key.postDelete]: "削除",
 	[Key.postDangerZone]: "危険な操作",
 	[Key.postDangerZoneHint]: "記事の削除は元に戻せません。実行時に再確認します。",
-	[Key.postDangerZoneUnlock]: "危険な操作を有効にする",
+	[Key.postDangerZoneUnlock]: "ロック解除",
 	[Key.postListCount]: "合計: {count}",
 	[Key.postSearchLabel]: "記事をタイトル、著者、カテゴリ、タグで検索",
 	[Key.postStatusFilterGroup]: "公開状態で絞り込み",

@@ -691,7 +691,7 @@ export const en: Translation = {
 	[Key.postDelete]: "Delete",
 	[Key.postDangerZone]: "Danger zone",
 	[Key.postDangerZoneHint]: "Deleting a post cannot be undone. A confirmation still appears.",
-	[Key.postDangerZoneUnlock]: "Unlock danger zone",
+	[Key.postDangerZoneUnlock]: "Unlock",
 	[Key.postListCount]: "Total: {count}",
 	[Key.postSearchLabel]: "Search posts by title, author, category, or tag",
 	[Key.postStatusFilterGroup]: "Filter by publishing status",

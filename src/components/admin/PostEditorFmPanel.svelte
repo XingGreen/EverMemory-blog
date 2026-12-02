@@ -393,6 +393,18 @@ function answerConfirm(ok: boolean) {
 						</label>
 					</div>
 
+					<div class="form-group">
+						<label>
+							{i18n(I18nKey.postUpdateDate)}
+							<DatePicker
+								value={editorState.updated}
+								maxDate={todayStr}
+								placeholder={i18n(I18nKey.postUpdateDate)}
+								onChange={(v) => (editorState.updated = v)}
+							/>
+						</label>
+					</div>
+
 					<div class="form-group full-width">
 						<span class="field-label">{i18n(I18nKey.postVisibility)}</span>
 						<div class="visibility-tabs" role="group" aria-label={i18n(I18nKey.postVisibility)}>
@@ -689,33 +701,46 @@ function answerConfirm(ok: boolean) {
 			{/if}
 		</section>
 	{/each}
-			<!-- 危险区：默认上锁。
-			     删除是不可逆的，而它原先和「历史」「保存」并排在顶栏，
-			     和日常操作混在一起。上锁一步换一个「不会误点」。 -->
-			{#if mode === "edit" && onDelete}
-				<div class="form-group full-width danger-zone">
-					<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
-					{#if dangerUnlocked}
-						<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
+			<!-- 危险区（仅已有文章）：独立模块。
+			     内容平时盖着一层毛玻璃，看得见轮廓、看不清细节；
+			     正中央放一个「解锁」按钮，点掉蒙层才能操作。
+			     这样既没有把东西藏起来（用户知道那里有），
+			     也没有让不可逆的操作随时可点。 -->
+			{#if mode === "edit"}
+				<section class="danger-module" class:is-unlocked={dangerUnlocked}>
+					<header class="danger-module-head">
+						<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
+					</header>
+
+					<div class="danger-module-body">
+						{#if onDelete}
+							<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
+							<button
+								class="danger-delete"
+								type="button"
+								onclick={(e) => onDelete?.(e.currentTarget)}
+							>
+								<Icon icon="material-symbols:delete-outline" />
+								{i18n(I18nKey.postDelete)}
+							</button>
+						{/if}
+					</div>
+
+					{#if !dangerUnlocked}
+						<!-- 蒙层：毛玻璃 + 居中解锁按钮。点击整块也能解锁，按钮是它的可见入口。 -->
 						<button
-							class="danger-delete"
-							type="button"
-							onclick={(e) => onDelete?.(e.currentTarget)}
-						>
-							<Icon icon="material-symbols:delete-outline" />
-							{i18n(I18nKey.postDelete)}
-						</button>
-					{:else}
-						<button
-							class="danger-lock"
+							class="danger-veil"
 							type="button"
 							onclick={() => (dangerUnlocked = true)}
+							aria-label={i18n(I18nKey.postDangerZoneUnlock)}
 						>
-							<Icon icon="material-symbols:lock-outline" />
-							{i18n(I18nKey.postDangerZoneUnlock)}
+							<span class="danger-veil-btn">
+								<Icon icon="material-symbols:lock-outline" />
+								{i18n(I18nKey.postDangerZoneUnlock)}
+							</span>
 						</button>
 					{/if}
-				</div>
+				</section>
 			{/if}
 </aside>
 
@@ -990,14 +1015,66 @@ function answerConfirm(ok: boolean) {
 		color: var(--content-meta);
 	}
 
-	/* ── 危险区：默认上锁 ──
-	   与正文形成分界（上方一条 hairline），但不染色——它只是「另一类操作」，
-	   不是「需要你处理」。真正的红只落在删除按钮上。 */
-	.danger-zone {
-		gap: 0.5rem;
-		padding-top: 1rem;
-		margin-top: 0.5rem;
-		border-top: 1px solid var(--line-divider);
+	/* ── 危险区：独立模块 + 毛玻璃蒙层 ──
+	   它是一块有边界的面板（不是贴在表单末尾的几行），因为里面的东西
+	   与日常写作不同类：删除不可逆、且不需要每次写作时都看到细节。 */
+	.danger-module {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-top: 1rem;
+		padding: 1rem;
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-large);
+		overflow: hidden;
+	}
+
+	.danger-module-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.danger-module-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	/* 蒙层：盖住整个模块内容区，毛玻璃让下面的东西只剩轮廓。
+	   用 <button> 承载整块，既满足「点任意处可解锁」，也天然可聚焦、可用键盘触发。 */
+	.danger-veil {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+		cursor: pointer;
+		z-index: 1;
+	}
+
+	.danger-veil:hover .danger-veil-btn {
+		background: var(--btn-regular-bg-hover);
+		color: var(--deep-text);
+	}
+
+	.danger-veil-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.5rem 1rem;
+		border-radius: 0.625rem;
+		background: var(--btn-regular-bg);
+		font-size: 0.8125rem;
+		color: var(--content-meta);
+		transition:
+			background 0.15s ease,
+			color 0.15s ease;
 	}
 
 	.danger-hint {
@@ -1005,30 +1082,6 @@ function answerConfirm(ok: boolean) {
 		font-size: 0.75rem;
 		line-height: 1.5;
 		color: var(--content-meta);
-	}
-
-	.danger-lock,
-	.danger-delete {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		align-self: flex-start;
-		padding: 0.5rem 0.875rem;
-		border: none;
-		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
-		font-family: inherit;
-		font-size: 0.8125rem;
-		color: var(--content-meta);
-		cursor: pointer;
-		transition:
-			background 0.15s ease,
-			color 0.15s ease;
-	}
-
-	.danger-lock:hover {
-		background: var(--btn-regular-bg-hover);
-		color: var(--deep-text);
 	}
 
 	.danger-delete {

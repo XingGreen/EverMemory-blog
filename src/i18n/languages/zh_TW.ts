@@ -671,7 +671,7 @@ export const zh_TW: Translation = {
 	[Key.postDelete]: "刪除",
 	[Key.postDangerZone]: "危險區",
 	[Key.postDangerZoneHint]: "刪除文章無法復原，確認後仍會跳出二次確認。",
-	[Key.postDangerZoneUnlock]: "解鎖危險區",
+	[Key.postDangerZoneUnlock]: "解鎖",
 	[Key.postListCount]: "共 {count} 篇",
 	[Key.postSearchLabel]: "搜尋文章標題、作者、分類或標籤",
 	[Key.postStatusFilterGroup]: "依發布狀態篩選",

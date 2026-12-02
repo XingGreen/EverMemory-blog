@@ -64,12 +64,6 @@ export async function POST({ request }) {
 		const filePath =
 			(await storage.resolvePath?.(slug)) ?? `src/content/posts/${slug}.md`;
 
-		/* 「更新日期」不再由用户填（2026-12-01）：编辑器里那个日期选择器直控 updated，
-		   改过之后就和真实修改时间对不上了。现在一律取保存当天；
-		   显式传了值仍尊重（给导入/迁移留余地）。用本地日期而非 UTC，避免深夜保存记成前一天。 */
-		const d = new Date();
-		const pad = (n: number) => String(n).padStart(2, "0");
-		const today = [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 
 		const frontmatter = buildFrontmatter({
 			title,
@@ -77,7 +71,7 @@ export async function POST({ request }) {
 			category,
 			tags,
 			published,
-			updated: updated || today,
+			updated,
 			description,
 			image,
 			lang,
