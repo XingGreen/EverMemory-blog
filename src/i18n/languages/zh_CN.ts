@@ -669,7 +669,7 @@ export const zh_CN: Translation = {
 	[Key.postDelete]: "删除",
 	[Key.postDangerZone]: "危险区",
 	[Key.postDangerZoneHint]: "删除文章不可恢复，确认后仍会弹出二次确认。",
-	[Key.postDangerZoneUnlock]: "解锁危险区",
+	[Key.postDangerZoneUnlock]: "解锁",
 	[Key.postListCount]: "共 {count} 篇",
 	[Key.postSearchLabel]: "搜索文章标题、作者、分类或标签",
 	[Key.postStatusFilterGroup]: "按发布状态筛选",
