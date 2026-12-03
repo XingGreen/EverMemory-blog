@@ -79,6 +79,11 @@ inside what was asked.
 - Run `pnpm check` (and `pnpm test:run` for logic changes) before committing.
 - For style changes, also run `npx biome check <files>` and verify brace balance; `astro check`
   does not parse CSS.
+- **Name the state a change lives in.** Many UI changes exist only in one state — edit but not
+  create, existing record but not new, unlocked but not locked. Give the precondition together
+  with the location ("编辑已有文章 → 文章信息 → 底部"), or the owner will test where it cannot
+  appear and every attempt fails for a reason nobody stated. When "看不到" comes back, ask which
+  screen and state first.
 - For UI changes, **attach the screenshot yourself** before declaring completion — the owner
   should not have to run the app to find out what changed. A type check is not visual proof, and
   neither is a DOM probe: if the change is only detectable by reading the DOM, it has not been
