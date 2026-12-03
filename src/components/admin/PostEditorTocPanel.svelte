@@ -23,13 +23,21 @@ let indicatorTop = $state(0);
 let indicatorHeight = $state(0);
 let indicatorOpacity = $state(0);
 
-/** 连续指示器包住所有可见项，随可见集变化重算 */
+/**
+ * 连续指示器包住所有可见项，随可见集变化重算。
+ *
+ * 位置一律用 offsetTop / offsetHeight（相对列表的布局坐标），不用
+ * getBoundingClientRect —— 后者是视口坐标，列表一滚动它整段位移，
+ * 指示器就会跟着"飘"。之前只在 rAF 与 380ms 两个时点测一次，
+ * 滚动或切换章节后不再重算，于是每次跳跃都留在了屏幕上。
+ */
 $effect(() => {
+	// 读一次可见集，建立依赖
 	const lines = editorState.visibleTocLines;
-	if (!tocListEl) return;
+	const list = tocListEl;
+	if (!list) return;
+
 	const measure = () => {
-		const list = tocListEl;
-		if (!list) return;
 		const items = Array.from(
 			list.querySelectorAll<HTMLElement>(".toc-item.visible"),
 		);
@@ -40,17 +48,19 @@ $effect(() => {
 		}
 		const first = items[0];
 		const last = items[items.length - 1];
-		const listRect = list.getBoundingClientRect();
-		const firstRect = first.getBoundingClientRect();
-		const lastRect = last.getBoundingClientRect();
-		indicatorTop = firstRect.top - listRect.top;
-		indicatorHeight = lastRect.bottom - firstRect.top;
+		indicatorTop = first.offsetTop;
+		indicatorHeight = last.offsetTop + last.offsetHeight - first.offsetTop;
 		indicatorOpacity = 1;
 	};
-	requestAnimationFrame(measure);
-	// 面板挂在抽屉里：抽屉展开动画进行中测到的 rect 是中间态，
-	// 动画结束后再补测一次，消除指示器的上下偏移。
-	setTimeout(measure, 380);
+
+	measure();
+	// 布局尚未稳定时（抽屉展开动画中）补测一次
+	const raf = requestAnimationFrame(measure);
+	const timer = setTimeout(measure, 380);
+	return () => {
+		cancelAnimationFrame(raf);
+		clearTimeout(timer);
+	};
 });
 </script>
 
