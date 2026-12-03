@@ -102,7 +102,17 @@ shared vocabulary, not per-page imitation.
      "Verified by probe" without an image is the same defect as claiming a fix that was never
      rendered.
 
-  13. **Compare against the reference until the geometry matches.** Screenshots are compared to
+  13. **State the precondition before asking anyone to look.** (Owner's instruction, 2026-12-02.)
+     A UI change often only exists in one state: edit mode but not create mode, an existing
+     record but not a new one, an unlocked panel but not a locked one, a filled field but not an
+     empty one. Say that precondition in the same sentence as the change — "编辑已有文章 →
+     文章信息 → 底部" — not just "在面板底部".
+     The owner tested a danger zone dozens of times on the new-post page, where it cannot exist,
+     because the report said where it was and not when it was. When they report "看不到", the
+     first question is **which screen and which state**, not a fresh investigation of rendering.
+     A change whose reachable states are not listed is not reported yet.
+
+  14. **Compare against the reference until the geometry matches.** Screenshots are compared to
      the reference repeatedly, not once: after the first render, after every fix, and again
      before reporting. The comparison covers padding, gutters, and the boundaries between
      regions — not just whether the content appeared. Copy that renders is not a layout that
@@ -110,7 +120,7 @@ shared vocabulary, not per-page imitation.
      shifted off its column, or two independent regions that visually merge into one (padding
      and gutter too close in size) are all failures, and are fixed before anything is claimed.
 
-  14. **A rule that contradicts the code is fixed, not obeyed.** The owner's standing
+  15. **A rule that contradicts the code is fixed, not obeyed.** The owner's standing
      instruction (2026-11-30): this file, `rules/`, and `docs/` are allowed to be wrong. When a
      procedure described here no longer matches what the repository actually does — a file that
      does not exist, a check that cannot run, a rule the code never followed, a duplicated or
