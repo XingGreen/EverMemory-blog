@@ -5,6 +5,7 @@ import ConfirmDialog from "./ConfirmDialog.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 
 /**
  * 媒体库。
@@ -25,6 +26,9 @@ interface MediaItem {
 	mtime: number;
 	root: "posts" | "public";
 	usedBy: string[];
+	/** 图片像素尺寸，解析失败为 null（非图片或格式不支持） */
+	width: number | null;
+	height: number | null;
 }
 
 let items = $state<MediaItem[]>([]);
@@ -77,7 +81,9 @@ async function load() {
 	try {
 		const params = new URLSearchParams({ root: "posts", sort: "mtime" });
 		if (unusedOnly) params.set("unused", "1");
-		const res = await fetch(`/api/admin/media/?${params}`, { cache: "no-store" });
+		const res = await fetch(`/api/admin/media/?${params}`, {
+			cache: "no-store",
+		});
 		const data = await res.json();
 		if (!res.ok || !data.success) {
 			error = data?.message ?? `加载失败（HTTP ${res.status}）`;
@@ -102,11 +108,17 @@ async function uploadFile(file: File) {
 		const buffer = await file.arrayBuffer();
 		const bytes = new Uint8Array(buffer);
 		let binary = "";
-		for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+		for (let i = 0; i < bytes.length; i++)
+			binary += String.fromCharCode(bytes[i]);
 		await fetch("/api/admin/media/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ action: "upload", root: "posts", name: file.name, data: btoa(binary) }),
+			body: JSON.stringify({
+				action: "upload",
+				root: "posts",
+				name: file.name,
+				data: btoa(binary),
+			}),
 		});
 		await load();
 	} finally {
@@ -126,7 +138,12 @@ async function doRename() {
 		await fetch("/api/admin/media/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ action: "rename", root: item.root, from: item.name, to: next }),
+			body: JSON.stringify({
+				action: "rename",
+				root: item.root,
+				from: item.name,
+				to: next,
+			}),
 		});
 		renaming = null;
 		selected = null;
@@ -226,7 +243,8 @@ $effect(() => {
 			y: el.offsetTop,
 		}));
 
-	const countColumns = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+	const countColumns = () =>
+		getComputedStyle(grid).gridTemplateColumns.split(" ").length;
 
 	previous = read();
 	columns = countColumns();
@@ -240,7 +258,9 @@ $effect(() => {
 			for (const item of next) {
 				const old = oldByEl.get(item.el);
 				if (!old) continue;
-				const matrix = new DOMMatrixReadOnly(getComputedStyle(item.el).transform);
+				const matrix = new DOMMatrixReadOnly(
+					getComputedStyle(item.el).transform,
+				);
 				const dx = old.x - item.x + matrix.e;
 				const dy = old.y - item.y + matrix.f;
 				if (dx === 0 && dy === 0) continue;
@@ -253,7 +273,10 @@ $effect(() => {
 							{ transform: `translate(${dx}px, ${dy}px)` },
 							{ transform: "translate(0, 0)" },
 						],
-						{ duration: LAYOUT_DURATION, easing: "cubic-bezier(0.25, 0.8, 0.25, 1)" },
+						{
+							duration: LAYOUT_DURATION,
+							easing: "cubic-bezier(0.25, 0.8, 0.25, 1)",
+						},
 					),
 				);
 			}
@@ -434,36 +457,63 @@ onMount(() => {
 							{/each}
 						</div>
 					{:else}
-						<div class="media-list">
-							{#each visibleItems as item (item.path)}
-								<button
-									class="media-row"
-									class:selected={selected?.path === item.path}
-									onclick={() => (selected = item)}
-								>
-									<span class="row-thumb">
-										<img src={previewUrl(item)} alt={item.name} loading="lazy" />
-									</span>
-									<span class="row-main">
-										<span class="media-name" title={item.name}>{item.name}</span>
-									</span>
-									<!-- 机器数据靠右：文件名长度不一，若跟着名字左对齐，
-									     右侧会空出一大片（ADMIN_UI.md §5 列表行形状）。 -->
-									<span class="row-rail">
-										{#if item.usedBy.length === 0}
-											<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
-										{:else}
-											<span
-												>{i18n(I18nKey.adminMediaUsedBy).replace(
-													"{count}",
-													String(item.usedBy.length),
-												)}</span
-											>
-										{/if}
-										<span class="row-size">{formatBytes(item.size)}</span>
-									</span>
-								</button>
-							{/each}
+						<!-- 清单模式是表格，不是「更窄的网格」：它存在的意义是
+						     一次比较多张图的尺寸、体积、引用情况与时间。
+						     只有缩略图 + 文件名的话，它与网格模式没有区别。 -->
+						<div class="media-table-scroll">
+							<table class="media-table">
+								<thead>
+									<tr>
+										<th scope="col">{i18n(I18nKey.adminMediaColFile)}</th>
+										<th scope="col">{i18n(I18nKey.adminMediaColDimensions)}</th>
+										<th scope="col">{i18n(I18nKey.adminMediaColSize)}</th>
+										<th scope="col">{i18n(I18nKey.adminMediaColUsage)}</th>
+										<th scope="col">{i18n(I18nKey.adminMediaColModified)}</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each visibleItems as item (item.path)}
+										<tr
+											class:selected={selected?.path === item.path}
+											tabindex="0"
+											role="button"
+											onclick={() => (selected = item)}
+											onkeydown={(e) => {
+												if (e.key === "Enter" || e.key === " ") {
+													e.preventDefault();
+													selected = item;
+												}
+											}}
+										>
+											<td class="col-file">
+												<span class="row-thumb">
+													<img src={previewUrl(item)} alt="" loading="lazy" />
+												</span>
+												<span class="media-name" title={item.name}>{item.name}</span>
+											</td>
+											<td class="col-dims">
+												{#if item.width && item.height}
+													{item.width} × {item.height}
+												{:else}
+													<span class="is-empty">—</span>
+												{/if}
+											</td>
+											<td class="col-size">{formatBytes(item.size)}</td>
+											<td class="col-usage">
+												{#if item.usedBy.length === 0}
+													<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
+												{:else}
+													{i18n(I18nKey.adminMediaUsedBy).replace(
+														"{count}",
+														String(item.usedBy.length),
+													)}
+												{/if}
+											</td>
+											<td class="col-time">{formatDateToYYYYMMDD(new Date(item.mtime))}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
 						</div>
 					{/if}
 
@@ -785,33 +835,69 @@ onMount(() => {
 	}
 
 	/* 清单视图：横向一行，缩略图小方 */
-	.media-list {
-		display: flex;
-		flex-direction: column;
+	/* ── 清单模式：表格 ──
+	   它是「批量比对」用的视图，因此必须有列：只看缩略图与文件名，
+	   和网格模式就没有区别了。列宽用固定值而非 auto——文件名长度差异
+	   会让列在每次切换时左右横跳。 */
+	.media-table-scroll {
+		overflow-x: auto;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
 	}
 
-	.media-row {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		padding: 0.75rem 0.5rem;
-		border: none;
+	.media-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--admin-fs-body, 0.875rem);
+	}
+
+	.media-table thead th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		padding: 0.625rem 0.75rem;
 		border-bottom: 1px solid var(--line-divider);
-		background: transparent;
+		background: var(--card-bg);
 		text-align: left;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		font-weight: 500;
+		color: var(--content-meta);
+		white-space: nowrap;
+	}
+
+	.media-table tbody tr {
+		border-bottom: 1px solid var(--line-divider);
 		cursor: pointer;
 	}
 
-	.media-row:hover,
-	.media-row.selected {
+	.media-table tbody tr:last-child {
+		border-bottom: none;
+	}
+
+	.media-table tbody tr:hover,
+	.media-table tbody tr.selected {
 		background: color-mix(in srgb, var(--deep-text) 4%, transparent);
 	}
 
+	.media-table td {
+		padding: 0.5rem 0.75rem;
+		vertical-align: middle;
+	}
+
+	/* 文件列：缩略图 + 名字，名字过长省略 */
+	.col-file {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-width: 0;
+		max-width: 28rem;
+	}
+
 	.row-thumb {
-		width: 4rem;
-		height: 3.25rem;
+		width: 2.5rem;
+		height: 2rem;
 		flex-shrink: 0;
-		border-radius: 0.5rem;
+		border-radius: 0.375rem;
 		overflow: hidden;
 		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
 	}
@@ -823,38 +909,39 @@ onMount(() => {
 		display: block;
 	}
 
-	.row-main {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		/* 撑满剩余宽度：否则文件名后面的空白属于行本身，
-		   右侧的机器数据也就贴不到右缘。 */
-		flex: 1;
-		min-width: 0;
+	.media-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	/* 右侧机器数据栏：固定靠右，不随文件名长短浮动 */
-	.row-rail {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.125rem;
-		flex-shrink: 0;
-		text-align: right;
+	/* 机器数据列：mono + 等宽数字，右对齐便于纵向比对 */
+	.col-dims,
+	.col-size,
+	.col-time {
 		font-family: var(--font-mono);
 		font-size: var(--admin-fs-data, 0.6875rem);
 		color: var(--content-meta);
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
 	}
 
-	.row-rail .is-unused {
+	.col-usage {
+		white-space: nowrap;
+		color: var(--content-meta);
+		font-size: var(--admin-fs-meta, 0.75rem);
+	}
+
+	.col-usage .is-unused {
 		color: var(--warning);
 	}
 
-	.row-size {
-		font-variant-numeric: tabular-nums;
+	.col-dims .is-empty {
+		color: color-mix(in srgb, var(--content-meta) 60%, transparent);
 	}
 
-	.media-browser-footer {
+.media-browser-footer {
 		display: flex;
 		justify-content: center;
 		align-items: center;
