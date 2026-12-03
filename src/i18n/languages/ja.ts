@@ -716,11 +716,11 @@ export const ja: Translation = {
 	[Key.postSectionEssential]: "基本情報",
 	[Key.postSectionEssentialHint]: "タイトル、URL スラッグ、カテゴリ",
 	[Key.postSectionPublish]: "公開設定",
-	[Key.postSectionPublishHint]: "作者、日付、公開状態",
+	[Key.postSectionPublishHint]: "著者と公開状態",
 	[Key.postSectionSeo]: "SEO と表示",
 	[Key.postSectionSeoHint]: "要約、カバー、言語、タグ",
 	[Key.postSectionAdvanced]: "詳細設定",
-	[Key.postSectionAdvancedHint]: "パスワード、ライセンス、出典",
+	[Key.postSectionAdvancedHint]: "ライセンスとソース",
 	[Key.postTitle]: "タイトル *",
 	[Key.postTitlePlaceholder]: "記事タイトル",
 	[Key.postTitleDuplicate]:

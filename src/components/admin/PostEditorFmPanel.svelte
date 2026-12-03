@@ -639,7 +639,9 @@ function answerConfirm(ok: boolean) {
 								</div>
 							</label>
 						</div>
-					{:else}
+					{:else if group.key === "advanced"}
+						<!-- 许可证与来源链接：设一次就不动，收在最后的分组；
+						     摘要/封面/语言/标签这些偶尔改的留在 SEO 组。 -->
 						<div class="form-group">
 							<label>
 								{i18n(I18nKey.postLicenseName)}
