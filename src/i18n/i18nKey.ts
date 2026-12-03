@@ -473,6 +473,12 @@ enum I18nKey {
 	adminMediaView = "adminMediaView",
 	adminMediaViewGrid = "adminMediaViewGrid",
 	adminMediaViewList = "adminMediaViewList",
+	/** 清单模式的列头 */
+	adminMediaColFile = "adminMediaColFile",
+	adminMediaColDimensions = "adminMediaColDimensions",
+	adminMediaColSize = "adminMediaColSize",
+	adminMediaColUsage = "adminMediaColUsage",
+	adminMediaColModified = "adminMediaColModified",
 	adminMediaLoadMore = "adminMediaLoadMore",
 	adminMediaAllLoaded = "adminMediaAllLoaded",
 	adminMediaUnusedEmpty = "adminMediaUnusedEmpty",
