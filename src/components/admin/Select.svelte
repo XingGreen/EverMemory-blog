@@ -50,7 +50,9 @@ function toggle() {
 		return;
 	}
 	/* 浮层挂到 body，坐标必须在这里算好 */
-	if (containerEl) pos = placeUnder(containerEl, "start", 180);
+	/* matchWidth：菜单与触发器等宽。下拉在视觉上是「输入框展开的那一列」，
+	   宽度跳变会让它看起来像另一个控件。 */
+	if (containerEl) pos = placeUnder(containerEl, "start", 180, true);
 	activeIndex = options.findIndex((o) => o.value === value);
 	open = true;
 }

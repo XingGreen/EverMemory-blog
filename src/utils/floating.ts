@@ -24,6 +24,8 @@ export interface FloatingPosition {
 	right?: number;
 	zoom: number;
 	flip: boolean;
+	/** 与锚点同宽（布局像素，未除 zoom）。用于输入框类触发器，菜单要和框等宽。 */
+	width?: number;
 }
 
 /**
@@ -37,6 +39,8 @@ export function placeUnder(
 	anchor: HTMLElement,
 	align: "start" | "end" = "end",
 	flipNeed = 200,
+	/** 传 true 时菜单取锚点的布局宽度，与输入框等宽 */
+	matchWidth = false,
 ): FloatingPosition {
 	const rect = anchor.getBoundingClientRect();
 	/* clientWidth/clientHeight 不含滚动条，页面有滚动条时右缘不会偏一截 */
@@ -51,6 +55,8 @@ export function placeUnder(
 		...(flip ? { bottom: vh - rect.top + 4 } : { top: rect.bottom + 4 }),
 		zoom: hostZoom(anchor),
 		flip,
+		/* offsetWidth 是布局宽度（不含 zoom 放大），scale 由 zoom 统一处理 */
+		...(matchWidth ? { width: anchor.offsetWidth } : {}),
 	};
 }
 
@@ -66,6 +72,9 @@ export function floatingStyle(pos: FloatingPosition): string {
 		`bottom: ${unit(pos.bottom)}`,
 		`left: ${unit(pos.left)}`,
 		`right: ${unit(pos.right)}`,
+		... (pos.width === undefined
+			? []
+			: [`width: ${pos.width}px`, "min-width: 0", "max-width: none"]),
 		`zoom: ${pos.zoom}`,
 		`transform-origin: ${pos.flip ? "bottom" : "top"} right`,
 	].join("; ");
