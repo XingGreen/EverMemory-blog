@@ -678,80 +678,81 @@ function answerConfirm(ok: boolean) {
 							</label>
 						</div>
 
+					<!-- 危险区（仅已有文章）：独立模块。
+					     内容平时盖着一层毛玻璃，看得见轮廓、看不清细节；
+					     正中央放一个「解锁」按钮，点掉蒙层才能操作。
+					     这样既没有把东西藏起来（用户知道那里有），
+					     也没有让不可逆的操作随时可点。 -->
+					{#if mode === "edit"}
+						<section class="danger-module" class:is-unlocked={dangerUnlocked}>
+							<header class="danger-module-head">
+								<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
+							</header>
+
+							<div class="danger-module-body">
+								<!-- 元信息（部分）：只收「发布日期」与「更新日期」。
+								     它们决定文章在时间线上的位置，定下之后通常不该再动；
+								     标题、标识、分类等日常写作要用的字段仍在原来的分组里。 -->
+								{#if dangerUnlocked}
+							<div class="form-group">
+							<label>
+								{i18n(I18nKey.postPubDate)}
+								<DatePicker
+									value={editorState.published}
+									maxDate={todayStr}
+									placeholder={i18n(I18nKey.postPubDate)}
+									onChange={(v) => (editorState.published = v)}
+								/>
+							</label>
+							</div>
+
+							<div class="form-group">
+							<label>
+								{i18n(I18nKey.postUpdateDate)}
+								<DatePicker
+									value={editorState.updated}
+									maxDate={todayStr}
+									placeholder={i18n(I18nKey.postUpdateDate)}
+									onChange={(v) => (editorState.updated = v)}
+								/>
+							</label>
+							</div>
+								{/if}
+								{#if onDelete}
+									<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
+									<button
+										class="danger-delete"
+										type="button"
+										onclick={(e) => onDelete?.(e.currentTarget)}
+									>
+										<Icon icon="material-symbols:delete-outline" />
+										{i18n(I18nKey.postDelete)}
+									</button>
+								{/if}
+							</div>
+
+							{#if !dangerUnlocked}
+								<!-- 蒙层：毛玻璃 + 居中解锁按钮。点击整块也能解锁，按钮是它的可见入口。 -->
+								<button
+									class="danger-veil"
+									type="button"
+									onclick={() => (dangerUnlocked = true)}
+									aria-label={i18n(I18nKey.postDangerZoneUnlock)}
+								>
+									<span class="danger-veil-btn">
+										<Icon icon="material-symbols:lock-outline" />
+										{i18n(I18nKey.postDangerZoneUnlock)}
+									</span>
+								</button>
+							{/if}
+						</section>
+					{/if}
+
 					{/if}
 				</div>
 			{/if}
 		</section>
 	{/each}
-			<!-- 危险区（仅已有文章）：独立模块。
-			     内容平时盖着一层毛玻璃，看得见轮廓、看不清细节；
-			     正中央放一个「解锁」按钮，点掉蒙层才能操作。
-			     这样既没有把东西藏起来（用户知道那里有），
-			     也没有让不可逆的操作随时可点。 -->
-			{#if mode === "edit"}
-				<section class="danger-module" class:is-unlocked={dangerUnlocked}>
-					<header class="danger-module-head">
-						<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
-					</header>
-
-					<div class="danger-module-body">
-						<!-- 元信息（部分）：只收「发布日期」与「更新日期」。
-						     它们决定文章在时间线上的位置，定下之后通常不该再动；
-						     标题、标识、分类等日常写作要用的字段仍在原来的分组里。 -->
-						{#if dangerUnlocked}
-					<div class="form-group">
-					<label>
-						{i18n(I18nKey.postPubDate)}
-						<DatePicker
-							value={editorState.published}
-							maxDate={todayStr}
-							placeholder={i18n(I18nKey.postPubDate)}
-							onChange={(v) => (editorState.published = v)}
-						/>
-					</label>
-					</div>
-
-					<div class="form-group">
-					<label>
-						{i18n(I18nKey.postUpdateDate)}
-						<DatePicker
-							value={editorState.updated}
-							maxDate={todayStr}
-							placeholder={i18n(I18nKey.postUpdateDate)}
-							onChange={(v) => (editorState.updated = v)}
-						/>
-					</label>
-					</div>
-						{/if}
-						{#if onDelete}
-							<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
-							<button
-								class="danger-delete"
-								type="button"
-								onclick={(e) => onDelete?.(e.currentTarget)}
-							>
-								<Icon icon="material-symbols:delete-outline" />
-								{i18n(I18nKey.postDelete)}
-							</button>
-						{/if}
-					</div>
-
-					{#if !dangerUnlocked}
-						<!-- 蒙层：毛玻璃 + 居中解锁按钮。点击整块也能解锁，按钮是它的可见入口。 -->
-						<button
-							class="danger-veil"
-							type="button"
-							onclick={() => (dangerUnlocked = true)}
-							aria-label={i18n(I18nKey.postDangerZoneUnlock)}
-						>
-							<span class="danger-veil-btn">
-								<Icon icon="material-symbols:lock-outline" />
-								{i18n(I18nKey.postDangerZoneUnlock)}
-							</span>
-						</button>
-					{/if}
-				</section>
-			{/if}
 </aside>
 
 <!-- 媒体选择器：与正文插图共用同一个组件，不各写一份 -->
