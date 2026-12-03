@@ -446,20 +446,21 @@ onMount(() => {
 									</span>
 									<span class="row-main">
 										<span class="media-name" title={item.name}>{item.name}</span>
-										<span class="media-meta">
-											{#if item.usedBy.length === 0}
-												<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
-											{:else}
-												<span
-													>{i18n(I18nKey.adminMediaUsedBy).replace(
-														"{count}",
-														String(item.usedBy.length),
-													)}</span
-												>
-											{/if}
-											<span>·</span>
-											<span>{formatBytes(item.size)}</span>
-										</span>
+									</span>
+									<!-- 机器数据靠右：文件名长度不一，若跟着名字左对齐，
+									     右侧会空出一大片（ADMIN_UI.md §5 列表行形状）。 -->
+									<span class="row-rail">
+										{#if item.usedBy.length === 0}
+											<span class="is-unused">{i18n(I18nKey.adminMediaUnusedBadge)}</span>
+										{:else}
+											<span
+												>{i18n(I18nKey.adminMediaUsedBy).replace(
+													"{count}",
+													String(item.usedBy.length),
+												)}</span
+											>
+										{/if}
+										<span class="row-size">{formatBytes(item.size)}</span>
 									</span>
 								</button>
 							{/each}
@@ -826,7 +827,31 @@ onMount(() => {
 		display: flex;
 		flex-direction: column;
 		gap: 0.125rem;
+		/* 撑满剩余宽度：否则文件名后面的空白属于行本身，
+		   右侧的机器数据也就贴不到右缘。 */
+		flex: 1;
 		min-width: 0;
+	}
+
+	/* 右侧机器数据栏：固定靠右，不随文件名长短浮动 */
+	.row-rail {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.125rem;
+		flex-shrink: 0;
+		text-align: right;
+		font-family: var(--font-mono);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--content-meta);
+	}
+
+	.row-rail .is-unused {
+		color: var(--warning);
+	}
+
+	.row-size {
+		font-variant-numeric: tabular-nums;
 	}
 
 	.media-browser-footer {
