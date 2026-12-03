@@ -312,7 +312,11 @@ textarea.ui-input {
 	position: absolute;
 	top: calc(100% + 4px);
 	left: 0;
-	z-index: 20;
+	/* 层级必须高于任何承载它的容器。原先写 20，而编辑器抽屉
+	   .editor-drawer 是 30——下拉被抽屉盖住，DOM 里在、视觉上看不见，
+	   表现为「点了没反应」。取与其它 portal 浮层同一档（10000），
+	   与 ConfirmDialog / MediaPicker 等一致。 */
+	z-index: 10000;
 	/* 宽度由内容决定：只写 min-width 时，内部 width: 100% 的菜单项
 	   会在 fixed 的收缩布局里把父级撑到整屏 */
 	width: max-content;
