@@ -721,11 +721,11 @@ export const en: Translation = {
 	[Key.postSectionEssential]: "Essentials",
 	[Key.postSectionEssentialHint]: "Title, URL slug, category",
 	[Key.postSectionPublish]: "Publishing",
-	[Key.postSectionPublishHint]: "Author, dates and status",
+	[Key.postSectionPublishHint]: "Author & publish state",
 	[Key.postSectionSeo]: "SEO & Display",
 	[Key.postSectionSeoHint]: "Summary, cover, language and tags",
 	[Key.postSectionAdvanced]: "Advanced",
-	[Key.postSectionAdvancedHint]: "Password, license and source",
+	[Key.postSectionAdvancedHint]: "Licence & source link",
 	[Key.postTitle]: "Title *",
 	[Key.postTitlePlaceholder]: "Post title",
 	[Key.postTitleDuplicate]:
