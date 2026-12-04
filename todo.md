@@ -451,7 +451,18 @@
 
 ## §U8 同步工作台
 
-- [ ] 同步页在生产环境失效：`localAvailable === false` 时退化为只读列表，线上需要普通 CRUD
+- [x] 同步页在生产环境失效：`localAvailable === false` 时退化为只读列表，线上需要普通 CRUD
+      **处理决定（owner 指令，2026-12-04）**：不再让同步页在生产环境跑一个只读空壳，
+      而是**在入口就禁用**并说明原因。
+      **实现**：`syncBlocked = import.meta.env.PROD`（与后端写入口径 `IS_PROD_BUILD` 一致，
+      不另造环境判断）；两处入口——首页「快捷操作 → 同步文章」卡片、
+      文章列表顶栏的同步钮——都加 `disabled`。
+      悬停 `title` 给完整原因；因为**禁用按钮在部分浏览器不派发 hover**，
+      另在卡片下方渲染一段常驻说明（`aria-describedby` 指向它），不靠悬停也能读到。
+      六语言新增 `syncLocalOnly`。
+      **实测**：开发态按钮可用、说明不渲染；临时把判据置 true 模拟生产构建，
+      按钮 `disabled: true`、`title` 完整、说明文字出现，截图确认后已还原判据。
+      `tsc` 81 条未增长。
 - [x] 同步历史在窗口取满时回传 `truncated`，面板不再把"没翻到"显示成"只有这些"
 - [x] 同步计划每个文件只读一遍（标题与 sha 共用同一份 Buffer）
 - [x] 同步执行只接受 `src/content/posts` 下的 Markdown：原校验只拦 `..`，`.env.local` 可被推到公开仓库

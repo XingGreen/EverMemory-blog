@@ -1092,6 +1092,8 @@ enum I18nKey {
 	greetingEvening = "greetingEvening",
 	quickActions = "quickActions",
 	postSyncNow = "postSyncNow",
+	/** 同步页入口在线上禁用时的说明（提示 + 悬停） */
+	syncLocalOnly = "syncLocalOnly",
 	postSyncing = "postSyncing",
 	recentPostsTitle = "recentPostsTitle",
 	viewAll = "viewAll",

@@ -1129,6 +1129,8 @@ export const ja: Translation = {
 	[Key.greetingEvening]: "こんばんは",
 	[Key.quickActions]: "クイック操作",
 	[Key.postSyncNow]: "記事を同期",
+	[Key.syncLocalOnly]:
+		"同期はローカル開発環境でのみ利用できます。ローカルの記事ファイルとリモートを比較する機能のため、デプロイ環境ではローカルファイルが読めず無効になります。",
 	[Key.postSyncing]: "同期中…",
 	[Key.recentPostsTitle]: "最近の記事",
 	[Key.viewAll]: "すべて表示",
