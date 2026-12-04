@@ -11,14 +11,17 @@ import {
 
 let {
 	content,
+	coverUrl = "",
 	onChange,
+	selectedId = $bindable(null),
 }: {
 	content: string;
+	coverUrl?: string;
 	onChange: (next: string) => void;
+	selectedId?: string | null;
 } = $props();
 
 const blocks = $derived(parseBlocks(content));
-let selectedId = $state<string | null>(null);
 let editingId = $state<string | null>(null);
 let draftText = $state("");
 
@@ -33,6 +36,21 @@ function move(index: number, delta: number) {
 	[next[index], next[target]] = [next[target], next[index]];
 	commit(next);
 	selectedId = next[target].id;
+}
+
+/** 在指定块之后插入一个空段落块（样张里的 ＋ 手柄） */
+function insertAfter(index: number) {
+	const next = [...blocks];
+	next.splice(index + 1, 0, {
+		id: `b${Date.now()}-${index}`,
+		kind: "paragraph",
+		source: "",
+		startLine: 0,
+		trailingBlankLines: 0,
+	});
+	commit(next);
+	selectedId = next[index + 1].id;
+	beginEdit(next[index + 1]);
 }
 
 function remove(index: number) {
@@ -74,6 +92,14 @@ function handleEditKeydown(e: KeyboardEvent) {
 </script>
 
 <div class="block-canvas">
+	<!-- 封面：样张里画布顶部有封面承载区；无封面时给出占位提示 -->
+	<div class="canvas-cover" class:has-image={Boolean(coverUrl)}>
+		{#if coverUrl}
+			<img src={coverUrl} alt="" />
+		{:else}
+			<span>{i18n(I18nKey.postCover)} · {i18n(I18nKey.postCoverPlaceholder)}</span>
+		{/if}
+	</div>
 	{#if blocks.length === 0}
 		<p class="canvas-empty">{i18n(I18nKey.postPreviewEmpty)}</p>
 	{:else}
@@ -83,23 +109,21 @@ function handleEditKeydown(e: KeyboardEvent) {
 				class:selected={selectedId === block.id}
 				class:editing={editingId === block.id}
 			>
-				<div class="block-gutter" aria-hidden="true">
-					<span class="block-kind">{block.kind}</span>
-					<div class="block-actions">
-						<button
-							type="button"
-							title={i18n(I18nKey.postMdUndo)}
-							aria-label="上移块"
-							disabled={index === 0}
-							onclick={() => move(index, -1)}>↑</button
-						>
-						<button
-							type="button"
-							aria-label="下移块"
-							disabled={index === blocks.length - 1}
-							onclick={() => move(index, 1)}>↓</button
-						>
-					</div>
+				<!-- 块手柄：样张里选中块左侧出现 ＋（插入）与 ⠿（移动） -->
+				<div class="block-handle">
+					<button
+						type="button"
+						aria-label="在下方插入块"
+						title="在下方插入块"
+						onclick={() => insertAfter(index)}>＋</button
+					>
+					<button
+						type="button"
+						aria-label="上移块"
+						title="上移块"
+						disabled={index === 0}
+						onclick={() => move(index, -1)}>⠿</button
+					>
 				</div>
 
 				<div class="block-main">
@@ -173,6 +197,27 @@ function handleEditKeydown(e: KeyboardEvent) {
 		gap: 0.25rem;
 	}
 
+	/* 封面承载区：无图时是安静的占位提示，不假装成正文 */
+	.canvas-cover {
+		height: 8.25rem;
+		margin-bottom: 1.5rem;
+		border: 1px dashed var(--line-divider);
+		border-radius: 8px;
+		display: grid;
+		place-items: center;
+		color: var(--content-meta);
+		font-size: var(--admin-fs-meta, 0.75rem);
+		overflow: hidden;
+	}
+	.canvas-cover.has-image {
+		border-style: solid;
+	}
+	.canvas-cover img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
 	.canvas-empty {
 		color: var(--content-meta);
 		font-size: var(--admin-fs-body, 0.875rem);
@@ -180,7 +225,7 @@ function handleEditKeydown(e: KeyboardEvent) {
 
 	.block-row {
 		display: grid;
-		grid-template-columns: 5.5rem minmax(0, 1fr) 1.5rem;
+		grid-template-columns: 2.75rem minmax(0, 1fr) 1.5rem;
 		gap: 0.75rem;
 		align-items: start;
 		padding: 0.5rem 0.625rem;
@@ -197,52 +242,34 @@ function handleEditKeydown(e: KeyboardEvent) {
 		background: color-mix(in srgb, var(--primary) 8%, transparent);
 	}
 
-	.block-gutter {
+	/* 块手柄贴块左侧外沿，选中或悬停时出现——与样张一致 */
+	.block-handle {
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		padding-top: 0.125rem;
-	}
-
-	.block-kind {
-		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
-		color: var(--content-meta);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-
-	.block-actions {
-		display: flex;
-		gap: 0.25rem;
+		gap: 0.125rem;
 		opacity: 0;
 		transition: opacity 0.15s;
 	}
-
-	.block-row:hover .block-actions,
-	.block-row.selected .block-actions {
+	.block-row:hover .block-handle,
+	.block-row.selected .block-handle {
 		opacity: 1;
 	}
-
-	.block-actions button {
-		width: 1.5rem;
+	.block-handle button {
+		width: 1.25rem;
 		height: 1.5rem;
 		padding: 0;
-		border: 1px solid var(--line-divider);
-		border-radius: 6px;
-		background: var(--card-bg);
+		border: none;
+		border-radius: 5px;
+		background: var(--btn-regular-bg);
 		color: var(--content-meta);
 		font: inherit;
 		font-size: 0.75rem;
 		cursor: pointer;
 	}
-
-	.block-actions button:hover:not(:disabled) {
-		color: var(--primary);
-		border-color: var(--primary);
+	.block-handle button:hover:not(:disabled) {
+		background: var(--primary);
+		color: var(--primary-foreground, #fff);
 	}
-
-	.block-actions button:disabled {
+	.block-handle button:disabled {
 		opacity: 0.35;
 		cursor: not-allowed;
 	}

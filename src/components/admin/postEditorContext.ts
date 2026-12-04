@@ -51,6 +51,8 @@ export interface PostEditorUiState {
 	slugVerified: boolean;
 	/** 是否在正文编辑器左侧显示行号（配置项，持久化在 localStorage） */
 	showLineNumbers: boolean;
+	/** 当前选中的块 id：左栏内容结构与画布共享 */
+	selectedBlockId: string | null;
 }
 
 /** 容器提供、供三栏调用的动作 */

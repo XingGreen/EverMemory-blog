@@ -21,6 +21,8 @@ import { buildEncryptedTitle } from "@/utils/encrypted-title";
 import { countWords } from "@/utils/reading-stats";
 import DraftConflictDialog from "./DraftConflictDialog.svelte";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
+import PostEditorInspector from "./PostEditorInspector.svelte";
+import PostEditorStructureRail from "./PostEditorStructureRail.svelte";
 import PostEditorTocPanel from "./PostEditorTocPanel.svelte";
 import PostEditorWritePanel from "./PostEditorWritePanel.svelte";
 import {
@@ -80,7 +82,7 @@ const editorState = $state({
 	passwordHint: "",
 	tagInput: "",
 	tags: [] as string[],
-	activeTab: "editor" as "editor" | "preview" | "canvas",
+	activeTab: "canvas" as "editor" | "preview" | "canvas",
 	// 左侧表单分组折叠：仅「必填基础」默认展开，其余收起以减少纵向滚动
 	openGroups: {
 		essential: true,
@@ -96,6 +98,7 @@ const editorState = $state({
 	canRedo: false,
 	/* 行号默认关闭：多数写作场景不需要，开启后正文左侧多出 3rem 的 gutter */
 	showLineNumbers: readShowLineNumbers(),
+	selectedBlockId: null,
 	slugVerified: false,
 } satisfies PostEditorFields & PostEditorUiState);
 
@@ -1494,6 +1497,14 @@ onDestroy(() => {
 	}
 });
 
+/** 发布工作流入口：先定草稿/发布状态，再走同一条保存链。
+ *  不改 handleSave 的写入逻辑，只把样张里的「保存草稿 / 发布」两个动作
+ *  映射到既有的 isDraft 字段。 */
+async function handleWorkflowSave(asDraft: boolean) {
+	editorState.isDraft = asDraft;
+	await handleSave();
+}
+
 async function handleSave() {
 	/* 标题留空时的兜底：
 	   加密文章改用「前缀 + 时间」，绝不从正文里取——正文首行一旦当了标题，
@@ -1720,22 +1731,24 @@ $effect(() => {
 
 <div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
 	<header class="editor-header">
-		<!-- 返回 + 状态徽章成组靠左：中间位置留给绝对居中的云端同步徽章 -->
+		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
+		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
 		<div class="header-left">
-			<button class="editor-back" onclick={onCancel}>
+			<button class="editor-back" onclick={onCancel} aria-label={i18n(I18nKey.postCancel)}>
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
-				{i18n(I18nKey.postCancel)}
 			</button>
-			<!-- 文档标题：与属性面板的标题输入双向绑定，输入即在此同步。
-			     空标题（新建态尚未填写）不占位，省下的宽度留给居中的同步徽章。 -->
+			<!-- 文档标题与属性面板双向绑定；空标题不占位 -->
 			{#if editorState.title.trim()}
 				<span class="header-doc-title" title={editorState.title}>
 					{editorState.title}
 				</span>
 			{/if}
-			<!-- 「导入文章」属于「开始写一篇」的一种方式，因此放在新建流程里，
-			     而不是列表页的溢出菜单。只在新建态出现：编辑已有文章时导入另一篇
-			     会把当前内容顶掉，那不是这里该做的事。 -->
+			{#if editorState.slug.trim()}
+				<span class="header-doc-path" title={editorState.slug}>
+					/{editorState.slug}
+				</span>
+			{/if}
+			<!-- 「导入文章」只在新建态出现 -->
 			{#if mode === "create" && onImport}
 				<button class="editor-import" onclick={() => importInput?.click()}>
 					<Icon icon="material-symbols:upload" class="text-sm" />
@@ -1753,8 +1766,7 @@ $effect(() => {
 					}}
 				/>
 			{/if}
-			<!-- 文档状态：一眼看清「编辑区里的东西到底存没存进正文」。
-			     草稿自动保存只保证内容不丢，并不等于保存，所以状态必须放在最显眼的位置 -->
+			<!-- 状态词：颜色只落在「需要你动手」的未保存态 -->
 			<span
 				class="doc-state"
 				class:is-dirty={docState === "dirty"}
@@ -1766,7 +1778,8 @@ $effect(() => {
 						)
 					: undefined}
 			>
-					{docState === "dirty"
+				<i class="state-dot" aria-hidden="true"></i>
+				{docState === "dirty"
 					? i18n(I18nKey.postStateDirty)
 					: docState === "fresh"
 						? i18n(I18nKey.postStateFresh)
@@ -1775,10 +1788,7 @@ $effect(() => {
 					<span class="doc-state-time">{clockOf(lastDraftSavedAt)}</span>
 				{/if}
 			</span>
-		</div>
-		<div class="header-actions">
-			<!-- 同步徽章对新建与编辑都显示：编辑页同样会自动保存草稿，
-			     只对新页面提示会让编辑页的失败完全无感知 -->
+			<!-- 云端同步：事实提示，墨色；失败才上红 -->
 			{#if cloudSync !== "idle"}
 				<span
 					class="cloud-badge"
@@ -1839,7 +1849,9 @@ $effect(() => {
 					{/if}
 				</span>
 			{/if}
-			<!-- 面板切换仅窄屏需要：宽屏两栏常驻，按钮隐藏（CSS 用 .drawer-only） -->
+		</div>
+		<div class="header-actions">
+			<!-- 面板切换仅窄屏需要 -->
 			<button
 				class="editor-text-btn drawer-only"
 				class:is-active={drawer === "info"}
@@ -1858,31 +1870,33 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			{#if mode === "edit" && post?.slug}
-				<!-- 历史版本改为独立 URL（对齐参考的 history / history_.$revisionId 两个路由）。
-				     跳转前先把草稿刷到本地/云端并清脏，否则 beforeunload 会把这次主动导航
-				     当成「离开未保存页面」而弹提示。 -->
-				<button
-					class="editor-text-btn"
-					onclick={async () => {
-						await flushAutoSave();
-						dirty = false;
-						window.location.href = `/admin/posts/edit/${encodeURIComponent(
-							post?.slug ?? "",
-						)}/history/`;
-					}}
-				>
-					<Icon icon="material-symbols:history-rounded" class="text-sm" />
-					{i18n(I18nKey.postHistory)}
-				</button>
-			{/if}
-			<button class="ui-btn ui-btn-primary" onclick={handleSave} disabled={isSaving}>
+			<!-- 发布工作流：预览 → 保存草稿 → 发布（唯一实心按钮） -->
+			<button
+				class="editor-top-btn"
+				onclick={() => setTab("preview")}
+			>
+				<Icon icon="material-symbols:visibility-outline-rounded" class="text-sm" />
+				{i18n(I18nKey.postTabPreview)}
+			</button>
+			<button
+				class="editor-top-btn"
+				onclick={() => handleWorkflowSave(true)}
+				disabled={isSaving}
+			>
+				<Icon icon="material-symbols:save-outline" class="text-sm" />
+				{i18n(I18nKey.postSaveDraft)}
+			</button>
+			<button
+				class="editor-top-btn primary"
+				onclick={() => handleWorkflowSave(false)}
+				disabled={isSaving}
+			>
 				{#if isSaving}
 					<span class="spinner"></span>
 					{i18n(I18nKey.postSaving)}
 				{:else}
-					<Icon icon="material-symbols:download" class="text-sm" />
-					{i18n(I18nKey.postSave)}
+					<Icon icon="material-symbols:publish" class="text-sm" />
+					{i18n(I18nKey.postPublish)}
 				{/if}
 			</button>
 		</div>
@@ -1941,13 +1955,19 @@ $effect(() => {
 		>
 			<!-- 左栏：内容结构。只在宽屏挂载；窄屏由抽屉承载同一位置 -->
 			{#if threeColumn}
-				<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postToc)}>
-					<header class="pane-head">
-						<span class="pane-title">{i18n(I18nKey.postToc)}</span>
-					</header>
-					<div class="pane-scroll">
-						<PostEditorTocPanel />
-					</div>
+				<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postStructure)}>
+					<PostEditorStructureRail
+						content={editorState.content}
+						selectedId={editorState.selectedBlockId}
+						onSelect={(id) => (editorState.selectedBlockId = id)}
+						onAdd={() => {
+							editorState.content = editorState.content
+								? `${editorState.content}\n\n`
+								: "";
+							editorState.activeTab = "canvas";
+							dirty = true;
+						}}
+					/>
 				</aside>
 			{/if}
 
@@ -1974,13 +1994,20 @@ $effect(() => {
 
 			<!-- 右栏：属性检查器（元数据表单）——只在宽屏挂载 -->
 			{#if threeColumn}
-				<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postBasicInfo)}>
-					<header class="pane-head">
-						<span class="pane-title">{i18n(I18nKey.postBasicInfo)}</span>
-					</header>
-					<div class="pane-scroll">
-						<PostEditorFmPanel {mode} {onDelete} />
-					</div>
+				<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postInspectorPost)}>
+					<PostEditorInspector
+						{mode}
+						{onDelete}
+						onHistory={mode === "edit" && post?.slug
+							? async () => {
+									await flushAutoSave();
+									dirty = false;
+									window.location.href = `/admin/posts/edit/${encodeURIComponent(
+										post?.slug ?? "",
+									)}/history/`;
+								}
+							: undefined}
+					/>
 				</aside>
 			{/if}
 
@@ -2161,8 +2188,68 @@ $effect(() => {
 		font-weight: 600;
 		color: var(--deep-text);
 	}
+
+	/* 访问路径：机器数据用等宽 11px，和标题一前一后构成文档身份 */
+	.header-doc-path {
+		font-family: var(--font-mono);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--content-meta);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 14rem;
+	}
+
+	/* 状态词前的圆点：已保存是事实用弱墨，未保存是需要动手用主色 */
+	.state-dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--content-meta);
+		flex-shrink: 0;
+	}
+	.doc-state.is-dirty .state-dot,
+	.doc-state.is-fresh .state-dot {
+		background: var(--primary);
+	}
+
+	/* 顶栏发布工作流：预览 / 保存草稿 / 发布，只有发布是实心主色 */
+	.editor-top-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		height: 2.25rem;
+		padding: 0 0.875rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 8px;
+		background: transparent;
+		color: var(--deep-text);
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.editor-top-btn:hover:not(:disabled) {
+		background: var(--btn-regular-bg);
+	}
+	.editor-top-btn.primary {
+		background: var(--primary);
+		border-color: transparent;
+		color: var(--primary-foreground, #fff);
+		font-weight: 600;
+	}
+	.editor-top-btn.primary:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--primary) 86%, white);
+	}
+	.editor-top-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
 	@media (max-width: 1023px) {
-		.header-doc-title {
+		.header-doc-title,
+		.header-doc-path {
 			display: none;
 		}
 	}
@@ -2310,11 +2397,6 @@ $effect(() => {
 	}
 
 	.cloud-badge {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		z-index: 1;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;

@@ -158,28 +158,24 @@ const TOOLS: {
 </script>
 
 <section class="write-panel">
-	<div class="tabs">
-		<button
-			class:active={editorState.activeTab === "editor"}
-			onclick={() => actions.setTab("editor")}
-		>
-			<Icon icon="material-symbols:ink-pen-outline-rounded" class="text-sm" />
-			{i18n(I18nKey.postTabEdit)}
-		</button>
-		<button
-			class:active={editorState.activeTab === "canvas"}
-			onclick={() => actions.setTab("canvas")}
-		>
-			<Icon icon="material-symbols:view-column-outline" class="text-sm" />
-			{i18n(I18nKey.postTabCanvas)}
-		</button>
-		<button
-			class:active={editorState.activeTab === "preview"}
-			onclick={() => actions.setTab("preview")}
-		>
-			<Icon icon="material-symbols:visibility-outline-rounded" class="text-sm" />
-			{i18n(I18nKey.postTabPreview)}
-		</button>
+	<!-- 样张的中栏：stage-bar 只有「可视化 / 源码」两个模式；
+	     预览由顶栏的发布工作流按钮触发，不在这里再占一个 tab -->
+	<div class="stage-bar">
+		<div class="tabs stage-tabs">
+			<button
+				class:active={editorState.activeTab === "canvas"}
+				onclick={() => actions.setTab("canvas")}
+			>
+				{i18n(I18nKey.postTabVisual)}
+			</button>
+			<button
+				class:active={editorState.activeTab === "editor"}
+				onclick={() => actions.setTab("editor")}
+			>
+				{i18n(I18nKey.postTabSource)}
+			</button>
+		</div>
+		<span class="stage-zoom">100%</span>
 	</div>
 
 	{#if editorState.activeTab === "editor"}
@@ -239,6 +235,8 @@ const TOOLS: {
 		<div class="canvas-field">
 			<PostEditorBlockCanvas
 				content={editorState.content}
+				coverUrl={coverUrl}
+				bind:selectedId={editorState.selectedBlockId}
 				onChange={(next) => {
 					editorState.content = next;
 					actions.markDirty();
@@ -331,6 +329,27 @@ const TOOLS: {
 		width: 100%;
 		padding: 1.25rem 1.5rem;
 		isolation: isolate;
+	}
+
+	/* stage-bar：样张里的模式切换条，样式复用 .tabs 的按钮规则 */
+	.stage-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-shrink: 0;
+		margin-inline: -1.5rem;
+		padding-inline: 1.5rem;
+		border-bottom: 1px solid var(--line-color);
+	}
+	.stage-tabs {
+		margin: 0;
+		padding: 0;
+		border: none;
+	}
+	.stage-zoom {
+		font-family: var(--font-mono);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--content-meta);
 	}
 
 	.tabs {
