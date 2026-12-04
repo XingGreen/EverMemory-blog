@@ -1133,6 +1133,8 @@ export const en: Translation = {
 	[Key.greetingEvening]: "Good evening",
 	[Key.quickActions]: "Quick Actions",
 	[Key.postSyncNow]: "Sync Posts",
+	[Key.syncLocalOnly]:
+		"Sync is only available in local development: it compares your local post files against the remote. A deployed runtime has no local files, so this entry is disabled.",
 	[Key.postSyncing]: "Syncing…",
 	[Key.recentPostsTitle]: "Recent Posts",
 	[Key.viewAll]: "View All",

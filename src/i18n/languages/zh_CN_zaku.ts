@@ -1073,6 +1073,8 @@ export const zaku: Translation = {
 	[Key.greetingEvening]: "晚上好",
 	[Key.quickActions]: "快捷操作",
 	[Key.postSyncNow]: "同步文章",
+	[Key.syncLocalOnly]:
+		"同步只在本地开发环境可用：它需要读取本地文章文件与远端比对；线上运行时读不到本地文件，因此此处已禁用。",
 	[Key.postSyncing]: "同步中…",
 	[Key.recentPostsTitle]: "最近文章",
 	[Key.viewAll]: "查看全部",

@@ -1547,6 +1547,14 @@ async function performLogout() {
 
 // ── 导航（History API 真实路径路由） ──
 const DASHBOARD_PATH = "/admin/";
+/**
+ * 同步页需要读本地文章文件与远端比对。生产构建跑在没有本地文件的运行环境里，
+ * 那边 localAvailable 恒为 false，页面只能显示只读清单——
+ * 与其让用户点进去看见一个空壳，不如在入口就拦住并说明原因。
+ * 判据与后端写入口径一致（IS_PROD_BUILD），不另造一套环境判断。
+ */
+const syncBlocked = import.meta.env.PROD;
+const syncBlockedTip = syncBlocked ? i18n(I18nKey.syncLocalOnly) : "";
 
 /* 当前页说明文字：AdminPage 写入，移动顶栏标题旁的问号读取并弹出 */
 const pageIntro = createPageIntroStore();
@@ -2240,11 +2248,22 @@ function formatDate(dateStr: string | null): string {
 				<Icon icon="material-symbols:settings" class="action-icon" />
 				<span>{i18n(I18nKey.adminSettings)}</span>
 			</button>
-			<button class="action-card tinted tone-wheat" onclick={() => navigate(`${DASHBOARD_PATH}sync/`)} disabled={isSyncing}>
+			<button
+				class="action-card tinted tone-wheat"
+				onclick={() => navigate(`${DASHBOARD_PATH}sync/`)}
+				disabled={isSyncing || syncBlocked}
+				title={syncBlockedTip}
+				aria-describedby={syncBlocked ? "sync-blocked-note" : undefined}
+			>
 				<Icon icon="material-symbols:cloud" class={isSyncing ? "action-icon syncing" : "action-icon"} />
 				<span>{isSyncing ? i18n(I18nKey.postSyncing) : i18n(I18nKey.postSyncNow)}</span>
 			</button>
 		</div>
+		{#if syncBlocked}
+			<!-- 禁用按钮在部分浏览器不派发 hover，单靠 title 等于没有说明；
+			     这里给一段常驻文字，用户不必尝试点击才知道为什么不可用。 -->
+			<p class="sync-blocked-note" id="sync-blocked-note">{i18n(I18nKey.syncLocalOnly)}</p>
+		{/if}
 	</div>
 {/snippet}
 
@@ -2572,8 +2591,9 @@ function formatDate(dateStr: string | null): string {
 					<button
 						class="topbar-sync"
 						onclick={() => navigate(`${DASHBOARD_PATH}sync/`)}
-						disabled={isLoading || isSyncing}
-						aria-label={i18n(I18nKey.postSyncNow)}
+						disabled={isLoading || isSyncing || syncBlocked}
+						title={syncBlockedTip}
+						aria-label={syncBlocked ? i18n(I18nKey.syncLocalOnly) : i18n(I18nKey.postSyncNow)}
 					>
 						<Icon icon="material-symbols:cloud" style="font-size: 20px" />
 					</button>
@@ -3785,6 +3805,15 @@ function formatDate(dateStr: string | null): string {
 
 	/* 顶栏主操作：36px 高，与顶栏 60px 内容高度留出 12px 上下呼吸。
 	   图标尺寸用内联 font-size 给（Icon 自带 text-base 字号类，父级传不下去）。 */
+	/* 同步入口禁用说明：Meta 档，与说明文字同色阶 */
+	.sync-blocked-note {
+		margin: 0.5rem 0 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		line-height: 1.6;
+		color: var(--content-meta);
+		max-width: 42rem;
+	}
+
 	.topbar-sync {
 		display: inline-flex;
 		align-items: center;

@@ -1083,6 +1083,8 @@ export const zh_TW: Translation = {
 	[Key.greetingEvening]: "晚上好",
 	[Key.quickActions]: "快捷操作",
 	[Key.postSyncNow]: "同步文章",
+	[Key.syncLocalOnly]:
+		"同步只在本地開發環境可用：它需要讀取本地文章檔案與遠端比對；線上執行時讀不到本地檔案，因此此處已停用。",
 	[Key.postSyncing]: "同步中…",
 	[Key.recentPostsTitle]: "最近文章",
 	[Key.viewAll]: "查看全部",
