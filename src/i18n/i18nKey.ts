@@ -772,6 +772,7 @@ enum I18nKey {
 	postContentSection = "postContentSection",
 	postTabEdit = "postTabEdit",
 	postTabPreview = "postTabPreview",
+	postTabCanvas = "postTabCanvas",
 	postContentPlaceholder = "postContentPlaceholder",
 	postPreviewEmpty = "postPreviewEmpty",
 	postPreviewFailed = "postPreviewFailed",

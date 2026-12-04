@@ -769,6 +769,7 @@ export const ja: Translation = {
 	[Key.postContentSection]: "記事内容",
 	[Key.postTabEdit]: "編集",
 	[Key.postTabPreview]: "プレビュー",
+	[Key.postTabCanvas]: "キャンバス",
 	[Key.postContentPlaceholder]: "ここで Markdown 形式の記事内容を作成します...",
 	[Key.postPreviewEmpty]: "プレビューできる内容がありません",
 	[Key.postPreviewFailed]: "レンダリングに失敗しました",

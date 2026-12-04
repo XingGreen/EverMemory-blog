@@ -776,6 +776,7 @@ export const ru: Translation = {
 	[Key.postContentSection]: "Содержимое статьи",
 	[Key.postTabEdit]: "Редактировать",
 	[Key.postTabPreview]: "Предпросмотр",
+	[Key.postTabCanvas]: "Холст",
 	[Key.postContentPlaceholder]:
 		"Здесь можно писать содержимое статьи в формате Markdown...",
 	[Key.postPreviewEmpty]: "Предпросмотр недоступен",

@@ -777,6 +777,7 @@ export const en: Translation = {
 	[Key.postContentSection]: "Post Content",
 	[Key.postTabEdit]: "Edit",
 	[Key.postTabPreview]: "Preview",
+	[Key.postTabCanvas]: "Canvas",
 	[Key.postContentPlaceholder]: "Write your Markdown post content here...",
 	[Key.postPreviewEmpty]: "No preview content yet",
 	[Key.postPreviewFailed]: "Render failed",

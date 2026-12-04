@@ -7,6 +7,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
+import PostEditorBlockCanvas from "./PostEditorBlockCanvas.svelte";
 import { POST_EDITOR_CONTEXT } from "./postEditorContext";
 
 const { state: editorState, actions } = getContext<{
@@ -166,6 +167,13 @@ const TOOLS: {
 			{i18n(I18nKey.postTabEdit)}
 		</button>
 		<button
+			class:active={editorState.activeTab === "canvas"}
+			onclick={() => actions.setTab("canvas")}
+		>
+			<Icon icon="material-symbols:view-column-outline" class="text-sm" />
+			{i18n(I18nKey.postTabCanvas)}
+		</button>
+		<button
 			class:active={editorState.activeTab === "preview"}
 			onclick={() => actions.setTab("preview")}
 		>
@@ -227,7 +235,17 @@ const TOOLS: {
 	</div>
 	{/if}
 
-	{#if editorState.activeTab === "editor"}
+	{#if editorState.activeTab === "canvas"}
+		<div class="canvas-field">
+			<PostEditorBlockCanvas
+				content={editorState.content}
+				onChange={(next) => {
+					editorState.content = next;
+					actions.markDirty();
+				}}
+			/>
+		</div>
+	{:else if editorState.activeTab === "editor"}
 		<div class="editor-field" class:with-lines={editorState.showLineNumbers}>
 			{#if editorState.showLineNumbers}
 				<div class="editor-gutter" bind:this={gutterEl} aria-hidden="true">
@@ -539,6 +557,20 @@ const TOOLS: {
 	   必须与 .content-editor 同字体、同 line-height(1.6)、同上下内边距，
 	   否则行号会逐行漂移。滚动同步见 textarea 的 onscroll：内层用
 	   translateY 跟随，外层 overflow:hidden 裁掉多余部分。 */
+	/* 画布模式：与编辑区同一块承载面，滚动交给内部 */
+	.canvas-field {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		max-width: var(--editor-max-page-width, 96rem);
+		margin-inline: auto;
+		width: 100%;
+		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-md);
+		padding: 1rem 1.25rem;
+	}
+
 	.editor-field {
 		position: relative;
 		display: flex;
