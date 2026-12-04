@@ -99,9 +99,25 @@ const editorState = $state({
 	slugVerified: false,
 } satisfies PostEditorFields & PostEditorUiState);
 
-// 右侧抽屉：基本信息（元数据）与目录共用；单栏写作不再常驻左右两栏
+// 属性/目录面板：宽屏常驻为左右两栏，窄屏退回抽屉。
+// 断点取编辑卡片自身的 CSS 像素宽度，不用视口宽——后台 .admin-content 带 zoom，
+// 视口宽会随缩放档位漂移，容器宽才是面板真实可用空间。
 type Drawer = "none" | "info" | "toc";
 let drawer = $state<Drawer>("none");
+let editorShellEl: HTMLDivElement | undefined = $state();
+let threeColumn = $state(false);
+
+$effect(() => {
+	const el = editorShellEl;
+	if (!el || typeof ResizeObserver === "undefined") return;
+	const observer = new ResizeObserver((entries) => {
+		const width = entries[0]?.contentRect.width ?? 0;
+		threeColumn = width >= 1100;
+		if (threeColumn) drawer = "none";
+	});
+	observer.observe(el);
+	return () => observer.disconnect();
+});
 
 function toggleDrawer(panel: Exclude<Drawer, "none">) {
 	drawer = drawer === panel ? "none" : panel;
@@ -1702,7 +1718,7 @@ $effect(() => {
 	onCancel={() => answerConflict("cancel")}
 />
 
-<div class="editor-shell">
+<div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
 	<header class="editor-header">
 		<!-- 返回 + 状态徽章成组靠左：中间位置留给绝对居中的云端同步徽章 -->
 		<div class="header-left">
@@ -1816,8 +1832,9 @@ $effect(() => {
 					{/if}
 				</span>
 			{/if}
+			<!-- 面板切换仅窄屏需要：宽屏两栏常驻，按钮隐藏（CSS 用 .drawer-only） -->
 			<button
-				class="editor-text-btn"
+				class="editor-text-btn drawer-only"
 				class:is-active={drawer === "info"}
 				aria-expanded={drawer === "info"}
 				onclick={() => toggleDrawer("info")}
@@ -1826,7 +1843,7 @@ $effect(() => {
 				{i18n(I18nKey.postBasicInfo)}
 			</button>
 			<button
-				class="editor-text-btn"
+				class="editor-text-btn drawer-only"
 				class:is-active={drawer === "toc"}
 				aria-expanded={drawer === "toc"}
 				onclick={() => toggleDrawer("toc")}
@@ -1915,6 +1932,18 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${editorMaxWidth === null ? editorConfig.maxPageWidth : `${editorMaxWidth}px`}`}
 		>
+			<!-- 左栏：内容结构。只在宽屏挂载；窄屏由抽屉承载同一位置 -->
+			{#if threeColumn}
+				<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postToc)}>
+					<header class="pane-head">
+						<span class="pane-title">{i18n(I18nKey.postToc)}</span>
+					</header>
+					<div class="pane-scroll">
+						<PostEditorTocPanel />
+					</div>
+				</aside>
+			{/if}
+
 			<div class="editor-layout">
 				<!-- 手柄挂在限宽容器内：它的 left/right 必须相对 layout 计算。
 				     挂在 .editor-body 上时，布局缩窄了手柄仍钉在屏幕边缘，
@@ -1936,7 +1965,19 @@ $effect(() => {
 				<PostEditorWritePanel />
 			</div>
 
-			{#if drawer !== "none"}
+			<!-- 右栏：属性检查器（元数据表单）——只在宽屏挂载 -->
+			{#if threeColumn}
+				<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postBasicInfo)}>
+					<header class="pane-head">
+						<span class="pane-title">{i18n(I18nKey.postBasicInfo)}</span>
+					</header>
+					<div class="pane-scroll">
+						<PostEditorFmPanel {mode} {onDelete} />
+					</div>
+				</aside>
+			{/if}
+
+			{#if !threeColumn && drawer !== "none"}
 				<button
 					class="editor-backdrop"
 					aria-label={i18n(I18nKey.postCancel)}
@@ -2341,10 +2382,60 @@ $effect(() => {
 	   overflow:hidden 只裁这一层的溢出，真正的滚动在 .content-editor。 */
 	.editor-body {
 		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
 		overflow: hidden;
+	}
+
+	/* ── 宽屏三栏：内容结构 / 写作画布 / 属性检查器 ──
+	   断点由 JS 按 .editor-shell 的 CSS 像素宽判定（带 zoom 的后台不能用视口宽），
+	   阈值 1100px：左右两栏固定 12rem + 17rem，中栏仍留 ≈700px 正文。
+	   只在这一层分栏，header 与滚动结构不变，切回窄屏时面板卸载、抽屉接管。 */
+	.editor-body:has(> .workspace-rail),
+	.editor-shell.three-column .editor-body {
+		grid-template-columns: 12rem minmax(0, 1fr) 17rem;
+	}
+
+	.pane {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		min-width: 0;
+		background: var(--card-bg);
+	}
+	.workspace-rail {
+		border-right: 1px solid var(--line-divider);
+	}
+	.workspace-inspector {
+		border-left: 1px solid var(--line-divider);
+	}
+
+	.pane-head {
+		display: flex;
+		align-items: center;
+		flex-shrink: 0;
+		height: 2.75rem;
+		padding: 0 1rem;
+		border-bottom: 1px solid var(--line-divider);
+	}
+	.pane-title {
+		font-size: var(--admin-fs-meta);
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+	.pane-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 1rem;
+	}
+
+	/* 宽屏两栏常驻时，顶栏的「基本信息 / 目录」切换按钮没有对应动作 */
+	.editor-shell.three-column .drawer-only {
+		display: none;
 	}
 
 	/* 编辑器布局。
