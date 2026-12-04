@@ -533,7 +533,16 @@ onMount(() => {
 					     标题「文件预览」+ 关闭；大图；完整文件名（可换行不截断）；
 					     「尺寸 × 尺寸 · 体积」一行；引用状态一行；
 					     [复制链接] [替换]；删除独立成行、红色文字。 -->
-					<div class="media-detail-wrap">
+					<!-- 同一份 DOM 承担两种形态：宽屏是右栏，窄屏是弹窗。
+					     复制第二套详情面板会让「预览/替换/删除」三个动作各有一处实现。
+					     遮罩用 wrap 的 ::after 画，窄屏才显示。 -->
+					<div
+						class="media-detail-wrap"
+						role="presentation"
+						onclick={(e) => {
+							if (e.target === e.currentTarget) selected = null;
+						}}
+					>
 					<aside class="media-detail" aria-label={i18n(I18nKey.adminMediaPreview)}>
 						<header class="detail-head">
 							<h2>{i18n(I18nKey.adminMediaPreview)}</h2>
@@ -1081,6 +1090,49 @@ onMount(() => {
 		/* 高度的上限必须和面板一致：网格列有 16 张图时，这一列会被撑到 3400px 以上，
 		   分隔线跟着变成一条远超视口的超长竖线。夹在视口内，线才是「一屏那么长」。 */
 		max-height: calc(100vh - 9rem);
+	}
+
+	/* ── 窄屏：详情面板变弹窗 ──
+	   宽度不足时若仍按单列堆叠，面板会被排到网格下面几千像素处
+	   （实测选中第一张图时 detailTop ≈ 6521px），手机上等于没有预览。
+	   这一份 DOM 在窄屏改成居中弹窗，结构复用 MediaPicker 的 overlay/modal 规格。 */
+	@media (max-width: 760px) {
+		.media-detail-wrap {
+			position: fixed;
+			/* 用 100dvw/100dvh 而不是 inset: 0：inset 会继承被祖先约束的
+			   包含块尺寸（实测只铺到 588px，视口 844px），遮罩盖不满。 */
+			top: 0;
+			left: 0;
+			width: 100dvw;
+			height: 100dvh;
+			z-index: 12000;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 1rem;
+			margin: 0;
+			max-height: none;
+			box-sizing: border-box;
+			/* 遮罩画在 wrap 上，点击空白处关闭（见模板的 target === currentTarget） */
+			background: rgb(0 0 0 / 0.35);
+			-webkit-backdrop-filter: blur(4px);
+			backdrop-filter: blur(4px);
+		}
+
+		/* 窄屏没有「右栏」这个东西，那条分隔竖线不该出现 */
+		.media-detail-wrap::before {
+			display: none;
+		}
+
+		.media-detail {
+			position: static;
+			width: min(28rem, 100%);
+			max-height: min(80dvh, 40rem);
+			padding: 1.25rem;
+			border-radius: var(--radius-large, 0.75rem);
+			background: var(--card-bg);
+			box-shadow: 0 12px 32px rgb(0 0 0 / 0.24);
+		}
 	}
 
 	.media-detail-wrap::before {
