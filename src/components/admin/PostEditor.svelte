@@ -80,7 +80,7 @@ const editorState = $state({
 	passwordHint: "",
 	tagInput: "",
 	tags: [] as string[],
-	activeTab: "editor" as "editor" | "preview",
+	activeTab: "editor" as "editor" | "preview" | "canvas",
 	// 左侧表单分组折叠：仅「必填基础」默认展开，其余收起以减少纵向滚动
 	openGroups: {
 		essential: true,
@@ -482,7 +482,7 @@ function handleTagKeydown(e: KeyboardEvent) {
 	}
 }
 
-function setTab(tab: "editor" | "preview") {
+function setTab(tab: "editor" | "preview" | "canvas") {
 	editorState.activeTab = tab;
 }
 

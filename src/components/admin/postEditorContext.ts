@@ -38,7 +38,7 @@ export interface PostEditorFields {
 
 /** 跨栏共享的 UI 状态与 DOM 引用 */
 export interface PostEditorUiState {
-	activeTab: "editor" | "preview";
+	activeTab: "editor" | "preview" | "canvas";
 	openGroups: Record<FormGroup, boolean>;
 	renderedHtml: string;
 	visibleTocLines: number[];
@@ -66,7 +66,7 @@ export interface PostEditorActions {
 	addTag: () => void;
 	removeTag: (index: number) => void;
 	handleTagKeydown: (e: KeyboardEvent) => void;
-	setTab: (tab: "editor" | "preview") => void;
+	setTab: (tab: "editor" | "preview" | "canvas") => void;
 	insertBold: () => void;
 	insertItalic: () => void;
 	insertStrikethrough: () => void;

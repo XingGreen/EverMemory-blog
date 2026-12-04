@@ -751,6 +751,7 @@ export const zh_TW: Translation = {
 	[Key.postContentSection]: "文章內容",
 	[Key.postTabEdit]: "編輯",
 	[Key.postTabPreview]: "預覽",
+	[Key.postTabCanvas]: "畫布",
 	[Key.postContentPlaceholder]: "在這裡編寫 Markdown 格式的文章內容...",
 	[Key.postPreviewEmpty]: "暫無內容預覽",
 	[Key.postPreviewFailed]: "渲染失敗",
