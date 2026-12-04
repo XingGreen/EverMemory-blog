@@ -403,7 +403,12 @@
 - [x] 脏列表跳转高亮恢复：点条目滚动到目标字段并整行亮起 1.6s（`7a24586f`）
 - [x] 高亮块去圆角，回到旧版直角形态（`0556ea1e`）
 - [ ] 整页回退到 `9bc454d2`：`SecretManager.svelte` / `admin-secrets.ts` / `api/admin/secrets.ts` 三个文件
-- [ ] **已知缺陷**：页脚读 `secretSaveState.diffRows`，被回退的组件上报的是 `dirtyItems`，展开清单为空 —— 合并前必须统一字段名
+- [x] **已知缺陷**：页脚读 `secretSaveState.diffRows`，被回退的组件上报的是 `dirtyItems`，展开清单为空 —— 合并前必须统一字段名
+      **核实（2026-12-04）**：缺陷不存在。全库字段名已统一为 `diffRows`——
+      `SecretManager` 上报 `diffRows`（`buildDiffRows` 产出），`AdminDashboard` 同样读 `diffRows`；
+      `dirtyItems` 已无引用。
+      **实测**：环境变量页改动一个字段 → savebar 显示「还有 1 项未保存」→
+      点开后 `.dirty-list` 展开，`.dirty-item` 1 条，`dirty-key` 为 `GITHUB_BRANCH`。
 - [ ] 是否采用该分支待确认（它会让这一页回到两列网格 + 分组计数 + 验证连接）
 - [ ] 设计基准未定：参考文件 `.workbuddy/reviews/env-page-review.html` 已收到，尚未据此重做样张
 - [ ] 样张 `.workbuddy/reviews/env-settings-sample.html`（单列 + 衬线）是候选稿，可能废弃
