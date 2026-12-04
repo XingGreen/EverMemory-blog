@@ -457,3 +457,30 @@
 - 15 个遗留分支未清理（6 个纯备份、7 个已合并但 squash 后非祖先、2 个无 merge base）。
   删除属破坏性操作，需 owner 确认后再动。
 - 配置双真相源（43 处编译期 import vs KV 运行时覆盖）仍未解决，见 `todo.md:446-451`。
+
+---
+
+## 本轮 · 2026-12-04 文章编辑器三栏工作台
+
+主题：把 `/admin/posts/edit/` 从「顶栏 + 裸 textarea + 按需抽屉」的表单式编辑器，改为宽屏三栏写作工作台；窄屏保留原抽屉。
+
+- [ ] **1. 三栏布局落地**（提交 `01076aa2`）
+      改动文件 `src/components/admin/PostEditor.svelte`（+96 / −5）。
+      宽屏（编辑卡片 CSS 宽 ≥1100px）左栏常驻「内容结构/目录」、中栏写作画布、
+      右栏常驻「文章信息/属性表单」；顶栏「基本信息/目录」按钮在三栏态隐藏。
+      窄屏退回单栏 + 原左右抽屉，按钮恢复。断点按容器 CSS 像素判定，规避后台 `zoom` 分档干扰。
+      面板按 `threeColumn` 条件挂载，同一时刻只有一套 FmPanel 实例，避免 taxonomy/标题列表重复请求。
+      保留原有保存、草稿自动保存、云同步、删除、导入、拖拽限宽、撤销/重做逻辑。
+
+- [ ] **2. 验证**
+      `pnpm exec astro check` → 307 文件，0 errors / 0 warnings / 7 hints；
+      Biome 报的 2 处格式问题经 stash 对比确认为 master 既有债务，非本次引入，未改。
+      真实页面截图自查（应急令牌换会话，令牌未落盘）：
+      1920 视口三栏完整、比例合理（`three-col-wide2.png`）；
+      1600 视口三栏正常（`three-col-real.png`）；
+      1100 视口退回单栏、点击「文章信息」抽屉正常滑出（`three-col-narrow2.png`）。
+      截图位于 `.workbuddy/reviews/`（不入库）。
+
+- [ ] **3. 流程**
+      特性分支 `feature/post-editor-three-column` 已 squash 为单提交、ff 合并 master、删除本地分支，
+      切回 master 并 pull。工作区两个未跟踪图片为既有媒体库调试残留，未动。
