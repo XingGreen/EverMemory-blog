@@ -847,8 +847,11 @@ onMount(() => {
 
 	.media-table {
 		width: 100%;
+		/* fixed：列宽由下面的 col-* 规则决定，不随内容长短变化。
+		   用 auto 时每次切视图、换文件名长度都会让列左右横跳，
+		   表头与数据也就对不齐。 */
+		table-layout: fixed;
 		border-collapse: collapse;
-		font-size: var(--admin-fs-body, 0.875rem);
 	}
 
 	.media-table thead th {
@@ -858,12 +861,29 @@ onMount(() => {
 		padding: 0.625rem 0.75rem;
 		border-bottom: 1px solid var(--line-divider);
 		background: var(--card-bg);
-		text-align: left;
+		/* Meta：列表头是标签，不是数据 */
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 500;
 		color: var(--content-meta);
 		white-space: nowrap;
+		text-align: left;
 	}
+
+	/* 表头与数据必须共用同一套对齐：数字列统一右对齐，
+	   否则表头左、数字右，一眼看上去就是错位的。 */
+	.media-table thead th:nth-child(2),
+	.media-table thead th:nth-child(3),
+	.media-table thead th:nth-child(5) {
+		text-align: right;
+	}
+
+	/* 固定列宽：文件列吃掉剩余空间，其余四列给足固定值，
+	   尺寸/大小/时间这类等长数据不会互相挤动。 */
+	.media-table th:nth-child(1) { width: auto; }
+	.media-table th:nth-child(2) { width: 9rem; }
+	.media-table th:nth-child(3) { width: 7rem; }
+	.media-table th:nth-child(4) { width: 9rem; }
+	.media-table th:nth-child(5) { width: 8rem; }
 
 	.media-table tbody tr {
 		border-bottom: 1px solid var(--line-divider);
@@ -882,6 +902,8 @@ onMount(() => {
 	.media-table td {
 		padding: 0.5rem 0.75rem;
 		vertical-align: middle;
+		/* Body：表格单元格的默认字号。行标题与机器数据各自覆盖。 */
+		font-size: var(--admin-fs-body, 0.875rem);
 	}
 
 	/* 文件列：缩略图 + 名字，名字过长省略 */
@@ -909,25 +931,36 @@ onMount(() => {
 		display: block;
 	}
 
+	/* 文件名取 Row title 的**尺寸**（17px），但用 Body 的**字重**（400）。
+	   表格里一行的主信息确实是文件名，17px 让它比数据列高一级；
+	   但表格是多行平铺比对的结构，600 会让每行都像小标题、扫视时抢注意力。
+	   层级由尺寸与颜色承担，不靠加粗。 */
 	.media-name {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: var(--admin-fs-item, 1.0625rem);
+		font-weight: 400;
+		color: var(--deep-text);
 	}
 
-	/* 机器数据列：mono + 等宽数字，右对齐便于纵向比对 */
-	.col-dims,
-	.col-size,
-	.col-time {
+	/* 机器数据列：Data 11 mono（ADMIN_UI.md §3）。
+	   这里必须显式覆盖 td 的 Body 14px——尺寸/体积/日期是数据，
+	   不是正文，混用会让一行的数字比标题还占体积。 */
+	.media-table td.col-dims,
+	.media-table td.col-size,
+	.media-table td.col-time {
 		font-family: var(--font-mono);
 		font-size: var(--admin-fs-data, 0.6875rem);
+		line-height: 1.5;
 		color: var(--content-meta);
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 	}
 
-	.col-usage {
+	/* 引用状态是描述性信息，Meta 12（不是 Data：不含数字标识） */
+	.media-table td.col-usage {
 		white-space: nowrap;
 		color: var(--content-meta);
 		font-size: var(--admin-fs-meta, 0.75rem);
