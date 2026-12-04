@@ -462,9 +462,10 @@ const TOOLS: {
 		min-height: 0;
 		padding: 1.25rem;
 		overflow-y: auto;
-		border: none;
+		/* 与编辑区同一块画布：两种模式切换时承载面不跳变 */
+		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-md);
-		background: none;
+		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
 		/* 与 .editor-field 共用同一条宽度变量，让编辑/预览两种模式的手柄
 		   行为一致。容器上的 Tailwind 类已从 `max-w-none!` 改为 `max-w-none`
 		   （去掉 !important），这条规则才能按正常层叠生效——先前它被
@@ -548,6 +549,13 @@ const TOOLS: {
 		max-width: var(--editor-max-page-width, 96rem);
 		margin-inline: auto;
 		width: 100%;
+		/* 画布承载：让正文区从面板底色里浮出来，成为一块明确的写作面。
+		   底用比面板更深的一档（不是更亮），暗色下稿纸感更强；细边给边界，
+		   内边距与圆角沿用既有 token。纯视觉，不改尺寸计算与滚动。 */
+		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-md);
+		padding: 0.5rem;
 	}
 
 	.editor-gutter {
