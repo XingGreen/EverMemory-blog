@@ -484,3 +484,26 @@
 - [ ] **3. 流程**
       特性分支 `feature/post-editor-three-column` 已 squash 为单提交、ff 合并 master、删除本地分支，
       切回 master 并 pull。工作区两个未跟踪图片为既有媒体库调试残留，未动。
+
+---
+
+## 本轮 · 2026-12-04 编辑页 UI/UX 收尾与块画布
+
+- [ ] **1. 写作区画布承载 + 顶栏文档标题**（提交 `f2625cf1`）
+      编辑区与预览区增加比面板更深一档的底色、细边框与圆角，正文不再贴边；
+      顶栏接入文档标题（与属性面板双向绑定，空标题不占位，≤1023px 隐藏）。
+      真实页面 CDP 探针确认：画布底色 `oklab(0.2876…)`、边框生效、标题 17px。
+
+- [ ] **2. 块化所见即所得画布**（提交 `a97383c1`，12 文件 +552/−5）
+      新增第三 tab「画布」（五种语言 + zaku 均补 `postTabCanvas`）。
+      新增 `postEditorBlocks.ts`：按空行切块，记录 `trailingBlankLines`，`serializeBlocks`
+      往返无损（5 组样例含代码块内空行、连续多空行全部 PASS）。
+      新增 `PostEditorBlockCanvas.svelte`：块按 heading/paragraph/quote/list/code/rule 呈现，
+      行内粗体/代码/链接被解析渲染；支持选中、上移、下移、删除、内联编辑。
+      编辑结果写回 `editorState.content`，复用既有草稿/历史/保存链——底层逻辑未改。
+      真实页面验证：49 个块渲染、首块标题正确；点击编辑→改文本→保存后画布更新，
+      顶栏转「草稿·未保存」，闭环成立。截图 `block-canvas-real.png`（不入库）。
+
+- [ ] **3. 验证**
+      `pnpm exec astro check` → 308 文件，0 errors / 0 warnings / 7 hints。
+      dev server 曾僵死（PID 6348，端口只有 TIME_WAIT），`astro dev stop` 清理后重启于 127.0.0.1:4321。
