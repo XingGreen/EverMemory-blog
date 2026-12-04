@@ -1726,6 +1726,13 @@ $effect(() => {
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
 				{i18n(I18nKey.postCancel)}
 			</button>
+			<!-- 文档标题：与属性面板的标题输入双向绑定，输入即在此同步。
+			     空标题（新建态尚未填写）不占位，省下的宽度留给居中的同步徽章。 -->
+			{#if editorState.title.trim()}
+				<span class="header-doc-title" title={editorState.title}>
+					{editorState.title}
+				</span>
+			{/if}
 			<!-- 「导入文章」属于「开始写一篇」的一种方式，因此放在新建流程里，
 			     而不是列表页的溢出菜单。只在新建态出现：编辑已有文章时导入另一篇
 			     会把当前内容顶掉，那不是这里该做的事。 -->
@@ -2140,6 +2147,24 @@ $effect(() => {
 		align-items: center;
 		gap: 0.5rem;
 		min-width: 0;
+	}
+
+	/* 顶栏文档标题：墨色、行标题字号，和状态词拉开一档权重。
+	   限宽省略，避免长标题把居中的同步徽章顶偏；窄屏下让位给状态与动作。 */
+	.header-doc-title {
+		min-width: 0;
+		max-width: min(20rem, 32vw);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--admin-fs-item, 1.0625rem);
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+	@media (max-width: 1023px) {
+		.header-doc-title {
+			display: none;
+		}
 	}
 
 	/* ── 文档状态徽章 ──
