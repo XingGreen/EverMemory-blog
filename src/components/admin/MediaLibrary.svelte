@@ -19,6 +19,16 @@ import { formatDateToYYYYMMDD } from "@/utils/date-utils";
  *   - 点图：右侧滑出详情面板
  */
 
+/**
+ * 操作结果的轻提示由外壳注入：toast 是 AdminDashboard 里的一份单例状态，
+ * 媒体库作为子组件拿不到它；再造一套会让同一页面出现两种提示样式。
+ */
+let {
+	onToast,
+}: {
+	onToast?: (message: string, type: "success" | "error") => void;
+} = $props();
+
 interface MediaItem {
 	path: string;
 	name: string;
@@ -110,7 +120,7 @@ async function uploadFile(file: File) {
 		let binary = "";
 		for (let i = 0; i < bytes.length; i++)
 			binary += String.fromCharCode(bytes[i]);
-		await fetch("/api/admin/media/", {
+		const res = await fetch("/api/admin/media/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -120,6 +130,18 @@ async function uploadFile(file: File) {
 				data: btoa(binary),
 			}),
 		});
+		if (!res.ok) {
+			const body = await res.json().catch(() => ({}));
+			onToast?.(
+				body.message || i18n(I18nKey.adminMediaUploadFailed),
+				"error",
+			);
+			return;
+		}
+		onToast?.(
+			i18n(I18nKey.adminMediaUploaded).replace("{name}", file.name),
+			"success",
+		);
 		await load();
 	} finally {
 		busy = false;
@@ -135,7 +157,7 @@ async function doRename() {
 	}
 	busy = true;
 	try {
-		await fetch("/api/admin/media/", {
+		const res = await fetch("/api/admin/media/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -145,6 +167,12 @@ async function doRename() {
 				to: next,
 			}),
 		});
+		if (!res.ok) {
+			const body = await res.json().catch(() => ({}));
+			onToast?.(body.message || i18n(I18nKey.adminMediaRenameFailed), "error");
+			return;
+		}
+		onToast?.(i18n(I18nKey.adminMediaRenamed), "success");
 		renaming = null;
 		selected = null;
 		await load();
@@ -158,11 +186,17 @@ async function doDelete() {
 	if (!item) return;
 	busy = true;
 	try {
-		await fetch("/api/admin/media/", {
+		const res = await fetch("/api/admin/media/", {
 			method: "DELETE",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ path: item.path }),
 		});
+		if (!res.ok) {
+			const body = await res.json().catch(() => ({}));
+			onToast?.(body.message || i18n(I18nKey.adminMediaDeleteFailed), "error");
+			return;
+		}
+		onToast?.(i18n(I18nKey.adminMediaDeleted), "success");
 		pendingDelete = null;
 		selected = null;
 		await load();
@@ -174,8 +208,11 @@ async function doDelete() {
 async function copyPath(item: MediaItem) {
 	try {
 		await navigator.clipboard.writeText(insertPath(item));
+		onToast?.(i18n(I18nKey.adminMediaLinkCopied), "success");
 	} catch {
-		// 剪贴板不可用时静默失败，用户可手动选中
+		/* 剪贴板被拒（非安全上下文或无权限）时给出可操作的提示，
+		   而不是让按钮看起来点了没反应。 */
+		onToast?.(i18n(I18nKey.adminMediaCopyFailed), "error");
 	}
 }
 
