@@ -735,6 +735,8 @@ export const zh_CN: Translation = {
 	[Key.postLang]: "语言代码",
 	[Key.postLangPlaceholder]: "如 zh-CN（可选）",
 	[Key.postPinned]: "置顶",
+	[Key.postPinnedSwitch]: "将文章置顶",
+	[Key.postCommentsSwitch]: "打开评论区",
 	[Key.postComments]: "评论",
 	[Key.postCover]: "封面图",
 	[Key.postCoverPlaceholder]: "封面图路径（网络URL、/public路径或相对路径）",

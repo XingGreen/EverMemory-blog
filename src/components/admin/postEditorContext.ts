@@ -51,6 +51,10 @@ export interface PostEditorUiState {
 	canRedo: boolean;
 	/** slug 生成后经标题复核通过的一次性成功反馈（约 1.5s 后自动复位） */
 	slugVerified: boolean;
+	/** 由标题推导的 slug 候选，供用户点选；空数组表示还没生成过 */
+	slugCandidates: string[];
+	/** slug 候选下拉是否展开 */
+	slugMenuOpen: boolean;
 	/** 是否在正文编辑器左侧显示行号（配置项，持久化在 localStorage） */
 	showLineNumbers: boolean;
 }
@@ -63,7 +67,10 @@ export interface PostEditorActions {
 	/** 立即置脏（供标签等不经过主编辑区的操作调用，让 beforeunload 及时生效） */
 	markDirty: () => void;
 	handleSlugInput: () => void;
-	generateSlugFromTitle: () => void;
+	/** 打开 slug 候选下拉（点击输入框时触发） */
+	openSlugCandidates: () => void;
+	/** 选中某个候选；只在这一刻写入 slug，避免误改 */
+	pickSlugCandidate: (value: string) => void;
 	normalizeSlug: () => void;
 	addTag: () => void;
 	removeTag: (index: number) => void;

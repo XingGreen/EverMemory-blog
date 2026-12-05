@@ -336,6 +336,8 @@ function answerConfirm(ok: boolean) {
 									bind:value={editorState.slug}
 									oninput={actions.handleSlugInput}
 									onblur={actions.normalizeSlug}
+									onfocus={actions.openSlugCandidates}
+									onclick={actions.openSlugCandidates}
 									placeholder={i18n(I18nKey.postSlugPlaceholder)}
 									class="ui-input"
 								/>
@@ -343,10 +345,12 @@ function answerConfirm(ok: boolean) {
 									type="button"
 									class="slug-generate"
 									class:is-verified={editorState.slugVerified}
-									onclick={actions.generateSlugFromTitle}
+									onclick={actions.openSlugCandidates}
 									disabled={!editorState.title}
 									title={i18n(I18nKey.postSlugGenerate)}
 									aria-label={i18n(I18nKey.postSlugGenerate)}
+									aria-haspopup="listbox"
+									aria-expanded={editorState.slugMenuOpen}
 								>
 									<Icon
 										icon={editorState.slugVerified
@@ -354,6 +358,29 @@ function answerConfirm(ok: boolean) {
 											: "material-symbols:refresh"}
 									/>
 								</button>
+								<!-- 候选由标题派生，但**不在点击时写入**：只有选中这一项才赋值。
+								     原来的生成按钮会直接覆盖输入框，手写的标识一去不返。 -->
+								{#if editorState.slugMenuOpen && editorState.slugCandidates.length > 0}
+									<ul class="slug-candidates" role="listbox">
+										{#each editorState.slugCandidates as cand (cand)}
+											<li>
+												<button
+													type="button"
+													class="slug-candidate"
+													role="option"
+													aria-selected={cand === editorState.slug}
+													onmousedown={(e) => e.preventDefault()}
+													onclick={() => actions.pickSlugCandidate(cand)}
+												>
+													<span class="slug-candidate-text">{cand}</span>
+													{#if cand === editorState.slug}
+														<Icon icon="material-symbols:check" class="slug-candidate-check" />
+													{/if}
+												</button>
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							</div>
 						</label>
 					</div>
@@ -434,7 +461,7 @@ function answerConfirm(ok: boolean) {
 
 						<label class="md3-switch">
 							<input type="checkbox" bind:checked={editorState.isPinned} />
-							<span class="switch-label">{i18n(I18nKey.postPinned)}</span>
+							<span class="switch-label">{i18n(I18nKey.postPinnedSwitch)}</span>
 							<span class="switch-track">
 								<span class="switch-thumb"></span>
 							</span>
@@ -445,7 +472,7 @@ function answerConfirm(ok: boolean) {
 								type="checkbox"
 								bind:checked={editorState.enableComment}
 							/>
-							<span class="switch-label">{i18n(I18nKey.postComments)}</span>
+							<span class="switch-label">{i18n(I18nKey.postCommentsSwitch)}</span>
 							<span class="switch-track">
 								<span class="switch-thumb"></span>
 							</span>
@@ -894,6 +921,8 @@ function answerConfirm(ok: boolean) {
 
 	/* ── slug:前缀 + 生成按钮,参考 /post/ + RefreshCw ── */
 	.slug-field {
+		/* 候选列表相对它定位 */
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
@@ -908,6 +937,62 @@ function answerConfirm(ok: boolean) {
 		flex-shrink: 0;
 		font-size: 0.875rem;
 		color: var(--content-meta);
+	}
+
+	/* slug 候选：贴着输入框展开，与 .ui-menu 同色阶同圆角 */
+	.slug-candidates {
+		position: absolute;
+		top: calc(100% + 4px);
+		left: 0;
+		right: 0;
+		z-index: 30;
+		max-height: 14rem;
+		margin: 0;
+		padding: 0.25rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		list-style: none;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: var(--card-bg);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	}
+
+	.slug-candidate {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		width: 100%;
+		padding: 0.5rem 0.625rem;
+		border: none;
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--content-meta);
+		font-family: var(--font-mono);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.slug-candidate:hover {
+		background: var(--btn-plain-bg-hover);
+		color: var(--deep-text);
+	}
+
+	.slug-candidate[aria-selected="true"] {
+		color: var(--primary);
+	}
+
+	.slug-candidate-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.slug-candidate-check {
+		flex-shrink: 0;
+		font-size: 14px;
 	}
 
 	.slug-generate {

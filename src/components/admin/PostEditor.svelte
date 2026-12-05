@@ -98,6 +98,8 @@ const editorState = $state({
 	/* 行号默认关闭：多数写作场景不需要，开启后正文左侧多出 3rem 的 gutter */
 	showLineNumbers: readShowLineNumbers(),
 	slugVerified: false,
+	slugCandidates: [],
+	slugMenuOpen: false,
 } satisfies PostEditorFields & PostEditorUiState);
 
 // 属性/目录面板：宽屏常驻为左右两栏，窄屏退回抽屉。
@@ -532,13 +534,40 @@ async function verifySlugAgainstTitle(): Promise<void> {
 	}, SLUG_VERIFIED_MS);
 }
 
-/** 手动触发：按当前标题重新生成 slug（与自动生成同源），之后固定不再被覆盖 */
-function generateSlugFromTitle() {
-	void generateSlug(editorState.title).then((value) => {
-		editorState.slug = value;
-		slugTouched = true;
-		void verifySlugAgainstTitle();
+/**
+ * 由标题推导一组 slug 候选。
+ *
+ * 只生成、不写入：写进 editorState.slug 的时机推迟到用户点选，
+ * 这样「点错一下就把手写的标识冲掉」的情况不会发生。
+ */
+async function buildSlugCandidates(title: string): Promise<string[]> {
+	const base = await generateSlug(title);
+	if (!base) return [];
+	const now = new Date();
+	const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+	const list = [base, `${base}-${ymd}`, `${base}-2`, `${base}-post`];
+	// 当前值放最前：误点开下拉也能一键退回原样
+	if (editorState.slug && !list.includes(editorState.slug)) {
+		list.unshift(editorState.slug);
+	}
+	return [...new Set(list)].slice(0, 6);
+}
+
+/** 点击输入框：准备候选并展开 */
+function openSlugCandidates() {
+	if (!editorState.title) return;
+	void buildSlugCandidates(editorState.title).then((list) => {
+		editorState.slugCandidates = list;
+		editorState.slugMenuOpen = list.length > 0;
 	});
+}
+
+/** 选中候选：此刻才写入 */
+function pickSlugCandidate(value: string) {
+	editorState.slug = value;
+	slugTouched = true;
+	editorState.slugMenuOpen = false;
+	void verifySlugAgainstTitle();
 }
 
 $effect(() => () => {
@@ -795,7 +824,8 @@ setContext(POST_EDITOR_CONTEXT, {
 			dirty = true;
 		},
 		handleSlugInput,
-		generateSlugFromTitle,
+		openSlugCandidates,
+		pickSlugCandidate,
 		normalizeSlug,
 		addTag,
 		removeTag,
@@ -812,9 +842,9 @@ setContext(POST_EDITOR_CONTEXT, {
 		/* 插入图片走媒体选择器：参考项目的编辑器点「插入图片」打开 MediaPicker，
 	   选中后把图片 URL 写进正文，而不是让用户手打 ![alt](url)。
 	   手打占位符对用户没有任何帮助——他不知道该填什么路径。 */
-	insertImage: () => {
-		insertImageOpen = true;
-	},
+		insertImage: () => {
+			insertImageOpen = true;
+		},
 		insertQuote: () => prependLines("> "),
 		insertUl: () => prependLines("- "),
 		insertOl: () => prependLines("1. "),
@@ -1539,9 +1569,7 @@ async function loadContent() {
 	}
 	isLoadingContent = true;
 	try {
-		const response = await fetch(
-			`/api/admin/post-content/?slug=${post.slug}`,
-		);
+		const response = await fetch(`/api/admin/post-content/?slug=${post.slug}`);
 		const data = await response.json();
 		if (data.success && data.content) {
 			editorState.content = data.content;
@@ -1550,8 +1578,7 @@ async function loadContent() {
 			/* 回源失败（断网 / GitHub 5xx）：文件很可能还在，不能把编辑器清空——
 			   清空后用户看到的是「文章没了」，接着一保存就把空正文写回去。
 			   保留正文不动，只报错并提示重试。 */
-			contentLoadError =
-				data.message || i18n(I18nKey.taxonomyLoadFailed);
+			contentLoadError = data.message || i18n(I18nKey.taxonomyLoadFailed);
 		} else {
 			editorState.content = "";
 			contentLoadError = "";

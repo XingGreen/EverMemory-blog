@@ -757,6 +757,8 @@ export const ru: Translation = {
 	[Key.postLang]: "Код языка",
 	[Key.postLangPlaceholder]: "Например zh-CN (необязательно)",
 	[Key.postPinned]: "Закрепить",
+	[Key.postPinnedSwitch]: "Закрепить статью",
+	[Key.postCommentsSwitch]: "Включить комментарии",
 	[Key.postComments]: "Комментарии",
 	[Key.postCover]: "Обложка",
 	[Key.postCoverPlaceholder]:
