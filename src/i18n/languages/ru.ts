@@ -749,6 +749,10 @@ export const ru: Translation = {
 	[Key.postSlug]: "URL-идентификатор *",
 	[Key.postSlugPlaceholder]: "Идентификатор для URL, например my-post",
 	[Key.postSlugRequired]: "Введите идентификатор статьи (URL slug)",
+	[Key.postSlugTitleChanged]:
+		"Заголовок изменён; ярлык оставлен прежним, чтобы не ломать ссылки. Пересоздать — кнопкой справа",
+	[Key.postSlugRomanizedHint]:
+		"В URL допустимы только буквы, цифры и дефис; китайский текст транслитерирован",
 	[Key.postAuthor]: "Автор",
 	[Key.postAuthorPlaceholder]: "Имя автора",
 	[Key.postCategory]: "Категория",

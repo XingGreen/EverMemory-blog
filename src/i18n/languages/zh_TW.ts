@@ -728,6 +728,9 @@ export const zh_TW: Translation = {
 	[Key.postSlug]: "URL 標識 *",
 	[Key.postSlugPlaceholder]: "用於 URL 的標識，如 my-post",
 	[Key.postSlugRequired]: "請輸入文章標識（URL slug）",
+	[Key.postSlugTitleChanged]:
+		"標題已修改，URL 標識保持不變以保護既有連結；需要同步請點右側按鈕",
+	[Key.postSlugRomanizedHint]: "URL 只接受英文、數字與連字號，中文已自動轉寫",
 	[Key.postAuthor]: "作者",
 	[Key.postAuthorPlaceholder]: "作者名稱",
 	[Key.postCategory]: "分類",

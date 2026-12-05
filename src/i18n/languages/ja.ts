@@ -746,6 +746,10 @@ export const ja: Translation = {
 	[Key.postSlug]: "URL スラッグ *",
 	[Key.postSlugPlaceholder]: "URLに使用する識別子、例：my-post",
 	[Key.postSlugRequired]: "記事の識別子（URLスラッグ）を入力してください",
+	[Key.postSlugTitleChanged]:
+		"タイトルが変更されました。既存リンクを守るためスラッグは変更していません。右のボタンで再生成できます",
+	[Key.postSlugRomanizedHint]:
+		"URL は英数字とハイフンのみ。中国語は自動変換されました",
 	[Key.postAuthor]: "著者",
 	[Key.postAuthorPlaceholder]: "著者名",
 	[Key.postCategory]: "カテゴリ",
