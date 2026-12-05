@@ -590,3 +590,25 @@
       交互：默认可视化 → 源码（7388 字符 textarea + 16 个工具按钮）→ 回可视化，
       点目录第 5 条 scrollTop 0 → 2044px 且高亮 1 条。新建页同样正常。
       `pnpm exec astro check` → 307 文件，0 errors / 0 warnings / 7 hints。
+
+---
+
+## 本轮 · 2026-12-05 编辑页回到原有版式（四点 + 去画布）
+
+- [ ] **1. 四点按指令回退**（提交 `5e400649`，10 文件 +51/−92）
+      ①文章信息回左栏（17rem），目录回右栏（12rem）；描边改为按位置给（`.workspace-side-start/end`），
+      以后换内容不会让描边跑到中间。
+      ②历史版本从属性面板移出，外露到顶栏动作区（新建态不出现）。
+      ③删掉「保存草稿」按钮，只留「发布」；草稿仍由既有自动落盘（本地 + 云端）负责。
+      ④舞台标签「可视化」改回「预览」，与顶栏按钮同名同义。
+      同步删除 2 个失效词条（`postSaveDraft`、`postTabVisual`，六语言一致）。
+
+- [ ] **2. 正文去掉画布**（同一次提交）
+      `.content-preview` 与 `.editor-field` 原本各有一层边框 + 底色 + 圆角，正文像被装进一张卡片。
+      两处一并去掉，正文直接落在面板上；源码框的边界由 `.content-editor` 自己给，不再「框里套框」。
+
+- [ ] **3. 验证（真实页面 CDP `probe-fix4`，未重启服务）**
+      栏序 `workspace-side / editor-layout / workspace-side`，左栏标题「文章信息」、右栏标题「目录」17 条；
+      顶栏按钮依次「预览 / 历史版本 / 发布」，无「草稿」字样；舞台 tab「[active]预览 / 源码」；
+      正文计算样式 border 0px、background 透明、radius 0px。异常 0 条。
+      `pnpm exec astro check` → 307 文件，0 errors / 0 warnings / 7 hints。
