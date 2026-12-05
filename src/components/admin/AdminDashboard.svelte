@@ -2646,7 +2646,7 @@ function formatDate(dateStr: string | null): string {
 				{:else if activePage === "links"}
 					<LinksPage />
 				{:else if activePage === "media"}
-					<MediaLibrary />
+					<MediaLibrary onToast={showToast} />
 				{:else if activePage === "gallery" || activePage === "apps" || activePage === "announcement"}
 					<!-- 这三项从设置页提到侧栏，但编辑形态没变：仍是同一套配置表单。
 					     复用 SettingsEditor，只是把 section 固定成对应的配置项 key，
