@@ -714,7 +714,6 @@ export const ja: Translation = {
 	[Key.adminSyncRemoteTotal]: "リモートリポジトリに {count} 件の記事",
 
 	[Key.postSave]: "記事を保存",
-	[Key.postSaveDraft]: "下書きを保存",
 	[Key.postPublish]: "公開",
 	[Key.postSaving]: "保存中...",
 	[Key.postCancel]: "キャンセル",
@@ -771,7 +770,6 @@ export const ja: Translation = {
 	[Key.postContentSection]: "記事内容",
 	[Key.postTabEdit]: "編集",
 	[Key.postTabPreview]: "プレビュー",
-	[Key.postTabVisual]: "ビジュアル",
 	[Key.postTabSource]: "ソース",
 	[Key.postContentPlaceholder]: "ここで Markdown 形式の記事内容を作成します...",
 	[Key.postPreviewEmpty]: "プレビューできる内容がありません",

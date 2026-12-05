@@ -417,6 +417,9 @@ async function generateSlug(title: string): Promise<string> {
 // ── 目录（容器内派生，供滚动与跳转动作使用） ──
 const tocItems = $derived(extractTocItems(editorState.content));
 
+/* 历史版本只对已存在的文章有意义：新建态没有版本可查，按钮不出现 */
+const historyAvailable = $derived(mode === "edit" && Boolean(post?.slug));
+
 // ── 三栏动作 ──
 function toggleGroup(group: keyof typeof editorState.openGroups) {
 	editorState.openGroups[group] = !editorState.openGroups[group];
@@ -1510,12 +1513,17 @@ onDestroy(() => {
 	}
 });
 
-/** 发布工作流入口：先定草稿/发布状态，再走同一条保存链。
- *  不改 handleSave 的写入逻辑，只把样张里的「保存草稿 / 发布」两个动作
- *  映射到既有的 isDraft 字段。 */
-async function handleWorkflowSave(asDraft: boolean) {
-	editorState.isDraft = asDraft;
+/** 发布：把 isDraft 置为 false，再走既有的保存链（写入逻辑一行未改）。 */
+async function handlePublish() {
+	editorState.isDraft = false;
 	await handleSave();
+}
+
+/** 历史版本：先把本地草稿落盘，再跳到该文章的历史列表 */
+async function openHistory() {
+	await flushAutoSave();
+	dirty = false;
+	window.location.href = `/admin/posts/edit/${encodeURIComponent(post?.slug ?? "")}/history/`;
 }
 
 async function handleSave() {
@@ -1883,7 +1891,8 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			<!-- 发布工作流：预览 → 保存草稿 → 发布（唯一实心按钮） -->
+			<!-- 发布工作流：预览 → 历史版本 → 发布（唯一实心按钮）。
+			     草稿不设按钮：正文旁的草稿始终自动落盘（本地 + 云端），不需要手动触发。 -->
 			<button
 				class="editor-top-btn"
 				onclick={() => setTab("preview")}
@@ -1891,17 +1900,15 @@ $effect(() => {
 				<Icon icon="material-symbols:visibility-outline-rounded" class="text-sm" />
 				{i18n(I18nKey.postTabPreview)}
 			</button>
-			<button
-				class="editor-top-btn"
-				onclick={() => handleWorkflowSave(true)}
-				disabled={isSaving}
-			>
-				<Icon icon="material-symbols:save-outline" class="text-sm" />
-				{i18n(I18nKey.postSaveDraft)}
-			</button>
+			{#if historyAvailable}
+				<button class="editor-top-btn" onclick={openHistory}>
+					<Icon icon="material-symbols:history-rounded" class="text-sm" />
+					{i18n(I18nKey.postHistory)}
+				</button>
+			{/if}
 			<button
 				class="editor-top-btn primary"
-				onclick={() => handleWorkflowSave(false)}
+				onclick={handlePublish}
 				disabled={isSaving}
 			>
 				{#if isSaving}
@@ -1966,18 +1973,12 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${editorMaxWidth === null ? editorConfig.maxPageWidth : `${editorMaxWidth}px`}`}
 		>
-			<!-- 左栏：目录（与窄屏抽屉共用同一个 PostEditorTocPanel，跳转走 jumpToToc） -->
+			<!-- 左栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
 			{#if threeColumn}
 				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postToc)}>
-						<header class="pane-head">
-							<span class="pane-title">{i18n(I18nKey.postToc)}</span>
-							<span class="rail-count">{tocItems.length}</span>
-						</header>
-						<div class="pane-scroll">
-							<PostEditorTocPanel />
-						</div>
+					<aside class="workspace-side workspace-side-start pane">
+						<PostEditorInspector {mode} {onDelete} />
 					</aside>
 				</svelte:boundary>
 			{/if}
@@ -2003,23 +2004,17 @@ $effect(() => {
 				<PostEditorWritePanel />
 			</div>
 
-			<!-- 右栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
+			<!-- 右栏：目录（与窄屏抽屉共用同一个 PostEditorTocPanel，跳转走 jumpToToc） -->
 			{#if threeColumn}
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-inspector pane">
-						<PostEditorInspector
-							{mode}
-							{onDelete}
-							onHistory={mode === "edit" && post?.slug
-								? async () => {
-										await flushAutoSave();
-										dirty = false;
-										window.location.href = `/admin/posts/edit/${encodeURIComponent(
-											post?.slug ?? "",
-										)}/history/`;
-									}
-								: undefined}
-						/>
+					<aside class="workspace-side workspace-side-end pane" aria-label={i18n(I18nKey.postToc)}>
+						<header class="pane-head">
+							<span class="pane-title">{i18n(I18nKey.postToc)}</span>
+							<span class="rail-count">{tocItems.length}</span>
+						</header>
+						<div class="pane-scroll">
+							<PostEditorTocPanel />
+						</div>
 					</aside>
 				</svelte:boundary>
 			{/if}
@@ -2514,13 +2509,14 @@ $effect(() => {
 		overflow: hidden;
 	}
 
-	/* ── 宽屏三栏：内容结构 / 写作画布 / 属性检查器 ──
+	/* ── 宽屏三栏：文章属性 / 正文 / 目录 ──
 	   断点由 JS 按 .editor-shell 的 CSS 像素宽判定（带 zoom 的后台不能用视口宽），
 	   阈值 1100px：左右两栏固定 12rem + 17rem，中栏仍留 ≈700px 正文。
 	   只在这一层分栏，header 与滚动结构不变，切回窄屏时面板卸载、抽屉接管。 */
-	.editor-body:has(> .workspace-rail),
+	.editor-body:has(> .workspace-side),
 	.editor-shell.three-column .editor-body {
-		grid-template-columns: 12rem minmax(0, 1fr) 17rem;
+		/* 左栏放文章属性（17rem，字段多），右栏放目录（12rem，条目窄） */
+		grid-template-columns: 17rem minmax(0, 1fr) 12rem;
 	}
 
 	.pane {
@@ -2530,8 +2526,12 @@ $effect(() => {
 		min-width: 0;
 		background: var(--card-bg);
 	}
-	.workspace-rail {
+	/* 两侧栏的描边按位置给，不按内容给：换内容时描边不会跟着跑到中间 */
+	.workspace-side-start {
 		border-right: 1px solid var(--line-divider);
+	}
+	.workspace-side-end {
+		border-left: 1px solid var(--line-divider);
 	}
 	/* 目录条目数：与 pane-title 同一行右侧，等宽数字不跳字 */
 	.rail-count {
@@ -2539,9 +2539,6 @@ $effect(() => {
 		font-family: var(--font-mono);
 		font-size: var(--admin-fs-data, 0.6875rem);
 		color: var(--content-meta);
-	}
-	.workspace-inspector {
-		border-left: 1px solid var(--line-divider);
 	}
 
 	.pane-head {

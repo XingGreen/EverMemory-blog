@@ -699,7 +699,6 @@ export const zh_TW: Translation = {
 	[Key.adminSyncRemoteTotal]: "遠端倉庫現有 {count} 篇文章",
 
 	[Key.postSave]: "儲存文章",
-	[Key.postSaveDraft]: "儲存草稿",
 	[Key.postPublish]: "發布",
 	[Key.postSaving]: "儲存中...",
 	[Key.postCancel]: "取消",
@@ -753,7 +752,6 @@ export const zh_TW: Translation = {
 	[Key.postContentSection]: "文章內容",
 	[Key.postTabEdit]: "編輯",
 	[Key.postTabPreview]: "預覽",
-	[Key.postTabVisual]: "視覺化",
 	[Key.postTabSource]: "原始碼",
 	[Key.postContentPlaceholder]: "在這裡編寫 Markdown 格式的文章內容...",
 	[Key.postPreviewEmpty]: "暫無內容預覽",

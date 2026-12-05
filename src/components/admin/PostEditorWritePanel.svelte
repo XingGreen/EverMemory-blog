@@ -153,15 +153,14 @@ const TOOLS: {
 </script>
 
 <section class="write-panel">
-	<!-- 舞台只有「可视化 / 源码」：可视化即服务端真实渲染结果（与前台同一条 MDX 管线），
-	     源码是 Markdown 文本；两者读的是同一份 editorState.content -->
+	<!-- 舞台两个模式：预览（服务端真实渲染，与前台同一条 MDX 管线）/ 源码（Markdown 文本） -->
 	<div class="stage-bar">
 		<div class="tabs stage-tabs">
 			<button
 				class:active={editorState.activeTab === "preview"}
 				onclick={() => actions.setTab("preview")}
 			>
-				{i18n(I18nKey.postTabVisual)}
+				{i18n(I18nKey.postTabPreview)}
 			</button>
 			<button
 				class:active={editorState.activeTab === "editor"}
@@ -476,10 +475,8 @@ const TOOLS: {
 		min-height: 0;
 		padding: 1.25rem;
 		overflow-y: auto;
-		/* 与编辑区同一块画布：两种模式切换时承载面不跳变 */
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-md);
-		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
+		/* 正文就是文档本身：不套边框、不加底色。套框会让人以为在编辑一张卡片，
+		   而主流 CMS 里正文直接落在页面上。 */
 		/* 与 .editor-field 共用同一条宽度变量，让编辑/预览两种模式的手柄
 		   行为一致。容器上的 Tailwind 类已从 `max-w-none!` 改为 `max-w-none`
 		   （去掉 !important），这条规则才能按正常层叠生效——先前它被
@@ -553,7 +550,6 @@ const TOOLS: {
 	   必须与 .content-editor 同字体、同 line-height(1.6)、同上下内边距，
 	   否则行号会逐行漂移。滚动同步见 textarea 的 onscroll：内层用
 	   translateY 跟随，外层 overflow:hidden 裁掉多余部分。 */
-	/* 画布模式承载面已随自研块画布移除；可视化视图直接用 .content-preview */
 	.editor-field {
 		position: relative;
 		display: flex;
@@ -564,12 +560,8 @@ const TOOLS: {
 		max-width: var(--editor-max-page-width, 96rem);
 		margin-inline: auto;
 		width: 100%;
-		/* 画布承载：让正文区从面板底色里浮出来，成为一块明确的写作面。
-		   底用比面板更深的一档（不是更亮），暗色下稿纸感更强；细边给边界，
-		   内边距与圆角沿用既有 token。纯视觉，不改尺寸计算与滚动。 */
-		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-md);
+		/* 同样不套画布：源码框的边界由 .content-editor 自己给，
+		   外层再画一层就成了「框里套框」。 */
 		padding: 0.5rem;
 	}
 

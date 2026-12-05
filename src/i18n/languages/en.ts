@@ -719,7 +719,6 @@ export const en: Translation = {
 	[Key.adminSyncRemoteTotal]: "{count} posts in the remote repository",
 
 	[Key.postSave]: "Save Post",
-	[Key.postSaveDraft]: "Save draft",
 	[Key.postPublish]: "Publish",
 	[Key.postSaving]: "Saving...",
 	[Key.postCancel]: "Cancel",
@@ -779,7 +778,6 @@ export const en: Translation = {
 	[Key.postContentSection]: "Post Content",
 	[Key.postTabEdit]: "Edit",
 	[Key.postTabPreview]: "Preview",
-	[Key.postTabVisual]: "Visual",
 	[Key.postTabSource]: "Source",
 	[Key.postContentPlaceholder]: "Write your Markdown post content here...",
 	[Key.postPreviewEmpty]: "No preview content yet",
