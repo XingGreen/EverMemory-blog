@@ -1,5 +1,5 @@
 <script lang="ts">
-import { getContext, onMount } from "svelte";
+import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import {
 	findTitleConflict,
@@ -13,7 +13,7 @@ import { i18n } from "@/i18n/translation";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DatePicker from "./DatePicker.svelte";
 import MediaPicker from "./MediaPicker.svelte";
-import { type FormGroup, POST_EDITOR_CONTEXT } from "./postEditorContext";
+import { type FormGroup, requirePostEditorContext } from "./postEditorContext";
 import Select from "./Select.svelte";
 
 let {
@@ -25,10 +25,7 @@ let {
 	onDelete?: (trigger?: HTMLElement | null) => void;
 } = $props();
 
-const { state: editorState, actions } = getContext<{
-	state: import("./postEditorContext").PostEditorContextValue["state"];
-	actions: import("./postEditorContext").PostEditorContextValue["actions"];
-}>(POST_EDITOR_CONTEXT);
+const { state: editorState, actions } = requirePostEditorContext();
 
 /** 封面地址输入框：点缩略图时把焦点送进来，代替之前的「点图即删除」 */
 let coverInputEl = $state<HTMLInputElement | undefined>();

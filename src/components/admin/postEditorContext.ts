@@ -1,5 +1,7 @@
 /** 后台文章编辑器三栏共享的状态/动作契约（Svelte context 键与类型定义） */
 
+import { getContext } from "svelte";
+
 /** 左侧表单分组 */
 export type FormGroup = "essential" | "publish" | "seo" | "advanced";
 
@@ -94,7 +96,24 @@ export interface PostEditorContextValue {
 	actions: PostEditorActions;
 }
 
-export const POST_EDITOR_CONTEXT: symbol = Symbol("post-editor");
+/* 上下文键用字符串，不用 Symbol：开发态 HMR 或依赖重新预打包时，同一个模块
+   可能同时存在两个实例，Symbol 按身份比较会随之分裂，子组件 getContext 拿到
+   undefined 并在渲染时抛错——整块编辑区就此不再更新，页面停在载入骨架。
+   字符串只比值，实例分裂也不影响查找。 */
+export const POST_EDITOR_CONTEXT = "post-editor-context";
+
+/** 取编辑器上下文。缺失时给出可诊断的错误，而不是解构 undefined 的 TypeError。 */
+export function requirePostEditorContext(): PostEditorContextValue {
+	const value = getContext<PostEditorContextValue | undefined>(
+		POST_EDITOR_CONTEXT,
+	);
+	if (!value) {
+		throw new Error(
+			"PostEditor context is missing: render this component inside PostEditor",
+		);
+	}
+	return value;
+}
 
 /** 从 Markdown 源码提取目录条目（容器与目录栏共用同一实现） */
 export function extractTocItems(content: string): TocItem[] {
