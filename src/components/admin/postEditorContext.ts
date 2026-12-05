@@ -40,7 +40,7 @@ export interface PostEditorFields {
 
 /** 跨栏共享的 UI 状态与 DOM 引用 */
 export interface PostEditorUiState {
-	activeTab: "editor" | "preview" | "canvas";
+	activeTab: "editor" | "preview";
 	openGroups: Record<FormGroup, boolean>;
 	renderedHtml: string;
 	visibleTocLines: number[];
@@ -53,8 +53,6 @@ export interface PostEditorUiState {
 	slugVerified: boolean;
 	/** 是否在正文编辑器左侧显示行号（配置项，持久化在 localStorage） */
 	showLineNumbers: boolean;
-	/** 当前选中的块 id：左栏内容结构与画布共享 */
-	selectedBlockId: string | null;
 }
 
 /** 容器提供、供三栏调用的动作 */
@@ -70,7 +68,7 @@ export interface PostEditorActions {
 	addTag: () => void;
 	removeTag: (index: number) => void;
 	handleTagKeydown: (e: KeyboardEvent) => void;
-	setTab: (tab: "editor" | "preview" | "canvas") => void;
+	setTab: (tab: "editor" | "preview") => void;
 	insertBold: () => void;
 	insertItalic: () => void;
 	insertStrikethrough: () => void;

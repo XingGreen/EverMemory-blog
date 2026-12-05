@@ -22,7 +22,6 @@ import { countWords } from "@/utils/reading-stats";
 import DraftConflictDialog from "./DraftConflictDialog.svelte";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
 import PostEditorInspector from "./PostEditorInspector.svelte";
-import PostEditorStructureRail from "./PostEditorStructureRail.svelte";
 import PostEditorTocPanel from "./PostEditorTocPanel.svelte";
 import PostEditorWritePanel from "./PostEditorWritePanel.svelte";
 import {
@@ -82,7 +81,7 @@ const editorState = $state({
 	passwordHint: "",
 	tagInput: "",
 	tags: [] as string[],
-	activeTab: "canvas" as "editor" | "preview" | "canvas",
+	activeTab: "preview" as "editor" | "preview",
 	// 左侧表单分组折叠：仅「必填基础」默认展开，其余收起以减少纵向滚动
 	openGroups: {
 		essential: true,
@@ -98,7 +97,6 @@ const editorState = $state({
 	canRedo: false,
 	/* 行号默认关闭：多数写作场景不需要，开启后正文左侧多出 3rem 的 gutter */
 	showLineNumbers: readShowLineNumbers(),
-	selectedBlockId: null,
 	slugVerified: false,
 } satisfies PostEditorFields & PostEditorUiState);
 
@@ -487,7 +485,7 @@ function handleTagKeydown(e: KeyboardEvent) {
 	}
 }
 
-function setTab(tab: "editor" | "preview" | "canvas") {
+function setTab(tab: "editor" | "preview") {
 	editorState.activeTab = tab;
 }
 
@@ -1968,23 +1966,18 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${editorMaxWidth === null ? editorConfig.maxPageWidth : `${editorMaxWidth}px`}`}
 		>
-			<!-- 左栏：内容结构。只在宽屏挂载；窄屏由抽屉承载同一位置 -->
+			<!-- 左栏：目录（与窄屏抽屉共用同一个 PostEditorTocPanel，跳转走 jumpToToc） -->
 			{#if threeColumn}
 				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postStructure)}>
-						<PostEditorStructureRail
-							content={editorState.content}
-							selectedId={editorState.selectedBlockId}
-							onSelect={(id) => (editorState.selectedBlockId = id)}
-							onAdd={() => {
-								editorState.content = editorState.content
-									? `${editorState.content}\n\n`
-									: "";
-								editorState.activeTab = "canvas";
-								dirty = true;
-							}}
-						/>
+					<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postToc)}>
+						<header class="pane-head">
+							<span class="pane-title">{i18n(I18nKey.postToc)}</span>
+							<span class="rail-count">{tocItems.length}</span>
+						</header>
+						<div class="pane-scroll">
+							<PostEditorTocPanel />
+						</div>
 					</aside>
 				</svelte:boundary>
 			{/if}
@@ -2010,10 +2003,10 @@ $effect(() => {
 				<PostEditorWritePanel />
 			</div>
 
-			<!-- 右栏：属性检查器（元数据表单）——只在宽屏挂载 -->
+			<!-- 右栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
 			{#if threeColumn}
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postInspectorPost)}>
+					<aside class="workspace-inspector pane">
 						<PostEditorInspector
 							{mode}
 							{onDelete}
@@ -2511,6 +2504,10 @@ $effect(() => {
 		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		/* 行也必须显式约束：隐式行是 auto，会被正文内容撑到几千像素，
+		   .editor-layout 的 height:100% 随即跟着内容走、被 overflow:hidden 裁掉，
+		   表现为「正文不滚动、目录点击不动」。 */
+		grid-template-rows: minmax(0, 1fr);
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
@@ -2535,6 +2532,13 @@ $effect(() => {
 	}
 	.workspace-rail {
 		border-right: 1px solid var(--line-divider);
+	}
+	/* 目录条目数：与 pane-title 同一行右侧，等宽数字不跳字 */
+	.rail-count {
+		margin-left: auto;
+		font-family: var(--font-mono);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--content-meta);
 	}
 	.workspace-inspector {
 		border-left: 1px solid var(--line-divider);
