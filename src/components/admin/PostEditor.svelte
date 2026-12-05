@@ -1881,7 +1881,7 @@ $effect(() => {
 				</button>
 				<input
 					type="file"
-					accept=".zip,.json"
+					accept=".md,.mdx,.zip,.json"
 					hidden
 					bind:this={importInput}
 					onchange={(e) => {

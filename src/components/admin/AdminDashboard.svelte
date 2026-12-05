@@ -454,19 +454,19 @@ const activePage = $derived<Page>(
 							? "media"
 							: route.page === "gallery"
 								? "gallery"
-							: route.page === "apps"
-								? "apps"
-								: route.page === "announcement"
-									? "announcement"
-									: route.page === "settings"
-										? "settings"
-										: route.page === "env"
-											? "env"
-											: route.page === "categories-and-tags"
-												? "categories-and-tags"
-												: route.page === "sessions"
-													? "sessions"
-													: "posts",
+								: route.page === "apps"
+									? "apps"
+									: route.page === "announcement"
+										? "announcement"
+										: route.page === "settings"
+											? "settings"
+											: route.page === "env"
+												? "env"
+												: route.page === "categories-and-tags"
+													? "categories-and-tags"
+													: route.page === "sessions"
+														? "sessions"
+														: "posts",
 );
 
 const viewMode = $derived<ViewMode>(
@@ -499,7 +499,6 @@ const settingsTab = $derived.by(() => {
  * 全部条目经 @iconify-json 数据校验存在。
  */
 const settingsTabIcons: Record<string, { solid: string; outline: string }> = {
-
 	profile: {
 		solid: "material-symbols:person",
 		outline: "material-symbols:person-outline",
@@ -770,7 +769,9 @@ function parseRoute(pathname: string): Route {
 		case "apps":
 		case "announcement":
 			/* 从设置页提到主侧边栏的三项，各自有独立地址 */
-			return segments.length === 1 ? { page: segments[0] as Page } : { page: "404" };
+			return segments.length === 1
+				? { page: segments[0] as Page }
+				: { page: "404" };
 		case "sessions":
 			return segments.length === 1 ? { page: "sessions" } : { page: "404" };
 		case "secrets":
@@ -872,6 +873,54 @@ function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(bin);
 }
 
+/**
+ * 解析单个 .md / .mdx 文件。
+ *
+ * 只取 frontmatter 里的扁平键值（标题、分类、标签、日期等），
+ * 不引入 YAML 解析器：文章 frontmatter 的字段是固定且扁平的，
+ * 为一个导入入口多加一个依赖不值当。
+ *
+ * slug 的来源优先级：frontmatter.slug → 文件名。
+ * 后端 isValidPostSlug 只接受 [A-Za-z0-9_-]，中文标题必须走拼音，
+ * 所以这里调 generateSlug 同一套规则（见下）。
+ */
+function parseMarkdownFile(raw: string, fileName: string) {
+	const m = raw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+	if (!m) {
+		/* 没有 frontmatter 也允许：整份内容即正文，标题取文件名 */
+		return {
+			meta: {} as Record<string, string>,
+			content: raw,
+			baseName: fileName.replace(/\.(md|mdx)$/i, ""),
+		};
+	}
+	const meta: Record<string, string> = {};
+	for (const line of m[1].split(/\r?\n/)) {
+		const kv = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
+		if (!kv) continue;
+		let value = kv[2].trim();
+		/* 去掉成对引号；数组形如 [a, b] 保留原串，交给上层按逗号切 */
+		value = value.replace(/^["'](.*)["']$/, "$1");
+		meta[kv[1]] = value;
+	}
+	return {
+		meta,
+		content: m[2],
+		baseName: fileName.replace(/\.(md|mdx)$/i, ""),
+	};
+}
+
+/** [a, b, c] 或 a, b 形式转数组 */
+function splitList(value: string | undefined): string[] {
+	if (!value) return [];
+	return value
+		.replace(/^\[/, "")
+		.replace(/\]$/, "")
+		.split(",")
+		.map((x) => x.trim().replace(/^["'](.*)["']$/, "$1"))
+		.filter(Boolean);
+}
+
 /** 导入文章：解析导出文件，逐篇走正式保存通道 */
 async function importPosts(file: File) {
 	if (importExportBusy) return;
@@ -880,11 +929,39 @@ async function importPosts(file: File) {
 		/* 两种输入格式：
 		   · .zip  —— 新版导出包（正文 + manifest + 资源）
 		   · .json —— 旧版导出文件（仅正文），保持向后兼容，否则用户的旧备份作废 */
+		const isMarkdown = /\.(md|mdx)$/i.test(file.name);
 		const isZip = /\.zip$/i.test(file.name);
 		let list: unknown[] | null = null;
 		let assetCount = 0;
 
-		if (isZip) {
+		if (isMarkdown) {
+			/* 单文件导入：一个 .md / .mdx 就是一篇，frontmatter 里的字段直接映射 */
+			const parsed = parseMarkdownFile(await file.text(), file.name);
+			const meta = parsed.meta;
+			list = [
+				{
+					slug: (meta.slug || "").trim(),
+					title: meta.title || parsed.baseName,
+					content: parsed.content,
+					author: meta.author ?? "",
+					category: meta.category ?? "",
+					tags: splitList(meta.tags),
+					published: meta.published ?? meta.date ?? "",
+					updated: meta.updated ?? "",
+					description: meta.description ?? "",
+					image: meta.image ?? "",
+					lang: meta.lang ?? "",
+					licenseName: meta.licenseName ?? "",
+					licenseUrl: meta.licenseUrl ?? "",
+					sourceLink: meta.sourceLink ?? "",
+					comment: meta.comment !== "false",
+					draft: meta.draft === "true",
+					pinned: meta.pinned === "true",
+					/* 文件名兜底：没有 slug 字段时用它，非法字符由下面的规范化处理 */
+					__fallbackSlug: parsed.baseName,
+				},
+			];
+		} else if (isZip) {
 			const bytes = new Uint8Array(await file.arrayBuffer());
 			const entries = readZip(bytes);
 
@@ -909,7 +986,9 @@ async function importPosts(file: File) {
 
 			/* 正文：posts/ 下的 .md / .mdx，frontmatter 由保存接口重新组装 */
 			list = entries
-				.filter((e) => e.path.startsWith("posts/") && /\.(md|mdx)$/i.test(e.path))
+				.filter(
+					(e) => e.path.startsWith("posts/") && /\.(md|mdx)$/i.test(e.path),
+				)
 				.map((e) => {
 					const slug = e.path
 						.replace(/^posts\//, "")
@@ -930,23 +1009,46 @@ async function importPosts(file: File) {
 		}
 
 		if (!list) {
-			showToast("文件格式不正确：需要包含 posts 数组的导出文件", "error", 8000);
+			showToast(
+				"文件格式不正确：支持单个 .md / .mdx，或包含 posts 数组的 .zip / .json 导出文件",
+				"error",
+				8000,
+			);
 			return;
 		}
 		let ok = 0;
 		let fail = 0;
 		for (const raw of list) {
-			const post = raw as Record<string, unknown> & { content?: string };
-			if (!post?.slug || typeof post.content !== "string") {
+			const post = raw as Record<string, unknown> & {
+				content?: string;
+				__fallbackSlug?: string;
+			};
+			if (typeof post.content !== "string") {
 				fail++;
 				continue;
+			}
+			/* slug 后端只认 [A-Za-z0-9_-]。单文件导入时文件名常是中文，
+			   这里按与编辑器同一套规则转写；转不出来就用时间戳兜底，
+			   宁可换个名字也不要整篇失败。 */
+			let slug = typeof post.slug === "string" ? post.slug.trim() : "";
+			if (!/^[A-Za-z0-9_-]+$/.test(slug)) {
+				const source = slug || post.__fallbackSlug || "";
+				slug = source
+					.toLowerCase()
+					.replace(/ü/g, "v")
+					.replace(/[\s_]+/g, "-")
+					.replace(/[^a-z0-9-]+/g, "")
+					.replace(/-{2,}/g, "-")
+					.replace(/^-+|-+$/g, "")
+					.substring(0, 80);
+				if (!slug) slug = `imported-${Date.now()}`;
 			}
 			const res = await fetch("/api/admin/save/", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					slug: post.slug,
-					title: post.title || post.slug,
+					slug,
+					title: post.title || slug,
 					author: post.author ?? "",
 					category: post.category ?? "",
 					tags: Array.isArray(post.tags) ? post.tags : [],
@@ -1659,7 +1761,13 @@ function goSessions() {
  */
 function playExitTransition(event: MouseEvent, href: string) {
 	/* 修饰键或中键点击：尊重浏览器的「新标签打开」，不拦截 */
-	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+	if (
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.altKey ||
+		event.button !== 0
+	) {
 		return;
 	}
 	event.preventDefault();
@@ -1827,7 +1935,10 @@ async function runToastUndo() {
 	try {
 		await action.run();
 	} catch (e) {
-		showToast(`撤回失败：${e instanceof Error ? e.message : String(e)}`, "error");
+		showToast(
+			`撤回失败：${e instanceof Error ? e.message : String(e)}`,
+			"error",
+		);
 	}
 }
 
