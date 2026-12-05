@@ -6,7 +6,6 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
-import PostEditorBlockCanvas from "./PostEditorBlockCanvas.svelte";
 import { requirePostEditorContext } from "./postEditorContext";
 
 const { state: editorState, actions } = requirePostEditorContext();
@@ -154,13 +153,13 @@ const TOOLS: {
 </script>
 
 <section class="write-panel">
-	<!-- 样张的中栏：stage-bar 只有「可视化 / 源码」两个模式；
-	     预览由顶栏的发布工作流按钮触发，不在这里再占一个 tab -->
+	<!-- 舞台只有「可视化 / 源码」：可视化即服务端真实渲染结果（与前台同一条 MDX 管线），
+	     源码是 Markdown 文本；两者读的是同一份 editorState.content -->
 	<div class="stage-bar">
 		<div class="tabs stage-tabs">
 			<button
-				class:active={editorState.activeTab === "canvas"}
-				onclick={() => actions.setTab("canvas")}
+				class:active={editorState.activeTab === "preview"}
+				onclick={() => actions.setTab("preview")}
 			>
 				{i18n(I18nKey.postTabVisual)}
 			</button>
@@ -171,7 +170,6 @@ const TOOLS: {
 				{i18n(I18nKey.postTabSource)}
 			</button>
 		</div>
-		<span class="stage-zoom">100%</span>
 	</div>
 
 	{#if editorState.activeTab === "editor"}
@@ -227,19 +225,7 @@ const TOOLS: {
 	</div>
 	{/if}
 
-	{#if editorState.activeTab === "canvas"}
-		<div class="canvas-field">
-			<PostEditorBlockCanvas
-				content={editorState.content}
-				coverUrl={coverUrl}
-				bind:selectedId={editorState.selectedBlockId}
-				onChange={(next) => {
-					editorState.content = next;
-					actions.markDirty();
-				}}
-			/>
-		</div>
-	{:else if editorState.activeTab === "editor"}
+	{#if editorState.activeTab === "editor"}
 		<div class="editor-field" class:with-lines={editorState.showLineNumbers}>
 			{#if editorState.showLineNumbers}
 				<div class="editor-gutter" bind:this={gutterEl} aria-hidden="true">
@@ -341,11 +327,6 @@ const TOOLS: {
 		margin: 0;
 		padding: 0;
 		border: none;
-	}
-	.stage-zoom {
-		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
-		color: var(--content-meta);
 	}
 
 	.tabs {
@@ -572,20 +553,7 @@ const TOOLS: {
 	   必须与 .content-editor 同字体、同 line-height(1.6)、同上下内边距，
 	   否则行号会逐行漂移。滚动同步见 textarea 的 onscroll：内层用
 	   translateY 跟随，外层 overflow:hidden 裁掉多余部分。 */
-	/* 画布模式：与编辑区同一块承载面，滚动交给内部 */
-	.canvas-field {
-		flex: 1;
-		min-height: 0;
-		overflow-y: auto;
-		max-width: var(--editor-max-page-width, 96rem);
-		margin-inline: auto;
-		width: 100%;
-		background: color-mix(in oklab, var(--card-bg) 92%, var(--deep-text) 8%);
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-md);
-		padding: 1rem 1.25rem;
-	}
-
+	/* 画布模式承载面已随自研块画布移除；可视化视图直接用 .content-preview */
 	.editor-field {
 		position: relative;
 		display: flex;
