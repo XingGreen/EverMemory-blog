@@ -281,7 +281,90 @@ function readEditorWidth(): number | null {
 let editorMaxWidth = $state<number | null>(readEditorWidth());
 let resizing = $state(false);
 
+/* ── 三栏模式：手柄拖两侧栏 ──
+   三栏时正文铺满中间列（不再限宽），手柄落在两栏与正文的交界上：
+   左柄拖动改左栏宽度，右柄拖动改右栏宽度。宽度写成 CSS 变量交给网格列，
+   松手落 localStorage，跨会话记住。 */
+const RAIL_LEFT_KEY = "admin-editor-rail-left";
+const RAIL_RIGHT_KEY = "admin-editor-rail-right";
+const RAIL_LEFT_MIN = 180;
+const RAIL_LEFT_MAX = 380;
+const RAIL_RIGHT_MIN = 150;
+const RAIL_RIGHT_MAX = 340;
+/* 默认值对齐样式表里的 17rem / 12rem */
+const RAIL_LEFT_DEFAULT = 272;
+const RAIL_RIGHT_DEFAULT = 192;
+
+function readRailWidth(
+	key: string,
+	fallback: number,
+	min: number,
+	max: number,
+): number {
+	try {
+		const raw = Number(localStorage.getItem(key));
+		if (Number.isFinite(raw) && raw >= min) return Math.min(max, raw);
+	} catch {
+		// SSR / 隐私模式：用默认值
+	}
+	return fallback;
+}
+
+let railLeft = $state(
+	readRailWidth(RAIL_LEFT_KEY, RAIL_LEFT_DEFAULT, RAIL_LEFT_MIN, RAIL_LEFT_MAX),
+);
+let railRight = $state(
+	readRailWidth(
+		RAIL_RIGHT_KEY,
+		RAIL_RIGHT_DEFAULT,
+		RAIL_RIGHT_MIN,
+		RAIL_RIGHT_MAX,
+	),
+);
+
+function startRailResize(e: PointerEvent, side: "left" | "right") {
+	e.preventDefault();
+	resizing = true;
+	const startX = e.clientX;
+	/* 后台 .admin-content 带 zoom（默认 1.05）：指针位移是视口像素，
+	   栏宽是布局像素，两者差一个 zoom。不换算的话拖 48px 实际走 65px，
+	   越拖越偏。起点直接用状态值——它就是要写进 CSS 变量的那个数。 */
+	const host = document.querySelector<HTMLElement>(".admin-content");
+	const zoom = host ? Number.parseFloat(getComputedStyle(host).zoom) || 1 : 1;
+	const startW = side === "left" ? railLeft : railRight;
+
+	const onMove = (ev: PointerEvent) => {
+		/* 左柄右移、右柄左移都是「变宽」，所以两侧的 delta 方向相反 */
+		const delta =
+			(side === "left" ? ev.clientX - startX : startX - ev.clientX) / zoom;
+		const next = Math.round(startW + delta);
+		if (side === "left") {
+			railLeft = Math.max(RAIL_LEFT_MIN, Math.min(RAIL_LEFT_MAX, next));
+		} else {
+			railRight = Math.max(RAIL_RIGHT_MIN, Math.min(RAIL_RIGHT_MAX, next));
+		}
+	};
+	const onUp = () => {
+		resizing = false;
+		window.removeEventListener("pointermove", onMove);
+		window.removeEventListener("pointerup", onUp);
+		try {
+			localStorage.setItem(RAIL_LEFT_KEY, String(railLeft));
+			localStorage.setItem(RAIL_RIGHT_KEY, String(railRight));
+		} catch {
+			// 忽略
+		}
+	};
+	window.addEventListener("pointermove", onMove);
+	window.addEventListener("pointerup", onUp);
+}
+
 function startResize(e: PointerEvent, side: "left" | "right") {
+	/* 三栏时手柄拖的是两侧栏，正文铺满中间列 */
+	if (threeColumn) {
+		startRailResize(e, side);
+		return;
+	}
 	e.preventDefault();
 	resizing = true;
 	const startX = e.clientX;
@@ -298,13 +381,17 @@ function startResize(e: PointerEvent, side: "left" | "right") {
 			: null;
 	const startW = editorMaxWidth ?? measured ?? EDITOR_WIDTH_MIN;
 	const viewport = typeof window === "undefined" ? 1920 : window.innerWidth;
+	/* 同三栏：指针位移要除以 zoom 才是布局像素 */
+	const host = document.querySelector<HTMLElement>(".admin-content");
+	const zoom = host ? Number.parseFloat(getComputedStyle(host).zoom) || 1 : 1;
 
 	const onMove = (ev: PointerEvent) => {
 		/* delta > 0 表示向内收（右侧手柄左移 / 左侧手柄右移）→ 宽度要变小；
 		   delta < 0 表示向外放 → 变宽。上一版写成 startW + delta*2，
 		   「向内拖」反而在加宽，随即被 Math.min(viewport) 夹回原值，
 		   所以表现为「只有 hover 效果、拖动无反应」。 */
-		const delta = side === "right" ? startX - ev.clientX : ev.clientX - startX;
+		const delta =
+			(side === "right" ? startX - ev.clientX : ev.clientX - startX) / zoom;
 		const next = startW - delta * 2;
 		/* 先按视口收敛，再兜底最小宽度——顺序反了的话，窗口比 400 窄时仍会突破下限 */
 		editorMaxWidth = Math.max(EDITOR_WIDTH_MIN, Math.min(viewport, next));
@@ -1891,18 +1978,11 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			<!-- 发布工作流：预览 → 历史版本 → 发布（唯一实心按钮）。
-			     草稿不设按钮：正文旁的草稿始终自动落盘（本地 + 云端），不需要手动触发。 -->
-			<button
-				class="editor-top-btn"
-				onclick={() => setTab("preview")}
-			>
-				<Icon icon="material-symbols:visibility-outline-rounded" class="text-sm" />
-				{i18n(I18nKey.postTabPreview)}
-			</button>
+			<!-- 发布工作流：历史版本 → 发布（唯一实心按钮）。纯文字按钮，不带图标。
+			     预览不在此重复出现：中栏「预览」标签就是它。
+			     草稿不设按钮：草稿始终自动落盘（本地 + 云端），不需要手动触发。 -->
 			{#if historyAvailable}
 				<button class="editor-top-btn" onclick={openHistory}>
-					<Icon icon="material-symbols:history-rounded" class="text-sm" />
 					{i18n(I18nKey.postHistory)}
 				</button>
 			{/if}
@@ -1915,7 +1995,6 @@ $effect(() => {
 					<span class="spinner"></span>
 					{i18n(I18nKey.postSaving)}
 				{:else}
-					<Icon icon="material-symbols:publish" class="text-sm" />
 					{i18n(I18nKey.postPublish)}
 				{/if}
 			</button>
@@ -1971,7 +2050,13 @@ $effect(() => {
 		<div
 			class="editor-body"
 			class:is-resizing={resizing}
-			style={`--editor-max-page-width: ${editorMaxWidth === null ? editorConfig.maxPageWidth : `${editorMaxWidth}px`}`}
+			style={`--editor-max-page-width: ${
+				threeColumn
+					? "100%"
+					: editorMaxWidth === null
+						? `${editorConfig.maxPageWidth}px`
+						: `${editorMaxWidth}px`
+			}; --rail-left: ${railLeft}px; --rail-right: ${railRight}px`}
 		>
 			<!-- 左栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
 			{#if threeColumn}
@@ -2515,8 +2600,8 @@ $effect(() => {
 	   只在这一层分栏，header 与滚动结构不变，切回窄屏时面板卸载、抽屉接管。 */
 	.editor-body:has(> .workspace-side),
 	.editor-shell.three-column .editor-body {
-		/* 左栏放文章属性（17rem，字段多），右栏放目录（12rem，条目窄） */
-		grid-template-columns: 17rem minmax(0, 1fr) 12rem;
+		/* 两栏宽度由手柄拖出来（--rail-left / --rail-right），正文吃掉剩余空间 */
+		grid-template-columns: var(--rail-left, 17rem) minmax(0, 1fr) var(--rail-right, 12rem);
 	}
 
 	.pane {
