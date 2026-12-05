@@ -1,5 +1,4 @@
 <script lang="ts">
-import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
@@ -7,16 +6,14 @@ import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
 let {
 	mode,
 	onDelete,
-	onHistory,
 }: {
 	mode: "edit" | "create";
 	onDelete?: (trigger?: HTMLElement | null) => void;
-	onHistory?: () => void;
 } = $props();
 </script>
 
-<!-- 右栏：文章属性。面板本体就是窄屏抽屉里那份 PostEditorFmPanel，
-     两处共用同一实现，不另做一套表单 -->
+<!-- 文章属性。面板本体就是窄屏抽屉里那份 PostEditorFmPanel，
+     两处共用同一实现，不另做一套表单；历史版本入口在顶栏，不放在表单里 -->
 <aside class="inspector" aria-label={i18n(I18nKey.postBasicInfo)}>
 	<header class="pane-head">
 		<span class="pane-title">{i18n(I18nKey.postBasicInfo)}</span>
@@ -24,14 +21,6 @@ let {
 
 	<div class="insp-body">
 		<PostEditorFmPanel {mode} {onDelete} />
-		{#if onHistory}
-			<div class="insp-history">
-				<button type="button" class="ui-btn ui-btn-soft" onclick={onHistory}>
-					<Icon icon="material-symbols:history-rounded" class="text-sm" />
-					{i18n(I18nKey.postHistory)}
-				</button>
-			</div>
-		{/if}
 	</div>
 </aside>
 
@@ -61,10 +50,5 @@ let {
 		min-height: 0;
 		overflow-y: auto;
 		padding: 1rem;
-	}
-	.insp-history {
-		margin-top: 1rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--line-divider);
 	}
 </style>

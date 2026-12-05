@@ -694,7 +694,6 @@ export const zaku: Translation = {
 	[Key.adminSyncRemoteTotal]: "远端仓库现有 {count} 篇文章",
 
 	[Key.postSave]: "保存文章",
-	[Key.postSaveDraft]: "保存草稿",
 	[Key.postPublish]: "发布",
 	[Key.postSaving]: "保存中...",
 	[Key.postCancel]: "取消",
@@ -748,7 +747,6 @@ export const zaku: Translation = {
 	[Key.postContentSection]: "文章内容",
 	[Key.postTabEdit]: "编辑",
 	[Key.postTabPreview]: "预览",
-	[Key.postTabVisual]: "可视化",
 	[Key.postTabSource]: "源码",
 	[Key.postContentPlaceholder]: "在这里编写 Markdown 格式的文章内容...",
 	[Key.postPreviewEmpty]: "暂无内容预览",

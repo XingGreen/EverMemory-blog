@@ -719,7 +719,6 @@ export const ru: Translation = {
 	[Key.adminSyncRemoteTotal]: "В удалённом репозитории {count} статей",
 
 	[Key.postSave]: "Сохранить статью",
-	[Key.postSaveDraft]: "Сохранить черновик",
 	[Key.postPublish]: "Опубликовать",
 	[Key.postSaving]: "Сохранение...",
 	[Key.postCancel]: "Отмена",
@@ -778,7 +777,6 @@ export const ru: Translation = {
 	[Key.postContentSection]: "Содержимое статьи",
 	[Key.postTabEdit]: "Редактировать",
 	[Key.postTabPreview]: "Предпросмотр",
-	[Key.postTabVisual]: "Визуальный",
 	[Key.postTabSource]: "Исходник",
 	[Key.postContentPlaceholder]:
 		"Здесь можно писать содержимое статьи в формате Markdown...",

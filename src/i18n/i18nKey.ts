@@ -720,7 +720,6 @@ enum I18nKey {
 
 	// 文章编辑器
 	postSave = "postSave",
-	postSaveDraft = "postSaveDraft",
 	postPublish = "postPublish",
 	postSaving = "postSaving",
 	postCancel = "postCancel",
@@ -774,7 +773,6 @@ enum I18nKey {
 	postContentSection = "postContentSection",
 	postTabEdit = "postTabEdit",
 	postTabPreview = "postTabPreview",
-	postTabVisual = "postTabVisual",
 	postTabSource = "postTabSource",
 	postContentPlaceholder = "postContentPlaceholder",
 	postPreviewEmpty = "postPreviewEmpty",
