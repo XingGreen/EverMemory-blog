@@ -20,6 +20,15 @@ touching icons, styles, the build pipeline, or the dev server.
   tries to delete again. The working move is to relocate the two things it wants to remove —
   `node_modules/.vite/deps` and any `deps_temp_*` siblings — somewhere else, then start the
   server so it writes fresh ones instead of deleting. `--force` does not help.
+- **Restoring a file under `src/content/posts/` does not refresh the content store.** The
+  collection is indexed at startup from a glob over that directory. Overwriting or deleting a
+  post and then restoring it with `git checkout` leaves the store holding whatever it read
+  before: `getCollection("posts")` no longer returns the post, `/api/admin/post-content`
+  answers 404「文章不存在」, and the editor renders an empty shell — the page looks broken while
+  `/admin/posts/` still lists the file. Restart the dev server after any write to that
+  directory, including a revert. Diagnose it by calling `post-content` directly: a 404 for a
+  file that exists on disk is this, not a broken slug.
+
 - **Icon names must belong to their set.** `material-symbols:book-open` is a Lucide name and
   does not exist in that collection. A wrong name renders blank and only logs "icon not found"
   in the dev server.
