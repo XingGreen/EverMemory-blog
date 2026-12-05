@@ -555,3 +555,38 @@
       SPA 切文章：demo(49 块) → firefly(14 块)，两侧栏与检查器同步重建，无骨架残留。
       `pnpm exec astro check` → 308 文件，0 errors / 0 warnings / 7 hints。
       过程中一次自动保存把 `demo.md` 写短（草稿恢复所致），已 `git checkout` 还原，未进提交。
+
+---
+
+## 本轮 · 2026-12-05 废弃自研块画布，改用已跑通的 MDX 渲染
+
+- [ ] **1. 问题**（提交 `2bdb4a29`，14 文件 +51/−975）
+      自建的可视化画布是另写的一套 Markdown 迷你渲染器（只认粗体/行内码/链接），
+      真实文章里表格、列表、分隔线、图片、MDX 组件全部漏成原文或结构错位：
+      实测 `---` 显示为字面文本、36 行表格只剩管道符、嵌套列表被压平，
+      界面上还漏出 HEADING/PARAGRAPH/RULE 这类调试标签。
+      而这套渲染是项目**已有**的：`activeTab === "preview"` 走 `/api/admin/preview`
+      的真实 MDX 管线，与前台同一实现（MDX 双通道、Icon、代码块复制都是此前做好的）。
+
+- [ ] **2. 做法：删掉自研部分，指向既有实现**
+      删除 `PostEditorBlockCanvas.svelte`（367 行）、`postEditorBlocks.ts`（168 行）、
+      `PostEditorStructureRail.svelte`（184 行）三者，共 719 行；
+      中栏「可视化」直接就是原来跑通的渲染分支（`{@html editorState.renderedHtml}` +
+      `PostMetaBar` + `.content-preview/.prose`），标签改为可视化/源码，不再有第三种状态。
+      左栏目录改用既有的 `PostEditorTocPanel`（窄屏抽屉里同一个组件），跳转走已跑通的
+      `jumpToToc`；右栏去掉依赖假块 id 的「块」tab，只保留 `PostEditorFmPanel` 属性表单。
+      同步清掉 12 个随之失效的 i18n 词条（六语言一致）。
+
+- [ ] **3. 顺带修掉的真实缺陷：正文不滚动**
+      `.editor-body` 是 grid 却只声明了列、没约束行，隐式行被内容撑到 8044px，
+      `.editor-layout` 的 height:100% 跟着内容走并被 `overflow:hidden` 裁掉——
+      表现为预览区 `scrollHeight == clientHeight`、目录点击后页面纹丝不动。
+      补 `grid-template-rows: minmax(0, 1fr)` 后恢复：预览区 677px 可视、内容 7580px 可滚。
+
+- [ ] **4. 验证（真实页面 CDP，`probe-render-fidelity` / `probe-stage-interaction` / `probe-height-chain`）**
+      demo.md 结构预期：17 标题 / 36 表格行 / 52 列表项 / 6 分隔线。
+      渲染实测：h2=6 h3=10（+标题栏 h1）· tr=31（36 行减去 5 条表头分隔）· li=52 · hr=6，
+      字面 `---` = 0、字面 `|` = 0、调试标签 = 0；左栏目录 17 条、右栏属性表单在。
+      交互：默认可视化 → 源码（7388 字符 textarea + 16 个工具按钮）→ 回可视化，
+      点目录第 5 条 scrollTop 0 → 2044px 且高亮 1 条。新建页同样正常。
+      `pnpm exec astro check` → 307 文件，0 errors / 0 warnings / 7 hints。

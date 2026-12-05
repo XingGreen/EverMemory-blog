@@ -270,6 +270,19 @@
 - [x] 拖拽纵条不跟随：左右调宽的纵条拖拽时位置不动，修复拖拽事件里的坐标计算 — 938b551f
 - [x] 自动提取标题：正文无标题时取第一行，遇逗号截断，无逗号则最多前 16 字，二者先到先得 — dd393cb0
 - [x] 预览接口限制内容长度（512K），编辑器取消在途请求并在卸载时中止
+- [x] 可视化改为复用已跑通的 MDX 渲染（2026-12-05 完成，`2bdb4a29`）
+      **问题**：自建块画布是另写的迷你 Markdown 渲染器（只认粗体/行内码/链接），
+      表格只剩管道符、列表被压平、`---` 显示成字面文本，还漏出 HEADING/PARAGRAPH/RULE
+      这类调试标签。
+      **做法**：删除 `PostEditorBlockCanvas.svelte` / `postEditorBlocks.ts` /
+      `PostEditorStructureRail.svelte`（−719 行），中栏「可视化」直接指向项目里已有的
+      渲染分支（`/api/admin/preview` 真实 MDX 管线 + `{@html renderedHtml}` + 前台同款排版）；
+      左栏目录改用既有 `PostEditorTocPanel` + `jumpToToc`；右栏只留 `PostEditorFmPanel`；
+      清掉 12 个失效 i18n 词条（六语言同步）。
+      **顺带修**：`.editor-body` 只声明了列没约束行，隐式行被撑到 8044px 后被
+      `overflow:hidden` 裁掉，导致正文不滚动、目录点击无效；补 `grid-template-rows: minmax(0,1fr)`。
+      **实测**：h2=6/h3=10、tr=31（36 行减 5 条分隔）、li=52、hr=6，字面 `---`/`|`/调试标签均为 0；
+      目录 17 条、点击滚动 0→2044px 且高亮；源码模式 7388 字符 + 16 个工具按钮。`astro check` 0 错误。
 - [x] 编辑页长时间加载无响应（2026-12-05 完成，`fb285f37`）
       **根因三条**：①`AdminDashboard.svelte` 有一个**从未被调用**的
       `toOutlineIcon` 导入，把整份 `@iconify-json/material-symbols/icons.json`
