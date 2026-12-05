@@ -107,6 +107,27 @@ function categoryOptions(): { value: string; label: string }[] {
 	return [{ value: "", label: i18n(I18nKey.postCategoryPlaceholder) }, ...opts];
 }
 
+/**
+ * 文章语言：用下拉而不是自由输入。
+ * 自由输入留下空白字段，也让拼写不一致（zh_cn / zh-CN / zhcn）混进 frontmatter；
+ * 这里给常用的几个，其余语言仍可编辑——开机值不在列表里时补进去。
+ */
+const POST_LANGS: { value: string; label: string }[] = [
+	{ value: "zh", label: "中文 (zh)" },
+	{ value: "zh-TW", label: "繁體中文 (zh-TW)" },
+	{ value: "en", label: "English (en)" },
+	{ value: "ja", label: "日本語 (ja)" },
+	{ value: "ru", label: "Русский (ru)" },
+];
+
+function langOptions(): { value: string; label: string }[] {
+	const opts = [...POST_LANGS];
+	if (editorState.lang && !opts.some((o) => o.value === editorState.lang)) {
+		opts.unshift({ value: editorState.lang, label: editorState.lang });
+	}
+	return opts;
+}
+
 /** 按输入内容过滤候选标签 */
 function filteredTags(): string[] {
 	const q = editorState.tagInput.trim().toLowerCase();
@@ -155,6 +176,33 @@ async function createTag() {
 		};
 	}
 	toggleTag(name);
+}
+
+/**
+ * 新建分类：与 createTag 同一条路径（POST taxonomy → 本地并入 → 选中）。
+ * 分类此前只能从已有项里挑，写作时想到新分类只能先去另一页建好再回来。
+ */
+async function createCategory(name: string) {
+	const clean = name.trim();
+	if (!clean) return;
+	try {
+		await fetch("/api/admin/taxonomy/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action: "create", kind: "category", name: clean }),
+		});
+	} catch {
+		/* 登记失败不影响本次编辑，至少让这篇先归进去 */
+	}
+	if (!taxonomy.categories.includes(clean)) {
+		taxonomy = {
+			...taxonomy,
+			categories: [...taxonomy.categories, clean].sort((a, b) =>
+				a.localeCompare(b, "zh"),
+			),
+		};
+	}
+	editorState.category = clean;
 }
 
 function handleTagKey(e: KeyboardEvent) {
@@ -393,6 +441,9 @@ function answerConfirm(ok: boolean) {
 									options={categoryOptions()}
 									placeholder={i18n(I18nKey.postCategoryPlaceholder)}
 									onChange={(v) => (editorState.category = v)}
+									onCreate={createCategory}
+									createLabel={i18n(I18nKey.postCategoryCreate)}
+									createPlaceholder={i18n(I18nKey.postCategoryCreatePlaceholder)}
 								/>
 							</label>
 						</div>
@@ -564,11 +615,11 @@ function answerConfirm(ok: boolean) {
 						<div class="form-group">
 							<label>
 								{i18n(I18nKey.postLang)}
-								<input
-									type="text"
-									bind:value={editorState.lang}
+								<Select
+									value={editorState.lang}
+									options={langOptions()}
 									placeholder={i18n(I18nKey.postLangPlaceholder)}
-									class="ui-input"
+									onChange={(v) => (editorState.lang = v)}
 								/>
 							</label>
 						</div>

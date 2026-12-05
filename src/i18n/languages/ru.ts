@@ -702,7 +702,8 @@ export const ru: Translation = {
 	[Key.postEdit]: "Редактировать",
 	[Key.postDelete]: "Удалить",
 	[Key.postDangerZone]: "Опасная зона",
-	[Key.postDangerZoneHint]: "Удаление статьи необратимо. Подтверждение всё равно появится.",
+	[Key.postDangerZoneHint]:
+		"Удаление статьи необратимо. Подтверждение всё равно появится.",
 	[Key.postDangerZoneUnlock]: "Разблокировать",
 	[Key.postListCount]: "Всего {count} шт.",
 	[Key.postSearchLabel]:
@@ -752,6 +753,8 @@ export const ru: Translation = {
 	[Key.postAuthorPlaceholder]: "Имя автора",
 	[Key.postCategory]: "Категория",
 	[Key.postCategoryPlaceholder]: "Без категории",
+	[Key.postCategoryCreate]: "Создать категорию",
+	[Key.postCategoryCreatePlaceholder]: "Название новой категории",
 	[Key.postPubDate]: "Дата публикации",
 	[Key.postUpdateDate]: "Дата обновления",
 	[Key.postLang]: "Код языка",

@@ -499,7 +499,8 @@ export const en: Translation = {
 	[Key.adminMediaMore]: "Showing {shown} of {total} — keep scrolling",
 	[Key.adminMediaDropHint]: "Drop to upload into the library",
 	[Key.adminMediaPickFromLibrary]: "Pick from library",
-	[Key.adminMediaLibraryIntro]: "Browse, upload and manage post images and site assets",
+	[Key.adminMediaLibraryIntro]:
+		"Browse, upload and manage post images and site assets",
 	[Key.adminMediaUpload]: "Upload",
 	[Key.adminMediaUploaded]: "Uploaded {name}",
 	[Key.adminMediaUploadFailed]: "Upload failed",
@@ -703,7 +704,8 @@ export const en: Translation = {
 	[Key.postEdit]: "Edit",
 	[Key.postDelete]: "Delete",
 	[Key.postDangerZone]: "Danger zone",
-	[Key.postDangerZoneHint]: "Deleting a post cannot be undone. A confirmation still appears.",
+	[Key.postDangerZoneHint]:
+		"Deleting a post cannot be undone. A confirmation still appears.",
 	[Key.postDangerZoneUnlock]: "Unlock",
 	[Key.postListCount]: "Total: {count}",
 	[Key.postSearchLabel]: "Search posts by title, author, category, or tag",
@@ -753,6 +755,8 @@ export const en: Translation = {
 	[Key.postAuthorPlaceholder]: "Author name",
 	[Key.postCategory]: "Category",
 	[Key.postCategoryPlaceholder]: "Uncategorized",
+	[Key.postCategoryCreate]: "Create category",
+	[Key.postCategoryCreatePlaceholder]: "New category name",
 	[Key.postPubDate]: "Publish Date",
 	[Key.postUpdateDate]: "Update Date",
 	[Key.postLang]: "Language Code",
