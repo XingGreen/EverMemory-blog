@@ -723,6 +723,9 @@ export const zaku: Translation = {
 	[Key.postSlug]: "URL 标识 *",
 	[Key.postSlugPlaceholder]: "用于 URL 的标识，如 my-post",
 	[Key.postSlugRequired]: "请输入文章标识（URL slug）",
+	[Key.postSlugTitleChanged]:
+		"标题已修改，URL 标识保持不变以保护已有链接；需要同步请点右侧按钮",
+	[Key.postSlugRomanizedHint]: "URL 只接受英文、数字与连字符，中文已自动转写",
 	[Key.postAuthor]: "作者",
 	[Key.postAuthorPlaceholder]: "作者名称",
 	[Key.postCategory]: "分类",

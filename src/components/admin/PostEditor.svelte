@@ -98,8 +98,7 @@ const editorState = $state({
 	/* 行号默认关闭：多数写作场景不需要，开启后正文左侧多出 3rem 的 gutter */
 	showLineNumbers: readShowLineNumbers(),
 	slugVerified: false,
-	slugCandidates: [],
-	slugMenuOpen: false,
+	slugStale: false,
 } satisfies PostEditorFields & PostEditorUiState);
 
 // 属性/目录面板：宽屏常驻为左右两栏，窄屏退回抽屉。
@@ -235,6 +234,30 @@ let isLoadingContent = $state(mode === "edit");
 let contentLoadError = $state("");
 // 标记用户是否手动编辑过 slug，防止自动生成覆盖用户输入
 let slugTouched = $state(false);
+/**
+ * 标题是否已偏离 slug。
+ *
+ * 判据不是「标题变了」——新建时自动派生 slug 的那一刻标题也「变了」；
+ * 而是「当前标题推导出的 slug」与「已保存的 slug」不一致。
+ * 只做提示，不改值：旧链接是别人收藏的地址，不能因为改个标题就失效。
+ */
+/** 标题改到与 slug 不再对应时亮提示；标题改回来则自动消失 */
+$effect(() => {
+	const title = editorState.title;
+	const slug = editorState.slug;
+	if (!title || !slug || mode === "create") {
+		editorState.slugStale = false;
+		return;
+	}
+	let alive = true;
+	void generateSlug(title).then((derived) => {
+		if (!alive) return;
+		editorState.slugStale = derived !== slug;
+	});
+	return () => {
+		alive = false;
+	};
+});
 
 /* ── 行号显示（配置项）──
    键与草稿分开存：行号是编辑器偏好，同一篇文章的新建/编辑应共用。 */
@@ -534,45 +557,18 @@ async function verifySlugAgainstTitle(): Promise<void> {
 	}, SLUG_VERIFIED_MS);
 }
 
-/**
- * 由标题推导一组 slug 候选。
- *
- * 只生成、不写入：写进 editorState.slug 的时机推迟到用户点选，
- * 这样「点错一下就把手写的标识冲掉」的情况不会发生。
- */
-async function buildSlugCandidates(title: string): Promise<string[]> {
-	const base = await generateSlug(title);
-	if (!base) return [];
-	const now = new Date();
-	const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-	const list = [base, `${base}-${ymd}`, `${base}-2`, `${base}-post`];
-	// 当前值放最前：误点开下拉也能一键退回原样
-	if (editorState.slug && !list.includes(editorState.slug)) {
-		list.unshift(editorState.slug);
-	}
-	return [...new Set(list)].slice(0, 6);
-}
-
-/** 点击输入框：准备候选并展开 */
-function openSlugCandidates() {
-	if (!editorState.title) return;
-	void buildSlugCandidates(editorState.title).then((list) => {
-		editorState.slugCandidates = list;
-		editorState.slugMenuOpen = list.length > 0;
-	});
-}
-
-/** 选中候选：此刻才写入 */
-function pickSlugCandidate(value: string) {
-	editorState.slug = value;
-	slugTouched = true;
-	editorState.slugMenuOpen = false;
-	void verifySlugAgainstTitle();
-}
-
 $effect(() => () => {
 	if (slugVerifiedTimer) clearTimeout(slugVerifiedTimer);
 });
+
+/** 手动触发：按当前标题重新生成 slug（与自动生成同源），之后固定不再被覆盖 */
+function generateSlugFromTitle() {
+	void generateSlug(editorState.title).then((value) => {
+		editorState.slug = value;
+		slugTouched = true;
+		void verifySlugAgainstTitle();
+	});
+}
 
 /** slug 输入框失焦：含非 ASCII 字符（如中文）时就地转拼音规范化，避免后端 400 */
 function normalizeSlug() {
@@ -824,8 +820,7 @@ setContext(POST_EDITOR_CONTEXT, {
 			dirty = true;
 		},
 		handleSlugInput,
-		openSlugCandidates,
-		pickSlugCandidate,
+		generateSlugFromTitle,
 		normalizeSlug,
 		addTag,
 		removeTag,

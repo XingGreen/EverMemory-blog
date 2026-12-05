@@ -384,8 +384,6 @@ function answerConfirm(ok: boolean) {
 									bind:value={editorState.slug}
 									oninput={actions.handleSlugInput}
 									onblur={actions.normalizeSlug}
-									onfocus={actions.openSlugCandidates}
-									onclick={actions.openSlugCandidates}
 									placeholder={i18n(I18nKey.postSlugPlaceholder)}
 									class="ui-input"
 								/>
@@ -393,12 +391,10 @@ function answerConfirm(ok: boolean) {
 									type="button"
 									class="slug-generate"
 									class:is-verified={editorState.slugVerified}
-									onclick={actions.openSlugCandidates}
+									onclick={actions.generateSlugFromTitle}
 									disabled={!editorState.title}
 									title={i18n(I18nKey.postSlugGenerate)}
 									aria-label={i18n(I18nKey.postSlugGenerate)}
-									aria-haspopup="listbox"
-									aria-expanded={editorState.slugMenuOpen}
 								>
 									<Icon
 										icon={editorState.slugVerified
@@ -406,30 +402,12 @@ function answerConfirm(ok: boolean) {
 											: "material-symbols:refresh"}
 									/>
 								</button>
-								<!-- 候选由标题派生，但**不在点击时写入**：只有选中这一项才赋值。
-								     原来的生成按钮会直接覆盖输入框，手写的标识一去不返。 -->
-								{#if editorState.slugMenuOpen && editorState.slugCandidates.length > 0}
-									<ul class="slug-candidates" role="listbox">
-										{#each editorState.slugCandidates as cand (cand)}
-											<li>
-												<button
-													type="button"
-													class="slug-candidate"
-													role="option"
-													aria-selected={cand === editorState.slug}
-													onmousedown={(e) => e.preventDefault()}
-													onclick={() => actions.pickSlugCandidate(cand)}
-												>
-													<span class="slug-candidate-text">{cand}</span>
-													{#if cand === editorState.slug}
-														<Icon icon="material-symbols:check" class="slug-candidate-check" />
-													{/if}
-												</button>
-											</li>
-										{/each}
-									</ul>
-								{/if}
 							</div>
+							{#if editorState.slugStale}
+								<p class="field-stats slug-stale-note">
+									{i18n(I18nKey.postSlugTitleChanged)}
+								</p>
+							{/if}
 						</label>
 					</div>
 
@@ -990,62 +968,6 @@ function answerConfirm(ok: boolean) {
 		color: var(--content-meta);
 	}
 
-	/* slug 候选：贴着输入框展开，与 .ui-menu 同色阶同圆角 */
-	.slug-candidates {
-		position: absolute;
-		top: calc(100% + 4px);
-		left: 0;
-		right: 0;
-		z-index: 30;
-		max-height: 14rem;
-		margin: 0;
-		padding: 0.25rem;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		list-style: none;
-		border: 1px solid var(--line-divider);
-		border-radius: 0.75rem;
-		background: var(--card-bg);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-	}
-
-	.slug-candidate {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		width: 100%;
-		padding: 0.5rem 0.625rem;
-		border: none;
-		border-radius: 0.5rem;
-		background: transparent;
-		color: var(--content-meta);
-		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.slug-candidate:hover {
-		background: var(--btn-plain-bg-hover);
-		color: var(--deep-text);
-	}
-
-	.slug-candidate[aria-selected="true"] {
-		color: var(--primary);
-	}
-
-	.slug-candidate-text {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.slug-candidate-check {
-		flex-shrink: 0;
-		font-size: 14px;
-	}
-
 	.slug-generate {
 		flex-shrink: 0;
 		display: grid;
@@ -1317,6 +1239,12 @@ function answerConfirm(ok: boolean) {
 	:global(.ui-input-error:focus) {
 		border-color: var(--destructive) !important;
 		box-shadow: 0 0 0 2px color-mix(in oklab, var(--destructive) 18%, transparent);
+	}
+
+	/* slug 未同步的提示：复用 .field-stats 的字号与间距，只换颜色 */
+	.slug-stale-note {
+		color: var(--content-meta);
+		font-style: italic;
 	}
 
 	/* 正文字数与预计阅读时长 */

@@ -750,6 +750,10 @@ enum I18nKey {
 	postSlug = "postSlug",
 	postSlugPlaceholder = "postSlugPlaceholder",
 	postSlugRequired = "postSlugRequired",
+	/** 标题改动后 slug 保持不变的说明 */
+	postSlugTitleChanged = "postSlugTitleChanged",
+	/** 中文被转写为 ASCII 时的说明 */
+	postSlugRomanizedHint = "postSlugRomanizedHint",
 	postAuthor = "postAuthor",
 	postAuthorPlaceholder = "postAuthorPlaceholder",
 	postCategory = "postCategory",

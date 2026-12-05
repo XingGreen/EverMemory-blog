@@ -751,6 +751,10 @@ export const en: Translation = {
 	[Key.postSlug]: "URL Slug *",
 	[Key.postSlugPlaceholder]: "Slug used in the URL, e.g. my-post",
 	[Key.postSlugRequired]: "Please enter the URL slug",
+	[Key.postSlugTitleChanged]:
+		"Title changed; the slug is unchanged to keep existing links working. Use the button to regenerate",
+	[Key.postSlugRomanizedHint]:
+		"URLs accept only letters, digits and hyphens, so Chinese was transliterated",
 	[Key.postAuthor]: "Author",
 	[Key.postAuthorPlaceholder]: "Author name",
 	[Key.postCategory]: "Category",
