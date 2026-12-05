@@ -1985,7 +1985,6 @@ $effect(() => {
 						)}/history/`;
 					}}
 				>
-					<Icon icon="material-symbols:history-rounded" class="text-sm" />
 					{i18n(I18nKey.postHistory)}
 				</button>
 			{/if}
