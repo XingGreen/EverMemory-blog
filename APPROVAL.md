@@ -612,3 +612,15 @@
       顶栏按钮依次「预览 / 历史版本 / 发布」，无「草稿」字样；舞台 tab「[active]预览 / 源码」；
       正文计算样式 border 0px、background 透明、radius 0px。异常 0 条。
       `pnpm exec astro check` → 307 文件，0 errors / 0 warnings / 7 hints。
+
+- [ ] **4. 顶栏去图标 + 三栏拖拽**（提交 `8bcd640b`）
+      顶栏按钮改纯文字：`历史版本` / `发布`（发布仍是唯一实心）。多余的「预览」按钮删除——
+      中栏的「预览」标签就是它，顶栏不再重复。
+      三栏模式手柄改为拖两侧栏：正文铺满中间列（`--editor-max-page-width: 100%`），
+      网格列改成 `var(--rail-left) minmax(0,1fr) var(--rail-right)`，手柄落在两栏与正文的交界
+      （实测 handleLeft 651 == 左栏右缘 651）。两栏宽度写 localStorage，跨会话记住。
+      **踩到的坑**：后台 `.admin-content` 带 `zoom: 1.05`，指针位移是视口像素、栏宽是布局像素，
+      不换算则「拖 48px 实际走 65px」。已改为 delta / zoom，并把单栏模式的宽度拖拽一并修正。
+      验证：拖左柄 +48 → 栏宽 272→318（= 272 + 48/1.05）；拖右柄 −40 → 192→230；异常 0 条。
+      说明：本轮未跑 `astro check`——它会动 `node_modules/.vite`，从而逼停正在运行的服务；
+      改为看 HMR 编译输出（仅存量 unused selector 提示）与页面运行期异常（0 条）。
