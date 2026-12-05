@@ -504,9 +504,6 @@ async function generateSlug(title: string): Promise<string> {
 // ── 目录（容器内派生，供滚动与跳转动作使用） ──
 const tocItems = $derived(extractTocItems(editorState.content));
 
-/* 历史版本只对已存在的文章有意义：新建态没有版本可查，按钮不出现 */
-const historyAvailable = $derived(mode === "edit" && Boolean(post?.slug));
-
 // ── 三栏动作 ──
 function toggleGroup(group: keyof typeof editorState.openGroups) {
 	editorState.openGroups[group] = !editorState.openGroups[group];
@@ -1606,13 +1603,6 @@ async function handlePublish() {
 	await handleSave();
 }
 
-/** 历史版本：先把本地草稿落盘，再跳到该文章的历史列表 */
-async function openHistory() {
-	await flushAutoSave();
-	dirty = false;
-	window.location.href = `/admin/posts/edit/${encodeURIComponent(post?.slug ?? "")}/history/`;
-}
-
 async function handleSave() {
 	/* 标题留空时的兜底：
 	   加密文章改用「前缀 + 时间」，绝不从正文里取——正文首行一旦当了标题，
@@ -1978,11 +1968,24 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			<!-- 发布工作流：历史版本 → 发布（唯一实心按钮）。纯文字按钮，不带图标。
-			     预览不在此重复出现：中栏「预览」标签就是它。
-			     草稿不设按钮：草稿始终自动落盘（本地 + 云端），不需要手动触发。 -->
-			{#if historyAvailable}
-				<button class="editor-top-btn soft" onclick={openHistory}>
+			<!-- 顶栏动作沿用原有实现：历史版本是 .editor-text-btn，发布是 .editor-top-btn.primary。
+			     预览不在此重复出现——中栏的「预览」标签就是它；
+			     草稿不设按钮，草稿始终自动落盘（本地 + 云端）。 -->
+			{#if mode === "edit" && post?.slug}
+				<!-- 历史版本改为独立 URL（对齐参考的 history / history_.$revisionId 两个路由）。
+				     跳转前先把草稿刷到本地/云端并清脏，否则 beforeunload 会把这次主动导航
+				     当成「离开未保存页面」而弹提示。 -->
+				<button
+					class="editor-text-btn"
+					onclick={async () => {
+						await flushAutoSave();
+						dirty = false;
+						window.location.href = `/admin/posts/edit/${encodeURIComponent(
+							post?.slug ?? "",
+						)}/history/`;
+					}}
+				>
+					<Icon icon="material-symbols:history-rounded" class="text-sm" />
 					{i18n(I18nKey.postHistory)}
 				</button>
 			{/if}
@@ -2306,7 +2309,7 @@ $effect(() => {
 		background: var(--primary);
 	}
 
-	/* 顶栏发布工作流：预览 / 保存草稿 / 发布，只有发布是实心主色 */
+	/* 顶栏发布工作流：只有发布是实心主色 */
 	.editor-top-btn {
 		display: inline-flex;
 		align-items: center;
@@ -2325,15 +2328,6 @@ $effect(() => {
 	}
 	.editor-top-btn:hover:not(:disabled) {
 		background: var(--btn-regular-bg);
-	}
-	/* 次级动作（历史版本）：软底、无描边，和「发布」形成次级/主色的对照。
-	   只留 8% 白描边时它在深色下读起来就是一段纯文字，看不出可点。 */
-	.editor-top-btn.soft {
-		background: var(--btn-regular-bg);
-		border-color: transparent;
-	}
-	.editor-top-btn.soft:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover, var(--btn-regular-bg));
 	}
 	.editor-top-btn.primary {
 		background: var(--primary);
