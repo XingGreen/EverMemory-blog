@@ -227,7 +227,9 @@ $effect(() => {
 	editorState.canUndo = historyIndex > 0;
 	editorState.canRedo = historyIndex < history.length - 1;
 });
-let isLoadingContent = $state(false);
+/* 编辑态一进来就是「正文未到位」：初始即为载入态，避免先闪一屏空编辑器再变骨架。
+   收尾统一由 loadContent 的 finally 负责，任何分支都不会停在载入态。 */
+let isLoadingContent = $state(mode === "edit");
 /* 正文回源失败（断网 / 远端 5xx）时保留原文并在这里报错，
    不再把编辑器清空——清空后一保存就会把空正文写回去 */
 let contentLoadError = $state("");
@@ -761,7 +763,22 @@ $effect(() => {
 	editorState.password = post?.password || "";
 	editorState.passwordHint = post?.passwordHint || "";
 	editorState.tags = [...(post?.tags || [])];
-	isLoadingContent = mode === "edit";
+});
+
+/* 正文回源按 slug 驱动：首次挂载与「同一实例上换文章」走同一条路径。
+   原先只在 onMount 里拉一次，换了文章时载入态被重新抬起却没人再拉正文，
+   页面就停在载入骨架上。 */
+let loadedSlug: string | null = null;
+$effect(() => {
+	const slug = mode === "edit" ? (post?.slug ?? "") : "";
+	if (slug === loadedSlug) return;
+	loadedSlug = slug;
+	void (async () => {
+		/* 必须先等正文加载完再比对草稿：编辑页要拿「已加载的正文」与草稿比较，
+		   顺序反了会把草稿当成新改动、或把没有改动的旧草稿写回表单。 */
+		await loadContent();
+		await restoreCreateDraft();
+	})();
 });
 
 $effect(() => {
@@ -1428,37 +1445,42 @@ function registerBeforeUnload() {
 }
 
 async function loadContent() {
-	if (mode === "edit" && post?.slug) {
-		isLoadingContent = true;
-		try {
-			const response = await fetch(
-				`/api/admin/post-content/?slug=${post.slug}`,
-			);
-			const data = await response.json();
-			if (data.success && data.content) {
-				editorState.content = data.content;
-				contentLoadError = "";
-			} else if (data.retryable) {
-				/* 回源失败（断网 / GitHub 5xx）：文件很可能还在，不能把编辑器清空——
-				   清空后用户看到的是「文章没了」，接着一保存就把空正文写回去。
-				   保留正文不动，只报错并提示重试。 */
-				contentLoadError =
-					data.message || i18n(I18nKey.taxonomyLoadFailed);
-			} else {
-				editorState.content = "";
-				contentLoadError = "";
-			}
-		} catch {
-			/* 网络异常同理：不清空，只提示 */
-			contentLoadError = i18n(I18nKey.taxonomyLoadFailed);
-		} finally {
-			isLoadingContent = false;
-			resetHistory();
-			/* 记录加载完成时的内容基线：编辑页正文是异步载入的，若不记基线，
-			   $effect 会因「内容从空变有值」立刻触发一次草稿写入，
-			   一进编辑页就显示「仅本地」。 */
-			baselineDraftKey = JSON.stringify(currentDraft());
+	/* 没有要回源的正文（新建态、或 slug 还没就绪）：直接结束载入态。
+	   漏掉这一步时骨架会永远停在「正在加载」上，看起来就是页面卡死。 */
+	if (mode !== "edit" || !post?.slug) {
+		isLoadingContent = false;
+		contentLoadError = "";
+		return;
+	}
+	isLoadingContent = true;
+	try {
+		const response = await fetch(
+			`/api/admin/post-content/?slug=${post.slug}`,
+		);
+		const data = await response.json();
+		if (data.success && data.content) {
+			editorState.content = data.content;
+			contentLoadError = "";
+		} else if (data.retryable) {
+			/* 回源失败（断网 / GitHub 5xx）：文件很可能还在，不能把编辑器清空——
+			   清空后用户看到的是「文章没了」，接着一保存就把空正文写回去。
+			   保留正文不动，只报错并提示重试。 */
+			contentLoadError =
+				data.message || i18n(I18nKey.taxonomyLoadFailed);
+		} else {
+			editorState.content = "";
+			contentLoadError = "";
 		}
+	} catch {
+		/* 网络异常同理：不清空，只提示 */
+		contentLoadError = i18n(I18nKey.taxonomyLoadFailed);
+	} finally {
+		isLoadingContent = false;
+		resetHistory();
+		/* 记录加载完成时的内容基线：编辑页正文是异步载入的，若不记基线，
+		   $effect 会因「内容从空变有值」立刻触发一次草稿写入，
+		   一进编辑页就显示「仅本地」。 */
+		baselineDraftKey = JSON.stringify(currentDraft());
 	}
 }
 
@@ -1474,13 +1496,6 @@ onMount(() => {
 	if (new URLSearchParams(window.location.search).get("tab") === "preview") {
 		editorState.activeTab = "preview";
 	}
-
-	/* 必须先等正文加载完再比对草稿：编辑页要拿「已加载的正文」与草稿比较，
-	   顺序反了会把草稿当成新改动、或把没有改动的旧草稿写回表单。 */
-	void (async () => {
-		await loadContent();
-		await restoreCreateDraft();
-	})();
 });
 
 onDestroy(() => {
@@ -1955,20 +1970,23 @@ $effect(() => {
 		>
 			<!-- 左栏：内容结构。只在宽屏挂载；窄屏由抽屉承载同一位置 -->
 			{#if threeColumn}
-				<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postStructure)}>
-					<PostEditorStructureRail
-						content={editorState.content}
-						selectedId={editorState.selectedBlockId}
-						onSelect={(id) => (editorState.selectedBlockId = id)}
-						onAdd={() => {
-							editorState.content = editorState.content
-								? `${editorState.content}\n\n`
-								: "";
-							editorState.activeTab = "canvas";
-							dirty = true;
-						}}
-					/>
-				</aside>
+				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
+				<svelte:boundary onerror={(error) => console.error(error)}>
+					<aside class="workspace-rail pane" aria-label={i18n(I18nKey.postStructure)}>
+						<PostEditorStructureRail
+							content={editorState.content}
+							selectedId={editorState.selectedBlockId}
+							onSelect={(id) => (editorState.selectedBlockId = id)}
+							onAdd={() => {
+								editorState.content = editorState.content
+									? `${editorState.content}\n\n`
+									: "";
+								editorState.activeTab = "canvas";
+								dirty = true;
+							}}
+						/>
+					</aside>
+				</svelte:boundary>
 			{/if}
 
 			<div class="editor-layout">
@@ -1994,21 +2012,23 @@ $effect(() => {
 
 			<!-- 右栏：属性检查器（元数据表单）——只在宽屏挂载 -->
 			{#if threeColumn}
-				<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postInspectorPost)}>
-					<PostEditorInspector
-						{mode}
-						{onDelete}
-						onHistory={mode === "edit" && post?.slug
-							? async () => {
-									await flushAutoSave();
-									dirty = false;
-									window.location.href = `/admin/posts/edit/${encodeURIComponent(
-										post?.slug ?? "",
-									)}/history/`;
-								}
-							: undefined}
-					/>
-				</aside>
+				<svelte:boundary onerror={(error) => console.error(error)}>
+					<aside class="workspace-inspector pane" aria-label={i18n(I18nKey.postInspectorPost)}>
+						<PostEditorInspector
+							{mode}
+							{onDelete}
+							onHistory={mode === "edit" && post?.slug
+								? async () => {
+										await flushAutoSave();
+										dirty = false;
+										window.location.href = `/admin/posts/edit/${encodeURIComponent(
+											post?.slug ?? "",
+										)}/history/`;
+									}
+								: undefined}
+						/>
+					</aside>
+				</svelte:boundary>
 			{/if}
 
 			{#if !threeColumn && drawer !== "none"}

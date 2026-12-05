@@ -1,9 +1,8 @@
 <script lang="ts">
-import { getContext } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import { POST_EDITOR_CONTEXT } from "./postEditorContext";
+import { requirePostEditorContext } from "./postEditorContext";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
 
 let {
@@ -16,9 +15,7 @@ let {
 	onHistory?: () => void;
 } = $props();
 
-const { state: editorState } = getContext<{
-	state: import("./postEditorContext").PostEditorContextValue["state"];
-}>(POST_EDITOR_CONTEXT);
+const { state: editorState } = requirePostEditorContext();
 
 let tab = $state<"post" | "block">("post");
 const selected = $derived(

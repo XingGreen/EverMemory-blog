@@ -25,7 +25,6 @@ import {
 	relogin,
 } from "@/utils/auth-expired";
 import { portalToBody } from "@/utils/floating";
-import { toOutlineIcon } from "@/utils/icon-outline";
 import { isTourDone } from "@/utils/onboarding";
 import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import {

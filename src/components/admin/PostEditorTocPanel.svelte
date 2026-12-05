@@ -1,17 +1,13 @@
 <script lang="ts">
-import { getContext } from "svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import {
 	extractTocItems,
-	POST_EDITOR_CONTEXT,
+	requirePostEditorContext,
 	tocDepthLevelFn,
 } from "./postEditorContext";
 
-const { state: editorState, actions } = getContext<{
-	state: import("./postEditorContext").PostEditorContextValue["state"];
-	actions: import("./postEditorContext").PostEditorContextValue["actions"];
-}>(POST_EDITOR_CONTEXT);
+const { state: editorState, actions } = requirePostEditorContext();
 
 const tocItems = $derived(extractTocItems(editorState.content));
 const tocMinDepth = $derived(

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { getContext } from "svelte";
 import AdminPostStats from "@/components/admin/AdminPostStats.svelte";
 import PostMetaBar from "@/components/admin/PostMetaBar.svelte";
 import Icon from "@/components/common/Icon.svelte";
@@ -8,12 +7,9 @@ import { i18n } from "@/i18n/translation";
 import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
 import PostEditorBlockCanvas from "./PostEditorBlockCanvas.svelte";
-import { POST_EDITOR_CONTEXT } from "./postEditorContext";
+import { requirePostEditorContext } from "./postEditorContext";
 
-const { state: editorState, actions } = getContext<{
-	state: import("./postEditorContext").PostEditorContextValue["state"];
-	actions: import("./postEditorContext").PostEditorContextValue["actions"];
-}>(POST_EDITOR_CONTEXT);
+const { state: editorState, actions } = requirePostEditorContext();
 
 /* 正文统计：与前台同一口径（reading-time 词数 + 200 词/分钟） */
 const wordCount = $derived(countWords(editorState.content));
