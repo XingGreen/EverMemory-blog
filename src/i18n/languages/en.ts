@@ -758,6 +758,8 @@ export const en: Translation = {
 	[Key.postLang]: "Language Code",
 	[Key.postLangPlaceholder]: "e.g. zh-CN (optional)",
 	[Key.postPinned]: "Pinned",
+	[Key.postPinnedSwitch]: "Pin this post",
+	[Key.postCommentsSwitch]: "Enable comments",
 	[Key.postComments]: "Comments",
 	[Key.postCover]: "Cover Image",
 	[Key.postCoverPlaceholder]:

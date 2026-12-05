@@ -753,6 +753,8 @@ export const ja: Translation = {
 	[Key.postLang]: "言語コード",
 	[Key.postLangPlaceholder]: "例：ja-JP（任意）",
 	[Key.postPinned]: "ピン留め",
+	[Key.postPinnedSwitch]: "この記事をピン留め",
+	[Key.postCommentsSwitch]: "コメント欄を有効にする",
 	[Key.postComments]: "コメント",
 	[Key.postCover]: "カバー画像",
 	[Key.postCoverPlaceholder]:

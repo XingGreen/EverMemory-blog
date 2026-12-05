@@ -759,6 +759,9 @@ enum I18nKey {
 	postLang = "postLang",
 	postLangPlaceholder = "postLangPlaceholder",
 	postPinned = "postPinned",
+	/** 编辑器里的开关文案：动作式措辞，与列表里状态式措辞区分开 */
+	postPinnedSwitch = "postPinnedSwitch",
+	postCommentsSwitch = "postCommentsSwitch",
 	postComments = "postComments",
 	postCover = "postCover",
 	postCoverPlaceholder = "postCoverPlaceholder",
