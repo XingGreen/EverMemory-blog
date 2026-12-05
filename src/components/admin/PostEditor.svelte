@@ -1982,7 +1982,7 @@ $effect(() => {
 			     预览不在此重复出现：中栏「预览」标签就是它。
 			     草稿不设按钮：草稿始终自动落盘（本地 + 云端），不需要手动触发。 -->
 			{#if historyAvailable}
-				<button class="editor-top-btn" onclick={openHistory}>
+				<button class="editor-top-btn soft" onclick={openHistory}>
 					{i18n(I18nKey.postHistory)}
 				</button>
 			{/if}
@@ -2325,6 +2325,15 @@ $effect(() => {
 	}
 	.editor-top-btn:hover:not(:disabled) {
 		background: var(--btn-regular-bg);
+	}
+	/* 次级动作（历史版本）：软底、无描边，和「发布」形成次级/主色的对照。
+	   只留 8% 白描边时它在深色下读起来就是一段纯文字，看不出可点。 */
+	.editor-top-btn.soft {
+		background: var(--btn-regular-bg);
+		border-color: transparent;
+	}
+	.editor-top-btn.soft:hover:not(:disabled) {
+		background: var(--btn-regular-bg-hover, var(--btn-regular-bg));
 	}
 	.editor-top-btn.primary {
 		background: var(--primary);
