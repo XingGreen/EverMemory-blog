@@ -838,8 +838,19 @@
 
 ### 【一、紧急 Bug 修复】
 
-- [ ] **1. 环境变量权限 Bug**：在环境变量页面进行任何操作时，都会错误地要求进行一次
-      OAuth 登录，请修复此逻辑。
+- [x] **1. 环境变量权限 Bug**：在环境变量页面进行任何操作时，都会错误地要求进行一次
+      OAuth 登录，请修复此逻辑。（2026-12-05 完成）
+      **根因**：环境变量接口设有 5 分钟「强认证新鲜度」门槛——
+      `secrets.ts` 写入、`export.ts` 导出、`rotate.ts` 轮换都调 `hasFreshAuth(auth.payload)`，
+      超过 5 分钟即返回 403 `STEP_UP_REQUIRED`，前端 `SecretManager` 收到后跳
+      GitHub OAuth（`?force=1`）强制重新授权。
+      **处理（owner 判断：它只是开发环境助手，主流平台不这么做）**：
+      · 服务端三处门槛全部移除；`requireAuth` 登录校验保持不动。
+      · 前端三处 `STEP_UP_REQUIRED` 分支与 `handleStepUp` 一并删除。
+      · 死代码清理：`hasFreshAuth` / `stepUpRequiredResponse` / `STEP_UP_WINDOW_SECONDS`
+        及对应 5 个测试用例（全库已无调用方）。
+      **验证**：`tsc` 80 条（基线 81）；`tests/auth.test.ts` 35 项全通过；`biome check` 干净；
+      浏览器实测保存 `ADMIN_GITHUB_ID` 后 URL 仍为 `/admin/env/`、**未跳转登录**。
 
 ### 【二、OOBE 流程优化】
 

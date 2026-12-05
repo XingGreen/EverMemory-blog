@@ -6,16 +6,13 @@ import {
 	AUTH_SECRET_KEYS,
 	getSecretItem,
 	isManagedSecret,
-	requiresFreshAuth,
 } from "@/utils/admin-secrets";
 import { writeAuditLog } from "@/utils/audit-log";
 import {
 	generateSessionToken,
-	hasFreshAuth,
 	requireAuth,
 	SESSION_MAX_AGE,
 	setAuthCookie,
-	stepUpRequiredResponse,
 } from "@/utils/auth";
 import { BOOTSTRAP_KEYS, canBootstrap } from "@/utils/bootstrap-mode";
 import { getClientIp } from "@/utils/client-ip";
@@ -229,18 +226,6 @@ export async function POST({
 
 		if (valid.length === 0) {
 			return json({ success: false, message: "没有需要保存的修改" }, 400);
-		}
-
-		// 涉及管理员认证信息或破坏性密钥的修改：要求本次会话的强认证足够新鲜
-		// （登录后 5 分钟内）。陈旧会话直接 403 STEP_UP_REQUIRED，前端据此重新登录，
-		// 借 GitHub 的二次认证（2FA）作为第二因子，防 CSRF / 会话劫持。
-		// 破坏性密钥（GitHub 私钥）可重定向仓库写入或切断同步；此保存路径在生产
-		// 构建下因文件只读本不可达，故这里主要保护本地开发环境。
-		const touchesProtected = valid.some((entry) =>
-			requiresFreshAuth(entry.key),
-		);
-		if (!boot && touchesProtected && !hasFreshAuth(auth.payload)) {
-			return stepUpRequiredResponse();
 		}
 
 		// 长度校验：私钥字段放宽，其余限制 4KB

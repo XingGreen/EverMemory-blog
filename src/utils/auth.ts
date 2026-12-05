@@ -20,12 +20,6 @@ export const REMEMBER_MAX_AGE = 7 * 24 * 3600; // 7 天（勾选"记住我"）
  */
 export type AuthMethod = "github" | "breakglass";
 
-/**
- * 危险操作「二次确认」的有效期：距上次强认证（authAt）超过该秒数即要求重新认证。
- * 见 hasFreshAuth。
- */
-export const STEP_UP_WINDOW_SECONDS = 5 * 60;
-
 /** 会话撤销版本号所存储的环境变量键；修改认证信息时 +1，旧会话立即失效 */
 const TOKEN_VER_KEY = "ADMIN_TOKEN_VER";
 
@@ -295,28 +289,6 @@ export async function requireAuth(request: Request): Promise<{
 	await touchSession(payload.sid);
 
 	return { authenticated: true, payload };
-}
-
-/**
- * 危险操作的「二次确认」：距上次强认证是否足够新鲜。
- * 登录（含 GitHub OAuth）后 5 分钟内视为新鲜；超时则要求重新认证。
- */
-export function hasFreshAuth(payload: JwtPayload | undefined): boolean {
-	if (!payload) return false;
-	const now = Math.floor(Date.now() / 1000);
-	return now - payload.authAt <= STEP_UP_WINDOW_SECONDS;
-}
-
-/** 危险操作需要重新认证时返回的标准 403（前端据此触发重新登录） */
-export function stepUpRequiredResponse(): Response {
-	return new Response(
-		JSON.stringify({
-			success: false,
-			code: "STEP_UP_REQUIRED",
-			message: "该操作需要重新验证身份，请重新登录后再试",
-		}),
-		{ status: 403, headers: { "Content-Type": "application/json" } },
-	);
 }
 
 /**
