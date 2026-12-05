@@ -2,12 +2,9 @@ import { getSecretItem, isManagedSecret } from "@/utils/admin-secrets";
 import { writeAuditLog } from "@/utils/audit-log";
 import {
 	generateSessionToken,
-	hasFreshAuth,
 	requireAuth,
 	SESSION_MAX_AGE,
-	STEP_UP_WINDOW_SECONDS,
 	setAuthCookie,
-	stepUpRequiredResponse,
 } from "@/utils/auth";
 import { getClientIp } from "@/utils/client-ip";
 import {
@@ -40,7 +37,6 @@ const json = (
  *
  * 安全约束与保存接口一致：
  *  - 必须登录
- *  - 必须在强认证新鲜期内（登录后 5 分钟），否则 403 STEP_UP_REQUIRED
  *  - 轮换后版本号 +1 使旧令牌失效，并为本请求续签新 Cookie，避免操作者自己被踢
  *  - 只读部署（生产）环境直接拒绝，提示去平台配置
  */
@@ -66,11 +62,6 @@ export async function POST({
 			{ success: false, message: "该密钥不支持轮换（仅托管密钥可轮换）" },
 			400,
 		);
-	}
-
-	// 轮换会让所有会话立即失效，属于危险操作：要求强认证足够新鲜
-	if (!hasFreshAuth(auth.payload)) {
-		return stepUpRequiredResponse();
 	}
 
 	if (!isEnvFileWritable()) {
@@ -124,7 +115,6 @@ export async function POST({
 			message: `已轮换 ${item.label}，所有旧会话已失效。重启服务后新密钥才会被进程读取（当前进程仍用旧值，但版本号校验已生效）。`,
 			key,
 			configured: states[key] === true,
-			stepUpWindowSeconds: STEP_UP_WINDOW_SECONDS,
 		},
 		200,
 		headers,

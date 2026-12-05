@@ -375,9 +375,7 @@ describe("getAuthTokenFromRequest", () => {
 		const auth = await loadAuth();
 
 		expect(
-			auth.getAuthTokenFromRequest(
-				makeRequest("admin_session=a%2Bb%2Fc"),
-			),
+			auth.getAuthTokenFromRequest(makeRequest("admin_session=a%2Bb%2Fc")),
 		).toBe("a+b/c");
 	});
 
@@ -386,7 +384,9 @@ describe("getAuthTokenFromRequest", () => {
 
 		expect(auth.getAuthTokenFromRequest(makeRequest("other=1"))).toBeNull();
 		expect(auth.getAuthTokenFromRequest(makeRequest())).toBeNull();
-		expect(auth.getAuthTokenFromRequest(makeRequest("admin_session="))).toBeNull();
+		expect(
+			auth.getAuthTokenFromRequest(makeRequest("admin_session=")),
+		).toBeNull();
 	});
 });
 
@@ -517,67 +517,5 @@ describe("isBreakglassConfigured", () => {
 		const auth = await loadAuth();
 
 		expect(auth.isBreakglassConfigured()).toBe(false);
-	});
-});
-
-describe("hasFreshAuth 危险操作二次确认", () => {
-	const basePayload = {
-		sub: "x",
-		ver: "0",
-		sid: "x",
-		amr: "github" as const,
-		iat: 0,
-		exp: 9e9,
-	};
-
-	it("undefined payload 视为不新鲜", async () => {
-		const auth = await loadAuth();
-
-		expect(auth.hasFreshAuth(undefined)).toBe(false);
-	});
-
-	it("刚认证（窗口内）视为新鲜", async () => {
-		const auth = await loadAuth();
-		const now = Math.floor(Date.now() / 1000);
-
-		expect(auth.hasFreshAuth({ ...basePayload, authAt: now })).toBe(true);
-	});
-
-	it("恰好等于窗口边界仍视为新鲜", async () => {
-		const auth = await loadAuth();
-		const now = Math.floor(Date.now() / 1000);
-
-		expect(
-			auth.hasFreshAuth({
-				...basePayload,
-				authAt: now - auth.STEP_UP_WINDOW_SECONDS,
-			}),
-		).toBe(true);
-	});
-
-	it("超出窗口视为不新鲜", async () => {
-		const auth = await loadAuth();
-		const now = Math.floor(Date.now() / 1000);
-
-		expect(
-			auth.hasFreshAuth({
-				...basePayload,
-				authAt: now - auth.STEP_UP_WINDOW_SECONDS - 1,
-			}),
-		).toBe(false);
-	});
-});
-
-describe("stepUpRequiredResponse", () => {
-	it("返回 403 且带 STEP_UP_REQUIRED 标记", async () => {
-		const auth = await loadAuth();
-
-		const res = auth.stepUpRequiredResponse();
-
-		expect(res.status).toBe(403);
-		const body = await res.json();
-		expect(body.success).toBe(false);
-		expect(body.code).toBe("STEP_UP_REQUIRED");
-		expect(typeof body.message).toBe("string");
 	});
 });
