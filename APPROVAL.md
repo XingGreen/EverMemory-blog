@@ -526,3 +526,32 @@
       真实页面 CDP 探针逐区读取 DOM：顶栏三按钮且发布唯一 primary、左栏 49 块、stage-bar 两项、
       封面区在、49 个块手柄、右栏两 tab、分组名「组织/发布设置/路径与检索」，全部契合。
       截图 `sample-match-final.png`（不入库）。
+
+---
+
+## 本轮 · 2026-12-05 编辑页加载卡顿与渲染中断
+
+- [ ] **1. 定位**（探针：`probe-perf` / `probe-fetch-timing` / `probe-resources` / `probe-longtask` / `probe-switch-post`，均不入库）
+      编辑页从导航到内容就绪 4653ms，其中 `load` 之后有 3.0 秒无任何后台请求的空档；
+      主线程长任务合计仅 545ms（最长 291ms），排除「同步计算卡死」。
+      资源统计（215 请求）锁定最大单项：`@iconify-json/material-symbols/icons.json` 单请求 2971ms。
+      另捕获一次硬故障：`PostEditorInspector` 抛 `Cannot destructure property 'state' of 'getContext(...)'`，
+      抛出后编辑区（`.block-row` 数恒为 0）不再更新，页面停在载入骨架——即「长时间加载无响应」的表象。
+
+- [ ] **2. 修复**（提交 `fb285f37`，8 文件 +119/−93）
+      ①删除 `AdminDashboard.svelte` 里从未被调用的 `toOutlineIcon` 导入——它把整份图标集 JSON
+      带进后台包；后台图标本就由 `constants/icons.ts`（构建期内联 SVG）提供，无需这份数据。
+      ②`POST_EDITOR_CONTEXT` 由 `Symbol()` 改为字符串键，新增 `requirePostEditorContext()`
+      在缺失时给出可诊断错误（避免解构 undefined 的 TypeError）。
+      ③左右两栏各套 `<svelte:boundary onerror>`，单个侧栏失败不再拖死书写区。
+      ④`loadContent()` 增加无 slug 的早退分支并收尾载入态；正文回源改为按 slug 驱动的 effect，
+      同一实例切换文章会重新拉正文（原先只在 `onMount` 拉一次）。
+      ⑤`isLoadingContent` 初值改为 `mode === "edit"`，不再先闪一屏空编辑器。
+      ⑥补 `material-symbols:publish` 图标数据（发布按钮已在用，图标集此前缺项）。
+
+- [ ] **3. 验证**
+      编辑页就绪 4653ms → 1789ms（热缓存 3.5s 内波动，余下为开发态未打包模块图与第三方脚本）；
+      资源最大单项 2971ms → 602ms（`va.vercel-scripts` 调试脚本）；异常 0 条。
+      SPA 切文章：demo(49 块) → firefly(14 块)，两侧栏与检查器同步重建，无骨架残留。
+      `pnpm exec astro check` → 308 文件，0 errors / 0 warnings / 7 hints。
+      过程中一次自动保存把 `demo.md` 写短（草稿恢复所致），已 `git checkout` 还原，未进提交。
