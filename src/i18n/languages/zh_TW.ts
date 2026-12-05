@@ -732,6 +732,8 @@ export const zh_TW: Translation = {
 	[Key.postAuthorPlaceholder]: "作者名稱",
 	[Key.postCategory]: "分類",
 	[Key.postCategoryPlaceholder]: "未分類",
+	[Key.postCategoryCreate]: "建立分類",
+	[Key.postCategoryCreatePlaceholder]: "輸入新分類名稱",
 	[Key.postPubDate]: "發布日期",
 	[Key.postUpdateDate]: "更新日期",
 	[Key.postLang]: "語言代碼",

@@ -23,6 +23,10 @@ let {
 	placeholder,
 	id,
 	disabled = false,
+	/** 传入即开启「新建」：菜单顶部出现输入框与创建行，回调收到去掉首尾空白的名称 */
+	onCreate,
+	createLabel,
+	createPlaceholder,
 }: {
 	value?: string;
 	options: { value: string; label: string }[];
@@ -30,7 +34,13 @@ let {
 	placeholder?: string;
 	id?: string;
 	disabled?: boolean;
+	onCreate?: (name: string) => void | Promise<void>;
+	createLabel?: string;
+	createPlaceholder?: string;
 } = $props();
+
+/** 新建输入框的内容（仅在提供 onCreate 时使用） */
+let createText = $state("");
 
 let open = $state(false);
 let containerEl = $state<HTMLDivElement | undefined>();
@@ -59,6 +69,15 @@ function toggle() {
 
 function pick(next: string) {
 	onChange(next);
+	open = false;
+}
+
+/** 新建：交给调用方落库，成功后清空输入并收起菜单 */
+async function submitCreate() {
+	const name = createText.trim();
+	if (!name || !onCreate) return;
+	await onCreate(name);
+	createText = "";
 	open = false;
 }
 
@@ -160,6 +179,32 @@ function handleOutside(e: PointerEvent) {
 			style={floatingStyle(pos)}
 			onmousedown={(e) => e.stopPropagation()}
 		>
+			{#if onCreate}
+				<!-- 与标签栏同一套做法：输入即过滤思路不适用于固定选项，
+				     这里只在顶部给一个输入框，回车或点「创建」时回写。 -->
+				<li class="ui-menu-create">
+					<input
+						type="text"
+						class="ui-input ui-menu-create-input"
+						placeholder={createPlaceholder || placeholder || ""}
+						bind:value={createText}
+						onkeydown={(e) => {
+							if (e.key === "Enter") {
+								e.preventDefault();
+								void submitCreate();
+							}
+						}}
+					/>
+					<button
+						type="button"
+						class="ui-menu-item ui-menu-create-btn"
+						disabled={!createText.trim()}
+						onclick={() => void submitCreate()}
+					>
+						<span class="ui-menu-item-label">{createLabel || "+"}</span>
+					</button>
+				</li>
+			{/if}
 			{#each options as opt, i (opt.value)}
 				<li>
 					<button
@@ -182,6 +227,35 @@ function handleOutside(e: PointerEvent) {
 </div>
 
 <style>
+	/* 新建区：输入框 + 创建按钮，贴在选项列表顶部 */
+	.ui-menu-create {
+		display: flex;
+		gap: 0.375rem;
+		padding: 0.25rem 0.25rem 0.375rem;
+		margin-bottom: 0.25rem;
+		border-bottom: 1px solid var(--line-divider);
+	}
+
+	.ui-menu-create-input {
+		flex: 1;
+		min-width: 0;
+		height: 2rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
+	}
+
+	.ui-menu-create-btn {
+		flex-shrink: 0;
+		width: auto;
+		padding: 0 0.625rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--primary);
+	}
+
+	.ui-menu-create-btn:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
 	.select-root {
 		position: relative;
 		width: 100%;

@@ -754,6 +754,9 @@ enum I18nKey {
 	postAuthorPlaceholder = "postAuthorPlaceholder",
 	postCategory = "postCategory",
 	postCategoryPlaceholder = "postCategoryPlaceholder",
+	/** 分类下拉里的新建入口 */
+	postCategoryCreate = "postCategoryCreate",
+	postCategoryCreatePlaceholder = "postCategoryCreatePlaceholder",
 	postPubDate = "postPubDate",
 	postUpdateDate = "postUpdateDate",
 	postLang = "postLang",

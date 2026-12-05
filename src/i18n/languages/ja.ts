@@ -495,7 +495,8 @@ export const ja: Translation = {
 	[Key.adminMediaMore]: "{total} 件中 {shown} 件を表示 — 続けてスクロール",
 	[Key.adminMediaDropHint]: "ドロップでライブラリにアップロード",
 	[Key.adminMediaPickFromLibrary]: "ライブラリから選択",
-	[Key.adminMediaLibraryIntro]: "記事の画像とサイト素材の閲覧・アップロード・管理",
+	[Key.adminMediaLibraryIntro]:
+		"記事の画像とサイト素材の閲覧・アップロード・管理",
 	[Key.adminMediaUpload]: "アップロード",
 	[Key.adminMediaUploaded]: "{name} をアップロードしました",
 	[Key.adminMediaUploadFailed]: "アップロードに失敗しました",
@@ -698,7 +699,8 @@ export const ja: Translation = {
 	[Key.postEdit]: "編集",
 	[Key.postDelete]: "削除",
 	[Key.postDangerZone]: "危険な操作",
-	[Key.postDangerZoneHint]: "記事の削除は元に戻せません。実行時に再確認します。",
+	[Key.postDangerZoneHint]:
+		"記事の削除は元に戻せません。実行時に再確認します。",
 	[Key.postDangerZoneUnlock]: "ロック解除",
 	[Key.postListCount]: "合計: {count}",
 	[Key.postSearchLabel]: "記事をタイトル、著者、カテゴリ、タグで検索",
@@ -748,6 +750,8 @@ export const ja: Translation = {
 	[Key.postAuthorPlaceholder]: "著者名",
 	[Key.postCategory]: "カテゴリ",
 	[Key.postCategoryPlaceholder]: "未分類",
+	[Key.postCategoryCreate]: "カテゴリを作成",
+	[Key.postCategoryCreatePlaceholder]: "新しいカテゴリ名",
 	[Key.postPubDate]: "公開日",
 	[Key.postUpdateDate]: "更新日",
 	[Key.postLang]: "言語コード",
