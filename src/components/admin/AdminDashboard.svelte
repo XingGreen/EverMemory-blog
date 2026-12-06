@@ -3164,6 +3164,7 @@ function formatDate(dateStr: string | null): string {
 			class={`toast ${toast.type}`}
 			class:is-toast={toast.kind === "toast"}
 			class:is-notice={toast.kind === "notice"}
+			use:portalToBody
 			role="status"
 			onmouseenter={toast.kind === "notice" ? pauseToastCountdown : undefined}
 			onmouseleave={toast.kind === "notice" ? resumeToastCountdown : undefined}
@@ -5550,11 +5551,12 @@ function formatDate(dateStr: string | null): string {
 	   --float-panel-bg，rose-500 换成 --destructive / --success。
 	   无描边：靠表面色差 + --shadow-lg 分层（状态只由图标胶囊和进度条承载）。
 	   底部居中：底部浮条是 MD3 snackbar 的标准位，也避开顶部通知区。 */
+	/* 两种形态各占一处（owner 2026-12-06 确认）：
+	     轻提示 → 屏幕上方正中（短反馈，不压住正在读的内容）
+	     通知   → 右上角（可能需要读几秒，放边角不挡主内容）
+	   公共部分只留与位置无关的样式。 */
 	.toast {
 		position: fixed;
-		bottom: 2rem;
-		left: 50%;
-		transform: translate(-50%, 0);
 		width: min(25rem, calc(100vw - 2rem));
 		display: flex;
 		flex-direction: column;
@@ -5564,18 +5566,66 @@ function formatDate(dateStr: string | null): string {
 		background: var(--float-panel-bg);
 		color: var(--deep-text);
 		box-shadow: var(--shadow-lg);
-		animation: toastIn 0.3s ease-out;
 		z-index: 9999;
+	}
+
+	/* 轻提示：上方正中。留出与页头之间的呼吸距离——
+	   贴着视口顶端会读成"系统横幅"，而不是一条操作反馈。 */
+	.toast.is-toast {
+		top: 5.5rem;
+		left: 50%;
+		transform: translate(-50%, 0);
+		animation: toastInTop 0.24s ease-out;
+	}
+
+	/* 通知：右上角，向下堆叠。顶部与右侧都留出与页面边缘的距离。 */
+	.toast.is-notice {
+		top: 2rem;
+		right: 2rem;
+		animation: toastInSide 0.24s ease-out;
+	}
+
+	@keyframes toastInTop {
+		from {
+			opacity: 0;
+			transform: translate(-50%, -0.5rem);
+		}
+		to {
+			opacity: 1;
+			transform: translate(-50%, 0);
+		}
+	}
+
+	@keyframes toastInSide {
+		from {
+			opacity: 0;
+			transform: translateX(0.5rem);
+		}
+		to {
+			opacity: 1;
+			transform: translateX(0);
+		}
 	}
 
 	/* 轻提示：一个短保气泡，不是需要处理的通知。
 	   宽度收到内容本身，圆角取胶囊，去掉面板感——它 2.4 秒就走，
 	   与通知长得一样会让人误以为要读、要关。 */
+	/* 轻提示是页面之外的一层系统反馈，因此用**反色块**：
+	     底色取 --deep-text、文字取 --card-bg，两者本身互为反色，
+	     浅色下是深块白字、深色下是亮块深字，两种模式都不与卡片混淆。
+	   之前两种模式都撞色（浅色白+白、深色 0.25+0.23），
+	   只靠 1px 阴影分层，看起来像页头自己粘了一条。 */
 	.toast.is-toast {
 		width: auto;
 		max-width: min(28rem, calc(100vw - 2rem));
-		border-radius: 999px;
-		box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 0.18));
+		border-radius: 1rem;
+		background: var(--deep-text);
+		color: var(--card-bg);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.24);
+	}
+
+	.toast.is-toast .toast-icon {
+		color: inherit;
 	}
 
 	.toast.is-toast .toast-row {
@@ -5741,19 +5791,6 @@ function formatDate(dateStr: string | null): string {
 		}
 		to {
 			transform: scaleX(0);
-		}
-	}
-
-	/* 底部居中弹入：X 轴保持 -50% 的居中位移，只在 Y 轴上滑。
-	   若沿用旧的 translateX(100%) 帧，动画期间会把居中的浮条甩到右侧 */
-	@keyframes toastIn {
-		from {
-			opacity: 0;
-			transform: translate(-50%, 0.75rem);
-		}
-		to {
-			opacity: 1;
-			transform: translate(-50%, 0);
 		}
 	}
 

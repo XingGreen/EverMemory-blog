@@ -239,9 +239,15 @@ Rules:
 - **The reply to "did it work" is a toast; the reply to "why didn't it" is a notice.** A failure
   carries a reason the reader needs time to parse, so it is always a notice — even when it is
   one line.
-- **Position is not part of this distinction.** Both live in the same slot at the bottom centre;
-  the owner's earlier requests to put the toast at the top centre and a notice at the top right
-  describe a split that no longer exists — see §U0 0.2.1 / 0.2.2 in `todo.md`.
+- **Each lives in its own corner (owner, 2026-12-06).** The light toast sits at the **top
+  centre**, 5.5rem down so it clears the page header; the notice sits at the **top right**,
+  2rem in from both edges. They no longer share a slot, so a failure notice never lands on top
+  of a "saved" confirmation.
+- **The light toast is an inverted surface.** Background `--deep-text`, text `--card-bg` — two
+  tokens that are already each other's opposite, so the pair flips with the theme. A white pill
+  on a white card (light mode) or `0.25` on `0.23` (dark mode) reads as a bar the header pinned
+  to itself rather than as feedback floating above the page. This is the one place an accent-free
+  block of ink is correct: the toast is system feedback, not page content.
 
 Implementation: `showToast(message, type, duration?, undo?)` in `AdminDashboard.svelte` routes
 on `undo != null || duration >= 5000`. Call sites did not change.
