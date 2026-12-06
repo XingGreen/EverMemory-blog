@@ -132,10 +132,7 @@ async function uploadFile(file: File) {
 		});
 		if (!res.ok) {
 			const body = await res.json().catch(() => ({}));
-			onToast?.(
-				body.message || i18n(I18nKey.adminMediaUploadFailed),
-				"error",
-			);
+			onToast?.(body.message || i18n(I18nKey.adminMediaUploadFailed), "error");
 			return;
 		}
 		onToast?.(
@@ -652,7 +649,11 @@ onMount(() => {
 		{/if}
 
 		{#if dragging && writable}
-			<div class="media-drop" aria-hidden="true">{i18n(I18nKey.adminMediaDropHint)}</div>
+			<!-- 虚线框贴住卡片（absolute），提示文字单独 sticky 在视口内：
+			     工作区比滚动视口高得多，文字若随框居中会落到一两千像素之外。 -->
+			<div class="media-drop" aria-hidden="true">
+				<span class="media-drop-hint">{i18n(I18nKey.adminMediaDropHint)}</span>
+			</div>
 		{/if}
 	</div>
 </AdminPage>
@@ -1329,18 +1330,31 @@ onMount(() => {
 		gap: 0.5rem;
 	}
 
-	/* 拖拽覆盖层：整块虚线，无额外配色 */
+	/* 拖拽覆盖层：整块虚线，无额外配色。
+	   absolute + inset:0，让虚线框与卡片边界严丝合缝（fixed 会脱离容器、
+	   压到侧栏与窗口边缘）。 */
 	.media-drop {
 		position: absolute;
 		inset: 0;
 		z-index: 20;
-		display: grid;
-		place-items: center;
 		pointer-events: none;
 		border: 2px dashed var(--primary);
 		border-radius: 0.75rem;
 		color: var(--primary);
 		background: color-mix(in srgb, var(--card-bg) 92%, transparent);
 		font-size: var(--admin-fs-body, 0.875rem);
+	}
+
+	/* 提示文字：框可以很长，文字必须停在看得见的地方。
+	   工作区实测 1900px+ 而滚动视口只有 924px，若让文字随框居中，
+	   它会落在视口之外。sticky + 视口高度的一半把它钉在可见区中央。 */
+	.media-drop-hint {
+		position: sticky;
+		top: 45vh;
+		display: block;
+		width: 100%;
+		text-align: center;
+		/* sticky 需要非 static 的父级有高度参照，这里用自身外边距抵掉首行偏移 */
+		margin-top: 0;
 	}
 </style>
