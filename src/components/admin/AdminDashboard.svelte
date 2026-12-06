@@ -261,21 +261,36 @@ const TOAST_MS = 2400;
 /** 达到这个时长即视为「需要阅读」，走通知形态 */
 const NOTICE_MIN_MS = 5000;
 
-let toast = $state<{
+/**
+ * 提示条队列。
+ *
+ * 每个条目自带定时器与暂停状态：一条被暂停不影响别的条继续倒计时，
+ * 这是单槽实现做不到的。
+ *
+ * 合并规则（owner 2026-11-30 下达）：**同类合并、异类并列**。
+ * 「同类」= 同样的 kind + type + message —— 例如连点两次复制，
+ * 不该叠出两条一模一样的「链接已复制」。异类各自独立展示，互不顶替。
+ */
+interface ToastItem {
+	id: number;
 	message: string;
 	type: "success" | "error";
 	kind: ToastKind;
-} | null>(null);
-let toastUndo = $state<ToastUndo | null>(null);
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
-/** 当前提示条总时长，暂停后据此重新计时 */
-let toastDuration = $state(6000);
-/** 递增即重建进度条元素，让倒计时动画从 100% 重播 */
-let toastProgressKey = $state(0);
-/** 悬停/按住期间暂停，进度条停在满值 */
-let toastPaused = $state(false);
-/** 是否在提示条内按下过：window 级松开只在此为真时恢复，避免别处点击误触发 */
-let toastPressed = false;
+	undo: ToastUndo | null;
+	duration: number;
+	/** 递增即重建进度条元素，让倒计时从 100% 重播 */
+	progressKey: number;
+	paused: boolean;
+	timer: ReturnType<typeof setTimeout> | null;
+}
+
+let toasts = $state<ToastItem[]>([]);
+let toastSeq = 0;
+/** 是否在某个提示条内按下过：window 级松开只在此为真时恢复 */
+let toastPressedId: number | null = null;
+
+/** 队列上限：再多就没人看，也会把屏幕铺满 */
+const TOAST_QUEUE_LIMIT = 4;
 // 环境变量页保存栏状态：由 SecretManager 上报，保存栏渲染在
 // AdminPage 的 footer 槽位（滚动容器之外，始终可见）
 let secretSaveState = $state<{
@@ -1937,30 +1952,69 @@ function showToast(
 	   「保存失败，错误详情」显式传了 10 秒，自然落在通知。 */
 	const needsReading = undo != null || (duration ?? 0) >= NOTICE_MIN_MS;
 	const kind: ToastKind = needsReading ? "notice" : "toast";
+	const ms =
+		kind === "toast"
+			? TOAST_MS
+			: undo
+				? Math.max(duration ?? 6000, 8000)
+				: (duration ?? 6000);
 
-	toast = { message, type, kind };
-	toastUndo = undo ?? null;
-	/* 带撤回的通知至少留 8 秒：默认对「读完→判断→点撤回」太紧 */
-	if (kind === "toast") {
-		toastDuration = TOAST_MS;
-	} else {
-		toastDuration = undo
-			? Math.max(duration ?? 6000, 8000)
-			: (duration ?? 6000);
-	}
-	toastPaused = false;
-	toastPressed = false;
 	if (type === "error") {
 		console.error("[Toast] Error:", message);
 	}
-	startToastCountdown();
+
+	/* 同类合并：完全相同的 kind+type+message 只保留一条，重置它的计时。
+	   连续点两次同一个按钮，不该叠出两条一模一样的提示。 */
+	const same = toasts.find(
+		(t) => t.kind === kind && t.type === type && t.message === message,
+	);
+	if (same) {
+		if (same.timer) clearTimeout(same.timer);
+		same.duration = ms;
+		same.undo = undo ?? null;
+		same.paused = false;
+		same.progressKey += 1;
+		same.timer = setTimeout(() => removeToast(same.id), ms);
+		return;
+	}
+
+	const item: ToastItem = {
+		id: ++toastSeq,
+		message,
+		type,
+		kind,
+		undo: undo ?? null,
+		duration: ms,
+		progressKey: 0,
+		paused: false,
+		timer: null,
+	};
+	item.timer = setTimeout(() => removeToast(item.id), ms);
+
+	/* 超出上限先淘汰最旧的一条，并清掉它的定时器 */
+	toasts = [...toasts, item];
+	while (toasts.length > TOAST_QUEUE_LIMIT) {
+		const dropped = toasts[0];
+		if (dropped.timer) clearTimeout(dropped.timer);
+		dropped.timer = null;
+		toasts = toasts.slice(1);
+	}
+}
+
+/** 从队列移除并清理定时器 */
+function removeToast(id: number) {
+	const target = toasts.find((t) => t.id === id);
+	if (target?.timer) clearTimeout(target.timer);
+	toasts = toasts.filter((t) => t.id !== id);
 }
 
 /** 执行撤回并关闭通知；失败时保留通知并提示原因 */
-async function runToastUndo() {
-	const action = toastUndo;
+/** 执行撤回并关闭该条通知；失败时提示原因 */
+async function runToastUndo(id: number) {
+	const t = toasts.find((x) => x.id === id);
+	const action = t?.undo;
 	if (!action) return;
-	closeToast();
+	removeToast(id);
 	try {
 		await action.run();
 	} catch (e) {
@@ -1971,58 +2025,40 @@ async function runToastUndo() {
 	}
 }
 
-/** 启动（或重启）倒计时：进度条回满 100%，按总时长走完即自动关闭 */
-function startToastCountdown() {
-	// 先清除上一个定时器，避免旧定时器提前关掉新提示
-	if (toastTimer) {
-		clearTimeout(toastTimer);
-	}
-	toastProgressKey += 1;
-	toastTimer = setTimeout(() => {
-		toast = null;
-		toastTimer = null;
-	}, toastDuration);
-}
-
-/** 悬停/按住：清掉定时器，进度条回满并静止 */
-function pauseToastCountdown() {
-	if (!toast || toastPaused) return;
-	toastPaused = true;
-	if (toastTimer) {
-		clearTimeout(toastTimer);
-		toastTimer = null;
+/** 悬停/按住：清掉该条的定时器，进度条回满并静止 */
+function pauseToast(id: number) {
+	const t = toasts.find((x) => x.id === id);
+	if (!t || t.paused) return;
+	t.paused = true;
+	if (t.timer) {
+		clearTimeout(t.timer);
+		t.timer = null;
 	}
 	// 重建进度条元素，去掉 running 后停在 scaleX(1)
-	toastProgressKey += 1;
+	t.progressKey += 1;
 }
 
-/** 移开/松开：进度条回满，按原时长重新倒计时 */
-function resumeToastCountdown() {
-	if (!toast || !toastPaused) return;
-	toastPaused = false;
-	startToastCountdown();
+/** 移开/松开：该条按原时长重新计时 */
+function resumeToast(id: number) {
+	const t = toasts.find((x) => x.id === id);
+	if (!t || !t.paused) return;
+	t.paused = false;
+	if (t.timer) clearTimeout(t.timer);
+	t.progressKey += 1;
+	t.timer = setTimeout(() => removeToast(id), t.duration);
 }
 
-function pauseToastOnPress() {
-	toastPressed = true;
-	pauseToastCountdown();
+function pauseToastOnPress(id: number) {
+	toastPressedId = id;
+	pauseToast(id);
 }
 
-/** window 级松开：只处理「提示条内按下、在别处松开」的情况 */
+/** window 级松开：只处理「在某条内按下、在别处松开」的情况 */
 function resumeToastOnRelease() {
-	if (!toastPressed) return;
-	toastPressed = false;
-	resumeToastCountdown();
-}
-
-function closeToast() {
-	// 手动关闭后必须清掉残留定时器，否则下一次提示会被提前关掉
-	if (toastTimer) {
-		clearTimeout(toastTimer);
-		toastTimer = null;
-	}
-	toast = null;
-	toastUndo = null;
+	if (toastPressedId === null) return;
+	const id = toastPressedId;
+	toastPressedId = null;
+	resumeToast(id);
 }
 
 function formatDate(dateStr: string | null): string {
@@ -3158,52 +3194,74 @@ function formatDate(dateStr: string | null): string {
 		/>
 	{/if}
 
-	{#if toast}
-		<!-- 悬停/按住暂停倒计时；移开或松开即回满并按原时长重新计时 -->
-		<div
-			class={`toast ${toast.type}`}
-			class:is-toast={toast.kind === "toast"}
-			class:is-notice={toast.kind === "notice"}
-			use:portalToBody
-			role="status"
-			onmouseenter={toast.kind === "notice" ? pauseToastCountdown : undefined}
-			onmouseleave={toast.kind === "notice" ? resumeToastCountdown : undefined}
-			onmousedown={toast.kind === "notice" ? pauseToastOnPress : undefined}
-			ontouchstart={toast.kind === "notice" ? pauseToastOnPress : undefined}
-		>
-			<div class="toast-row">
-				<div class="toast-main">
-					<span class="toast-icon" aria-hidden="true">
-						<Icon
-							icon={toast.type === "success" ? "material-symbols:check" : "material-symbols:error-outline"}
-							size="md"
-						/>
-					</span>
-					<span class="toast-message">{toast.message}</span>
-				</div>
-				{#if toastUndo}
-					<button class="toast-undo" onclick={runToastUndo}>
-						{toastUndo.label}
-					</button>
-				{/if}
-				<!-- 轻提示不给关闭钮：它 2.4s 就走，加个按钮只会让人以为需要处理 -->
-				{#if toast.kind === "notice"}
-					<button class="toast-close" onclick={closeToast} aria-label="关闭通知">
-						<Icon icon="material-symbols:close" size="sm" />
-					</button>
-				{/if}
+	<!-- 提示条队列：同类合并、异类并列。
+	     轻提示画在上方正中、通知画在右上角，但两者共用同一个容器——
+	     位置由各自的 .is-toast / .is-notice 决定，容器只负责纵向堆叠。 -->
+
+{#snippet toastItem(item: ToastItem)}
+	<div
+		class={`toast ${item.type}`}
+		class:is-toast={item.kind === "toast"}
+		class:is-notice={item.kind === "notice"}
+		role="status"
+		onmouseenter={item.kind === "notice" ? () => pauseToast(item.id) : undefined}
+		onmouseleave={item.kind === "notice" ? () => resumeToast(item.id) : undefined}
+		onmousedown={item.kind === "notice" ? () => pauseToastOnPress(item.id) : undefined}
+		ontouchstart={item.kind === "notice" ? () => pauseToastOnPress(item.id) : undefined}
+	>
+		<div class="toast-row">
+			<div class="toast-main">
+				<span class="toast-icon" aria-hidden="true">
+					<Icon
+						icon={item.type === "success" ? "material-symbols:check" : "material-symbols:error-outline"}
+						size="md"
+					/>
+				</span>
+				<span class="toast-message">{item.message}</span>
 			</div>
-			{#if toast.kind === "notice"}
-				<div class="toast-progress" aria-hidden="true">
-					{#key toastProgressKey}
-						<div
-							class="toast-progress-bar"
-							class:running={!toastPaused}
-							style:animation-duration={`${toastDuration}ms`}
-						></div>
-					{/key}
-				</div>
+			{#if item.undo}
+				<button class="toast-undo" onclick={() => runToastUndo(item.id)}>
+					{item.undo.label}
+				</button>
 			{/if}
+			<!-- 轻提示不给关闭钮：它 2.4s 就走，加个按钮只会让人以为需要处理 -->
+			{#if item.kind === "notice"}
+				<button class="toast-close" onclick={() => removeToast(item.id)} aria-label="关闭通知">
+					<Icon icon="material-symbols:close" size="sm" />
+				</button>
+			{/if}
+		</div>
+		{#if item.kind === "notice"}
+			<div class="toast-progress" aria-hidden="true">
+				{#key item.progressKey}
+					<div
+						class="toast-progress-bar"
+						class:running={!item.paused}
+						style:animation-duration={`${item.duration}ms`}
+					></div>
+				{/key}
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+	<!-- 两组容器各占一处，互不干涉：
+	     轻提示在上方正中、通知在右上角。
+	     用两个容器而不是一个带 :has() 的容器——两类同时存在时，
+	     单容器只能选一个位置，另一种会被挤到错误的地方。 -->
+	{#if toasts.some((t) => t.kind === "toast")}
+		<div class="toast-stack is-top" use:portalToBody>
+			{#each toasts.filter((t) => t.kind === "toast") as item (item.id)}
+				{@render toastItem(item)}
+			{/each}
+		</div>
+	{/if}
+
+	{#if toasts.some((t) => t.kind === "notice")}
+		<div class="toast-stack is-side" use:portalToBody>
+			{#each toasts.filter((t) => t.kind === "notice") as item (item.id)}
+				{@render toastItem(item)}
+			{/each}
 		</div>
 	{/if}
 
@@ -5551,12 +5609,38 @@ function formatDate(dateStr: string | null): string {
 	   --float-panel-bg，rose-500 换成 --destructive / --success。
 	   无描边：靠表面色差 + --shadow-lg 分层（状态只由图标胶囊和进度条承载）。
 	   底部居中：底部浮条是 MD3 snackbar 的标准位，也避开顶部通知区。 */
-	/* 两种形态各占一处（owner 2026-12-06 确认）：
-	     轻提示 → 屏幕上方正中（短反馈，不压住正在读的内容）
+	/* 队列容器：两种形态各占一处，容器负责堆叠
+	     轻提示 → 上方正中（短反馈，不压住正在读的内容）
 	     通知   → 右上角（可能需要读几秒，放边角不挡主内容）
-	   公共部分只留与位置无关的样式。 */
-	.toast {
+	   容器只定位与排布，具体形态由条目的 .is-toast / .is-notice 决定。 */
+	.toast-stack {
 		position: fixed;
+		z-index: 9999;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		pointer-events: none;
+	}
+
+	/* 轻提示：上方正中。
+	   .admin-main 从 24px（= .admin-container 的 1.5rem 内距）开始，
+	   提示条落在留白之下才不像压在卡片上；再叠 1.5rem 内距即 48px。 */
+	.toast-stack.is-top {
+		top: 3rem;
+		left: 50%;
+		transform: translateX(-50%);
+		align-items: center;
+	}
+
+	/* 通知：右上角 */
+	.toast-stack.is-side {
+		top: 1.5rem;
+		right: 1.5rem;
+		align-items: flex-end;
+	}
+
+	.toast {
+		position: relative;
 		width: min(25rem, calc(100vw - 2rem));
 		display: flex;
 		flex-direction: column;
@@ -5566,26 +5650,14 @@ function formatDate(dateStr: string | null): string {
 		background: var(--float-panel-bg);
 		color: var(--deep-text);
 		box-shadow: var(--shadow-lg);
-		z-index: 9999;
+		pointer-events: auto;
 	}
 
-	/* 轻提示：上方正中。
-	   .admin-main 从 24px（= .admin-container 的 1.5rem 内距）开始，
-	   所以提示条要落在**这条留白之下**才不像压在卡片上；
-	   再叠一个 1.5rem 内距即 48px，视觉上才与卡片顶边有明确间隔。
-	   写字面值而非 var(--admin-gutter)：toast portal 到 body，
-	   该变量声明在 .admin-shell 上，脱离子树后取不到、会退化成视口高度。 */
 	.toast.is-toast {
-		top: 3rem;
-		left: 50%;
-		transform: translate(-50%, 0);
 		animation: toastInTop 0.24s ease-out;
 	}
 
-	/* 通知：右上角，同样用 1.5rem（原因同上）。 */
 	.toast.is-notice {
-		top: 1.5rem;
-		right: 1.5rem;
 		animation: toastInSide 0.24s ease-out;
 	}
 
