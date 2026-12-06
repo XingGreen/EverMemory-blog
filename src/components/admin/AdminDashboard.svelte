@@ -248,7 +248,24 @@ let deleteTrigger: HTMLElement | null = null;
  */
 type ToastUndo = { label: string; run: () => void | Promise<void> };
 
-let toast = $state<{ message: string; type: "success" | "error" } | null>(null);
+/**
+ * 提示条的两种形态（docs/ADMIN_UI.md 与 owner 2026-12-05 的区分）：
+ *   toast   轻提示：无倒计时、无进度条、无关闭钮，约 2.4s 自行消失。
+ *           用于「做完了」这类只需一眼确认的反馈。
+ *   notice  通知：有倒计时进度条、可暂停、可手动关闭。
+ *           用于需要读几个字才能判断的场合（失败原因、同步进度、带撤回的删除）。
+ * 判据不是颜色而是「要不要读」：带 undo 或显式时长 ≥ 5s 的都是通知。
+ */
+type ToastKind = "toast" | "notice";
+const TOAST_MS = 2400;
+/** 达到这个时长即视为「需要阅读」，走通知形态 */
+const NOTICE_MIN_MS = 5000;
+
+let toast = $state<{
+	message: string;
+	type: "success" | "error";
+	kind: ToastKind;
+} | null>(null);
 let toastUndo = $state<ToastUndo | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** 当前提示条总时长，暂停后据此重新计时 */
@@ -1912,13 +1929,25 @@ async function handleConfirmDelete() {
 function showToast(
 	message: string,
 	type: "success" | "error",
-	duration = 6000,
+	duration?: number,
 	undo?: ToastUndo,
 ) {
-	toast = { message, type };
+	/* 分流：没给时长、也不带撤回 → 轻提示；否则是通知。
+	   调用点无需改动——「保存成功」这类自然落在轻提示，
+	   「保存失败，错误详情」显式传了 10 秒，自然落在通知。 */
+	const needsReading = undo != null || (duration ?? 0) >= NOTICE_MIN_MS;
+	const kind: ToastKind = needsReading ? "notice" : "toast";
+
+	toast = { message, type, kind };
 	toastUndo = undo ?? null;
-	/* 带撤回的通知至少留 8 秒：默认 6 秒对「读完→判断→点撤回」太紧 */
-	toastDuration = undo ? Math.max(duration, 8000) : duration;
+	/* 带撤回的通知至少留 8 秒：默认对「读完→判断→点撤回」太紧 */
+	if (kind === "toast") {
+		toastDuration = TOAST_MS;
+	} else {
+		toastDuration = undo
+			? Math.max(duration ?? 6000, 8000)
+			: (duration ?? 6000);
+	}
 	toastPaused = false;
 	toastPressed = false;
 	if (type === "error") {
@@ -3133,11 +3162,13 @@ function formatDate(dateStr: string | null): string {
 		<!-- 悬停/按住暂停倒计时；移开或松开即回满并按原时长重新计时 -->
 		<div
 			class={`toast ${toast.type}`}
+			class:is-toast={toast.kind === "toast"}
+			class:is-notice={toast.kind === "notice"}
 			role="status"
-			onmouseenter={pauseToastCountdown}
-			onmouseleave={resumeToastCountdown}
-			onmousedown={pauseToastOnPress}
-			ontouchstart={pauseToastOnPress}
+			onmouseenter={toast.kind === "notice" ? pauseToastCountdown : undefined}
+			onmouseleave={toast.kind === "notice" ? resumeToastCountdown : undefined}
+			onmousedown={toast.kind === "notice" ? pauseToastOnPress : undefined}
+			ontouchstart={toast.kind === "notice" ? pauseToastOnPress : undefined}
 		>
 			<div class="toast-row">
 				<div class="toast-main">
@@ -3154,19 +3185,24 @@ function formatDate(dateStr: string | null): string {
 						{toastUndo.label}
 					</button>
 				{/if}
-				<button class="toast-close" onclick={closeToast} aria-label="关闭通知">
-					<Icon icon="material-symbols:close" size="sm" />
-				</button>
+				<!-- 轻提示不给关闭钮：它 2.4s 就走，加个按钮只会让人以为需要处理 -->
+				{#if toast.kind === "notice"}
+					<button class="toast-close" onclick={closeToast} aria-label="关闭通知">
+						<Icon icon="material-symbols:close" size="sm" />
+					</button>
+				{/if}
 			</div>
-			<div class="toast-progress" aria-hidden="true">
-				{#key toastProgressKey}
-					<div
-						class="toast-progress-bar"
-						class:running={!toastPaused}
-						style:animation-duration={`${toastDuration}ms`}
-					></div>
-				{/key}
-			</div>
+			{#if toast.kind === "notice"}
+				<div class="toast-progress" aria-hidden="true">
+					{#key toastProgressKey}
+						<div
+							class="toast-progress-bar"
+							class:running={!toastPaused}
+							style:animation-duration={`${toastDuration}ms`}
+						></div>
+					{/key}
+				</div>
+			{/if}
 		</div>
 	{/if}
 
@@ -5530,6 +5566,20 @@ function formatDate(dateStr: string | null): string {
 		box-shadow: var(--shadow-lg);
 		animation: toastIn 0.3s ease-out;
 		z-index: 9999;
+	}
+
+	/* 轻提示：一个短保气泡，不是需要处理的通知。
+	   宽度收到内容本身，圆角取胶囊，去掉面板感——它 2.4 秒就走，
+	   与通知长得一样会让人误以为要读、要关。 */
+	.toast.is-toast {
+		width: auto;
+		max-width: min(28rem, calc(100vw - 2rem));
+		border-radius: 999px;
+		box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 0.18));
+	}
+
+	.toast.is-toast .toast-row {
+		padding: 0.5rem 1rem;
 	}
 
 	.toast-row {
