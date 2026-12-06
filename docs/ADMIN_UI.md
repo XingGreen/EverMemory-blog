@@ -220,6 +220,32 @@ decision belongs; a row is for finding things.
 Buttons are not links. A `<button>` never shows an underline — not in its resting state and not
 on hover. Underlines are reserved for actual links (`<a href>`).
 
+## 7b. Feedback: toast vs notice
+
+Two shapes, chosen by whether the reader has to **think**, not by colour.
+
+| | Light toast | Notice |
+| :--- | :--- | :--- |
+| Duration | ~2.4s, fixed | 5–10s, or until dismissed |
+| Countdown bar | none | yes, pausable on hover |
+| Close button | none | yes |
+| Shape | pill, content width | panel, `min(25rem, 100vw - 2rem)` |
+| Use for | "done" — save succeeded, link copied, file deleted | anything that must be read: a failure reason, sync progress, a delete with undo |
+
+Rules:
+
+- **No timeout and no close button on a short confirmation.** A pill that carries a
+  progress bar and an × reads as something requiring a decision; 2.4 seconds later it is gone.
+- **The reply to "did it work" is a toast; the reply to "why didn't it" is a notice.** A failure
+  carries a reason the reader needs time to parse, so it is always a notice — even when it is
+  one line.
+- **Position is not part of this distinction.** Both live in the same slot at the bottom centre;
+  the owner's earlier requests to put the toast at the top centre and a notice at the top right
+  describe a split that no longer exists — see §U0 0.2.1 / 0.2.2 in `todo.md`.
+
+Implementation: `showToast(message, type, duration?, undo?)` in `AdminDashboard.svelte` routes
+on `undo != null || duration >= 5000`. Call sites did not change.
+
 ## 7a. Icon states (admin only)
 
 Icon fill encodes selection state, and nothing else:
