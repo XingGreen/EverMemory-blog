@@ -5569,13 +5569,14 @@ function formatDate(dateStr: string | null): string {
 		z-index: 9999;
 	}
 
-	/* 轻提示：上方正中，距顶 5.5rem。
-	   这个值在 2026-12-03 就定过（给页头留出呼吸距离），后来被误改回 1.5rem。
-	   卡片本身贴着视口顶边，间距太小会让提示条看起来粘在卡片上沿。
+	/* 轻提示：上方正中。
+	   .admin-main 从 24px（= .admin-container 的 1.5rem 内距）开始，
+	   所以提示条要落在**这条留白之下**才不像压在卡片上；
+	   再叠一个 1.5rem 内距即 48px，视觉上才与卡片顶边有明确间隔。
 	   写字面值而非 var(--admin-gutter)：toast portal 到 body，
 	   该变量声明在 .admin-shell 上，脱离子树后取不到、会退化成视口高度。 */
 	.toast.is-toast {
-		top: 5.5rem;
+		top: 3rem;
 		left: 50%;
 		transform: translate(-50%, 0);
 		animation: toastInTop 0.24s ease-out;
