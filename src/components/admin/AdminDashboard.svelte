@@ -5569,19 +5569,20 @@ function formatDate(dateStr: string | null): string {
 		z-index: 9999;
 	}
 
-	/* 轻提示：上方正中。留出与页头之间的呼吸距离——
-	   贴着视口顶端会读成"系统横幅"，而不是一条操作反馈。 */
+	/* 轻提示：上方正中，边距与页面水平内边距一致（--admin-gutter = 1.5rem）。
+	   这里写字面值而不是 var(--admin-gutter)：toast portal 到 body，
+	   该变量声明在 .admin-shell 上，脱离子树后取不到、会退化成视口高度。 */
 	.toast.is-toast {
-		top: 5.5rem;
+		top: 1.5rem;
 		left: 50%;
 		transform: translate(-50%, 0);
 		animation: toastInTop 0.24s ease-out;
 	}
 
-	/* 通知：右上角，向下堆叠。顶部与右侧都留出与页面边缘的距离。 */
+	/* 通知：右上角，同样用 1.5rem（原因同上）。 */
 	.toast.is-notice {
-		top: 2rem;
-		right: 2rem;
+		top: 1.5rem;
+		right: 1.5rem;
 		animation: toastInSide 0.24s ease-out;
 	}
 
