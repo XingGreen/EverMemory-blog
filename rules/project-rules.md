@@ -2,26 +2,11 @@
 
 Full form of the rules summarized in [`AGENTS.md`](../AGENTS.md).
 
-## Workflow (overrides everything else in this file)
+## Workflow
 
-Set by the repository owner on 2026-11-10. Where these three rules conflict with any other
-section here, in `AGENTS.md`, in `docs/`, or with practice carried over from earlier sessions,
-these rules win and the older wording is void.
-
-1. **Fix bugs on sight.** A defect found while working on a task is fixed in that same pass.
-   Do not log it for later and do not ship it as a caveat in the report. Stop first only if the
-   fix would fall outside the scope table in §1.
-2. **A failed fix is reverted, never patched by hand.** When a change does not achieve its stated
-   goal, revert it to the last known-good state and report. Do not keep editing on top of a broken
-   attempt: a hand-written patch over a wrong change tends to add a second defect while hiding the
-   first. Revert first (`git revert`, or `git checkout <good> -- <file>`), confirm the file is back
-   to the good state, then restart from a fresh diagnosis.
-3. **Every change gets its own branch.** Create the feature branch before the first edit, however
-   small the change, and commit there. No direct commits to `master`, no finished work left
-   uncommitted.
-4. **Merge when done.** Squash the finished branch to one commit, merge, delete the branch
-   (local and remote), switch back, `git pull`. Do not park a completed branch waiting for
-   approval; only the destructive operations in §3 need a report first.
+The workflow rules — fix on sight, revert a failed fix, one branch per change, merge when done,
+and the two ledgers — live in [`rules/workflow.md`](./workflow.md). Read that file before
+starting; it is the single source for those rules and their arbitration order.
 
 ## 1. Scope of change
 
@@ -40,8 +25,7 @@ inside what was asked.
 - **Decide and execute.** Routine code edits, file organisation, and formatting are decided and
   run directly — do not ask for permission.
 - When a standard, style, or architecture question is unclear, read `docs/ADMIN_UI.md` for
-  anything visual under `/admin/`, and the existing implementation for everything else. The
-  reference project is a source for how things are wired, never for how they look.
+  anything visual under `/admin/`, and the existing implementation for everything else.
 - Stop and report only when: the instruction conflicts with the real system behaviour (would
   crash or corrupt data), or the action touches sensitive data or destructive Git operations.
 - Never invent values. Never ship placeholders: `<xxx>`, `TBD`, "to be filled in", "not
@@ -58,15 +42,11 @@ inside what was asked.
 
 ## 3. Git policy
 
-- Never develop on `master`. Create a feature branch first.
-- Granular commits inside the branch are fine.
-- **Before merging, clean the branch**: squash or rebase until one coherent commit remains.
-  Confirm the history is clean, then merge.
-- Merge squashed so `master` receives exactly one commit per iteration. One task must not leave
-  fragments on the main branch.
-- After merging: delete the branch locally and remotely, switch back, `git pull`, then start the
-  next task.
-- Run the normal branch → commit → squash-merge → delete → push flow without asking.
+Branching, squash-merge, branch deletion and the post-merge pull live in
+[`rules/workflow.md`](./workflow.md) §3–4.
+
+- Never push. Commits, merges and branch cleanup stay local; deleting a remote branch is a push
+  and is prohibited.
 - Stop and report before destructive Git operations: force push, `reset --hard`, rewriting
   published history, or deleting an unmerged branch. Rewriting published history requires a
   backup branch, explicit approval, and `git push --force-with-lease`.
@@ -202,36 +182,60 @@ to re-derive it.
   because the reference element has none is not reuse: the reference solved a different problem,
   and the track is what tells the user the options belong together.
 
-## 10. Reference projects
+## 10. License and attribution
 
-Two reference projects, two jobs, never interchangeable:
+**The license boundary is absolute.** This project is MIT. Some third-party projects are
+GPL-3.0-only; never copy their source files, stylesheets, class names, component names, or CSS
+values verbatim into a tracked file. Never commit their screenshots, DOM dumps, or copied
+markup. Reading their source to understand an interaction is allowed; transcribing it is not.
+When an interaction can only be reproduced by copying, stop and report which one and why.
 
-| Project | License | What it settles | What it never settles |
-| :--- | :--- | :--- | :--- |
-| **Shirone** | MIT | Engineering: directory layout, naming, build wiring, test shape, rule framing | visual design |
-| **flare-stack-blog** | GPL-3.0-only | Admin design base: layout intent, interaction patterns, information architecture, and the measurements that go with them (type sizes, spacing, control heights, panel geometry) | this project's code |
+**Inspiration is not lineage.** `docs/ADMIN_UI.md` is this project's own vocabulary and the
+place coherence is checked. Attribution required by a third-party license stays in the README
+and in `LICENSE`; no upstream name, link or trace goes into a self-built module.
 
-**Read flare-stack-blog rendered, not transcribed.** Its dashboard is the design base for
-everything under `/admin/`. Compare against the running instance, not against a screenshot
-committed to this repository and not against this repository's current rendering of the same
-page — the AS-IS layout here is not the contract.
+**No machine paths in tracked files.** Never commit absolute paths, usernames, or paths that
+only exist on your machine. Tracked text refers to external references by a neutral name.
 
-**The license boundary is absolute.** This project is MIT; flare-stack-blog is GPL-3.0-only.
-Borrow the *idea* and write the *implementation*:
+## 11. Failure handling
 
-- Never copy its source files, stylesheets, class names, component names, or CSS values verbatim
-  into a tracked file.
-- Never commit its screenshots, DOM dumps, or copied markup. Debug captures stay untracked and
-  dot-prefixed at the repository root, covered by the existing `.gitignore` rules.
-- Reading its source to understand an interaction is allowed; transcribing it is not. When an
-  interaction can only be reproduced by copying, stop and report which one and why.
+Default: **revert**. A fix is the exception, and only under the conditions below.
 
-**Inspiration is not lineage.** `docs/ADMIN_UI.md` remains this project's own vocabulary and the
-place coherence is checked. The README credit to flare-stack-blog is required attribution for a
-design *starting point*, and coexisting with the "no upstream lineage in self-built modules"
-rule is intentional: no upstream name, link or trace goes into a module, and the credit stays in
-the README.
+### Severity
 
-**Paths stay local.** Machine paths for both reference projects are recorded under `.workbuddy/`
-(gitignored), never in `AGENTS.md`, `rules/`, `docs/` or `README*`. Text in tracked files says
-"the reference project", and names it only where the license or the attribution requires it.
+- **S1** — data corruption, security, credentials, auth, payments, or a core flow unavailable.
+  Revert or disable the feature immediately; do not spend time evaluating its value.
+- **S2** — a major feature broken with a workaround, or a visible regression on a common path.
+- **S3** — a minor or cosmetic regression.
+
+### Decision process
+
+1. **Freeze.** Stop merging and deploying. Keep logs, the failing version, and the error text.
+2. **Classify.** S1 skips diagnosis; go to step 5.
+3. **Attribute, time-boxed to 30 minutes.** Use `git diff` / `git log` / `git bisect` and the
+   error stack to decide whether this change caused the bug. If the bug predates the change,
+   treat it as a separate issue and do not block the release.
+4. **Decide.**
+   - Cause not confirmed within 30 minutes → revert.
+   - Confirmed, but the fix touches auth, payments, data writes, needs a dependency or a
+     migration, or is larger than about a third of the original change → revert.
+   - Confirmed, small, testable, and rollback is harder than the fix → fix forward.
+   - Irreversible change (data migration, published API contract) → forward-fix with a
+     compensating plan; never blind-revert.
+5. **Execute.**
+   - Revert with `git revert` or by restoring the known-good version; never hand-write a reverse
+     patch. Confirm the files are really back to the good state.
+   - Roll back everything the change touched: code, configuration, migrations, caches, CDN,
+     feature flags, scheduled jobs.
+   - Fix forward on a separate branch: write a failing test first, fix, run the full validation,
+     then merge.
+6. **Record.** State which option was chosen and why. Add the missing test or monitor that
+   would have caught it. Append the outcome to the task ledger.
+
+### Anti-patterns
+
+- Keeping a broken feature because of sunk cost.
+- Stacking patches during an incident.
+- Reverting without checking causality, and undoing unrelated work.
+- Reverting code but leaving data, config, or caches behind.
+- Closing the incident without a regression test.

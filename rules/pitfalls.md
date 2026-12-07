@@ -86,7 +86,9 @@ touching icons, styles, the build pipeline, or the dev server.
   and give inputs `width: 100%; min-width: 0` so the browser's intrinsic size cannot push
   the row wider than its container.
 
-## Tooling (Windows)
+## Tooling traps (Windows only)
+
+These apply only when developing on Windows; skip this section on macOS and Linux.
 
 - **PowerShell does not support `2>nul`.** `nul` is a DOS device name; the redirect is parsed
   before execution and the command fails with `NotSupportedException` without ever running.

@@ -1,44 +1,20 @@
 # Admin UI Standards
 
-The dashboard's own design system. It replaced "copy whatever the reference project did" as the
-source of truth on 2026-11-10. When this document and an existing component disagree, the
-component is wrong.
+The dashboard's own design system.
 
-Scope: everything under `/admin/` — pages, panels, modals, editors. The public blog is out of
-scope and keeps its own hue-driven theme.
+## 0. Source of truth
 
-## 0. Where the numbers come from
+The measurements below are fixed by this document. A screen is checked against them, not against
+another project's rendering: when a page and this document disagree, the page is wrong.
 
-The dashboard's **design base is flare-stack-blog** (GPL-3.0-only; see
-[`rules/project-rules.md`](../rules/project-rules.md) §9). Its rendered dashboard — not this
-project's current rendering, and not a screenshot in this repository — is the reference for
-layout intent, interaction patterns, information architecture, and the measurements underneath
-them: type sizes, spacing, control heights, panel geometry.
+## 1. Scope
 
-So when a rule below and the reference disagree about a **number**, the reference wins and this
-file is corrected in the same pass (cite the measured value in the commit message). This file
-still wins on **coherence**: five type sizes, one spacing scale, one accent colour, and the
-forbidden list exist so that twenty screens do not drift into twenty vocabularies. Matching the
-reference means adopting its proportions, not pasting four of its screens and keeping four page
-headers.
-
-Never copy its source, stylesheets or class names into a committed file. Measure, then write the
-implementation against the tokens below.
-
-## 1. Why this file exists
-
-The dashboard grew from four different page-header implementations and four page-title sizes
-(28 / 24 / 21 / 20px), because each page was copied from a different screen of the reference
-project. Copying a screen copies its result, not its reason, so every page was locally sensible
-and collectively incoherent.
-
-The fix is not "try harder per page". It is: define the vocabulary once, implement it once, and
-make pages fill it in.
+Everything under `/admin/` — pages, panels, modals, editors. The public blog is out of scope and
+keeps its own hue-driven theme.
 
 ## 2. Tokens
 
 Defined in `src/styles/admin.css` and inherited by everything inside `.admin-shell`.
-Components must not invent local substitutes.
 
 | Token | Value | Use |
 | :--- | :--- | :--- |
@@ -52,11 +28,10 @@ Components must not invent local substitutes.
 | `--admin-fs-data` | `0.6875rem` | machine data, always with `--font-mono` |
 
 Spacing is a closed set: **4 / 8 / 12 / 16 / 24 / 32 px** (`0.25 / 0.5 / 0.75 / 1 / 1.5 / 2rem`).
-A value outside this set needs a comment explaining why the scale cannot express it.
 
 ## 3. Typography
 
-Five sizes, no others. A sixth size is how the drift started.
+Five sizes, no others.
 
 | Role | Size / weight | Notes |
 | :--- | :--- | :--- |
@@ -118,8 +93,7 @@ Forbidden:
 
 ## 5. Primitives
 
-`src/components/admin/ui/` holds the shared, restyle-free pieces. Pages import them; pages do
-not restyle them.
+`src/components/admin/ui/` holds the shared, restyle-free pieces.
 
 ### `PageHeader`
 
@@ -142,19 +116,18 @@ not restyle them.
 ### `FloatField`
 
 Floating-label input. Props: `label`, `value` (`$bindable`), `type?`, `hint?`, `disabled?`,
-`placeholder?`. Owns its label↔input binding so callers never re-implement the float animation.
+`placeholder?`. Owns its label↔input binding.
 
 ### `AdminPage` (one level up, in `src/components/admin/`)
 
 The page shell: card, `PageHeader`, one scroll region, optional footer. The page supplies
-content; it does not draw its own heading or a second sticky bar.
+content.
 
 ### List rows and filter rows
 
-These are **not** extracted components, and this document should not pretend otherwise. Each
-list page owns its row grid and filter row, because the fields differ per page (`--post-rail-w`
-in `PostList`, the two-column workspace in `TaxonomyManager`, the table in `LinksPage`). Follow
-the shape instead of importing:
+These are **not** extracted components. Each list page owns its row grid and filter row, because
+the fields differ per page (`--post-rail-w` in `PostList`, the two-column workspace in
+`TaxonomyManager`, the table in `LinksPage`). The shape:
 
 ```
 title                                                      state
@@ -173,7 +146,7 @@ description                                  ·  category · .md      time
 
 A page with more than about eight peer sections does not get a horizontal tab bar. Tabs that do
 not fit get clipped, and a clipped tab strip with a hidden scrollbar means sections stop
-existing for anyone without a trackpad — this happened to the settings page with 24 items.
+existing for anyone without a trackpad.
 
 Use a vertical rail instead:
 
@@ -191,15 +164,14 @@ The settings page is the reference implementation (`CONFIG_GROUPS` → `settings
 
 Every page is: `PageHeader` → optional `Toolbar` → one scroll region → optional footer.
 
-`AdminPage` is now only a shell: card, one scroll region, optional footer, and it renders
-`PageHeader` for its heading. It is not a header implementation of its own.
+`AdminPage` is the shell: card, one scroll region, optional footer, and it renders `PageHeader`
+for its heading.
 
 - Only the scroll region scrolls. Header, toolbar and footer are fixed.
 - Every interactive element has a hover state the eye can catch. On dark surfaces a background
   step alone (`--btn-regular-bg` → `-hover`) moves one lightness stop and reads as nothing:
   pair it with a 1px inset ring or a border colour change. Inputs carry a resting border
   (`--input-border`), not a transparent one.
-- A page may not add a second sticky bar, a second hairline, or its own padding overrides.
 - Empty and error states live inside the scroll region and use `ui-btn` variants.
 
 ## 7. Actions
@@ -249,9 +221,6 @@ Rules:
   to itself rather than as feedback floating above the page. This is the one place an accent-free
   block of ink is correct: the toast is system feedback, not page content.
 
-Implementation: `showToast(message, type, duration?, undo?)` in `AdminDashboard.svelte` routes
-on `undo != null || duration >= 5000`. Call sites did not change.
-
 ## 7a. Icon states (admin only)
 
 Icon fill encodes selection state, and nothing else:
@@ -265,7 +234,7 @@ This rule applies to the admin dashboard only; the public blog keeps its own con
 
 ## 8. Forbidden list
 
-These are the specific patterns this document exists to stop:
+Forbidden patterns:
 
 1. A new header implementation, or a new page-title size.
 2. Tinted status pills.
@@ -285,43 +254,3 @@ These are the specific patterns this document exists to stop:
    - 「前两环通了才能取」→「App 安装到哪个账号」
    - 「用于签发 JWT 的私钥」→「只保存在本地，不会上传」
    - 「用它签出的 JWT 会被 GitHub 校验」→「上传后需要点一次『验证连接』」
-
-## 9. Migration
-
-The order is deliberate: hardest page first, so the primitives get stress-tested before the easy
-pages cement them.
-
-1. `PageHeader` extracted; post list migrated (done).
-2. Settings — four-section layout, the most bespoke surface.
-3. Sync — migrated (done). Two panes inside one card: the header is the primitive, the left list
-   repeats `ListRow`'s shape (title over mono path, status word at the right edge), and the right
-   pane owns the only other horizontal rule on the screen.
-4. Taxonomy — migrated (done). Its shell `AdminPage` now delegates the heading to the primitive,
-   so the sessions and env pages inherit it in the same move; the list's status pills became
-   words. Remaining debt: the page still sizes everything off its own `--tx-unit`.
-5. Secrets — migrated (done). Nested cards are gone (the page is the card), the local `.btn`
-   vocabulary was replaced by `ui-btn`, the "all configured" bar is ink and only the unfinished
-   state is accent-coloured, and leak severities are words rather than tinted pills. The form
-   itself: a group title never shares a line with its hint, each group carries a `done / total`
-   count, each field shows its env var name in mono (click to copy), and placeholders hold
-   format examples only — never status. The GitHub group can also **check the credentials against
-   GitHub** (`POST`-free `GET /api/admin/secrets/probe`, 60s cache): sign a JWT, read the branch
-   with an installation token, list installations, report each stage separately.
-6. Links — migrated (done). Status is a word, the save bar's three coloured states collapsed into
-   accent-for-unsaved and ink-for-saved, and two dead selectors were dropped.
-7. History and the editor — migrated (done). These keep their own workspace bars rather than
-   `PageHeader` — they hold a back button and a document title, not a page title. Both bars are
-   now 72px tall with the gutter padding and one hairline, so switching between the two does not
-   shift the layout, and their save/restore buttons are the same size.
-
-## 10. Known debt
-
-- `TaxonomyManager` still sizes everything from `--tx-unit`; it needs its own pass.
-- `AdminDashboard` (the shell) still holds page-specific styles for several screens. They move
-  into their pages as those pages are touched.
-- The handshake receipt is written server-side and is Chinese-only, same as the `description`
-  fields in `admin-secrets.ts`. Localising it means returning structured facts instead of a
-  sentence — worth doing only if the admin is ever meant to run in another language.
-
-Each migration is one branch, one commit, with before/after screenshots. A page is migrated
-when it imports the primitives and passes without local overrides.

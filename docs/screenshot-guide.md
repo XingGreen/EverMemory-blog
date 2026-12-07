@@ -9,53 +9,69 @@ by item.
 
 ## 1. Locate a browser
 
-Chrome and Edge both support `--headless=new`. Do not hardcode install paths; resolve them
-at run time:
+Chrome, Edge and Chromium all support `--headless=new`. Do not hardcode install paths; resolve
+`CHROME_PATH` at run time, or use a binary already on `PATH`:
 
-```powershell
-$cands = @(
-  "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-  "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-  "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
-)
-$chrome = $cands | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-if (-not $chrome) { throw "No Chrome or Edge found. Set CHROME_PATH." }
-```
+- Linux: `google-chrome`, `chromium` or `chromium-browser`
+- macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
+- Windows: `chrome.exe` or `msedge.exe`, usually under `Program Files`
 
-Set `CHROME_PATH` to point at a specific binary when needed.
+Set `CHROME_PATH` when the binary is not on `PATH`.
 
 ## 2. Conventions
 
-- Write temporary artifacts to a scratch directory outside the repository, for example
-  `Join-Path $env:TEMP "blog-screenshots"`.
+- Write temporary artifacts outside the repository, for example `${TMPDIR:-/tmp}/blog-screenshots`
+  (POSIX) or `$env:TEMP\blog-screenshots` (PowerShell).
 - `screenshots/` is gitignored. Never commit screenshots.
 - Report the final path to the user; the image is a deliverable.
 
 ## 3. Capture a URL
 
-```powershell
-$t = Join-Path $env:TEMP "blog-screenshots"
-New-Item -ItemType Directory -Force -Path $t | Out-Null
-& $chrome `
-  --headless=new --disable-gpu --hide-scrollbars `
-  --window-size=1440,900 `
-  --user-data-dir="$t\profile" `
-  --screenshot="$t\shot.png" `
+POSIX shell:
+
+```bash
+OUT="${TMPDIR:-/tmp}/blog-screenshots"; mkdir -p "$OUT"
+"$CHROME_PATH" --headless=new --disable-gpu --hide-scrollbars \
+  --window-size=1440,900 \
+  --user-data-dir="$OUT/profile" \
+  --screenshot="$OUT/shot.png" \
   "http://localhost:4321/"
-if (Test-Path "$t\shot.png") { "OK: " + (Get-Item "$t\shot.png").Length + " bytes" } else { "FAILED" }
+```
+
+PowerShell:
+
+```powershell
+$out = Join-Path $env:TEMP "blog-screenshots"
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+& $env:CHROME_PATH --headless=new --disable-gpu --hide-scrollbars `
+  --window-size=1440,900 `
+  --user-data-dir="$out\profile" `
+  --screenshot="$out\shot.png" `
+  "http://localhost:4321/"
 ```
 
 Confirm the dev server is running first with `pnpm dev`, and that port 4321 is listening.
 
 ## 4. Capture a local HTML file
 
-Use a `file:///` URL with forward slashes:
+Use a `file:///` URL with forward slashes.
+
+POSIX shell:
+
+```bash
+HTML="$PWD/page.html"
+"$CHROME_PATH" --headless=new --disable-gpu --hide-scrollbars \
+  --window-size=1440,900 --user-data-dir="$OUT/profile" \
+  --screenshot="$OUT/shot.png" "file://$HTML"
+```
+
+PowerShell:
 
 ```powershell
-& $chrome --headless=new --disable-gpu --hide-scrollbars `
-  --window-size=1440,900 --user-data-dir="$t\profile" `
-  --screenshot="$t\shot.png" `
-  "file:///$(($t -replace '\\','/'))/page.html"
+& $env:CHROME_PATH --headless=new --disable-gpu --hide-scrollbars `
+  --window-size=1440,900 --user-data-dir="$out\profile" `
+  --screenshot="$out\shot.png" `
+  "file:///$(($out -replace '\\','/'))/page.html"
 ```
 
 ## 5. Flags
@@ -73,10 +89,10 @@ Unverified here: true full-page capture (give `--window-size` enough height inst
 
 ## 6. Pitfalls
 
-1. Chrome writes progress lines to stderr, which PowerShell renders as a red
-   `NativeCommandError`. It is not a failure — verify with `Test-Path` and the file size.
-2. Ignore unrelated Chrome log lines.
-3. Quote paths containing spaces or non-ASCII characters; invoke with `&`.
+1. Chrome and Edge write progress lines to stderr. In PowerShell this surfaces as a red
+   `NativeCommandError`; it is not a failure — verify with the file's existence and size.
+2. Ignore unrelated browser log lines.
+3. Quote paths containing spaces or non-ASCII characters.
 4. Reuse one `--user-data-dir`. If it is locked, use another directory or kill the stale
    headless process.
 

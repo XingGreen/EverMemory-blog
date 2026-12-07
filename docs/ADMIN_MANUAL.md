@@ -134,7 +134,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 # 输出：一段 URL 安全的高熵随机串
 
 # 3. 将私钥 PEM 转为 Base64（用于 Vercel 的 GITHUB_PRIVATE_KEY）
-node -e "console.log(require('fs').readFileSync('.key/emblog-ghapp.2026-07-29.private-key.pem').toString('base64'))"
+node -e "console.log(require('fs').readFileSync('.key/your-app.private-key.pem').toString('base64'))"
 ```
 
 > `GITHUB_APP_CLIENT_ID` / `GITHUB_APP_CLIENT_SECRET` 不需要生成，直接在 GitHub App 设置页复制。
@@ -319,7 +319,7 @@ GITHUB_OWNER=YourName
 GITHUB_REPO=YourRepo
 GITHUB_BRANCH=master
 GITHUB_INSTALLATION_ID=149804847
-GITHUB_PRIVATE_KEY_PATH=.key/emblog-ghapp.2026-07-29.private-key.pem
+GITHUB_PRIVATE_KEY_PATH=.key/your-app.private-key.pem
 
 # GitHub OAuth 登录（与上方同一个 App 的 Client ID / Secret）
 GITHUB_APP_CLIENT_ID=Iv23li...
@@ -525,7 +525,7 @@ GitHub App 的私钥可以有多份。要确认本地 `.key/*.pem` 和 GitHub �
 node -e "
   const fs = require('fs');
   const crypto = require('crypto');
-  const pk = crypto.createPublicKey(fs.readFileSync('.key/emblog-ghapp.2026-07-29.private-key.pem'));
+  const pk = crypto.createPublicKey(fs.readFileSync('.key/your-app.private-key.pem'));
   const der = pk.export({type:'spki', format:'der'});
   console.log('SHA256:', crypto.createHash('sha256').update(der).digest('base64'));
 "
