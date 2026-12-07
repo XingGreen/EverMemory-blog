@@ -60,7 +60,8 @@ A finished task is appended to `APPROVAL.md` by the agent, immediately, under
 the header of the round it belongs to — the owner ticks the box, the agent
 never does. It is a *separate* file from `todo.md` and the two never merge:
 `todo.md` holds what is outstanding or failed, `APPROVAL.md` holds what shipped
-and awaits human sign-off.
+and awaits human sign-off. Both ledgers are local-only and gitignored; create
+them if they do not exist.
 
 Group entries by conversation round, append new rounds at the end, never
 rewrite earlier ones, and state the evidence (commit hash, measurement) instead
@@ -72,7 +73,8 @@ already knows; recording it is the agent's job.
 Every task that was NOT executed — failed and deferred, proposed but not
 confirmed, skipped, or forgotten — must be recorded in the project's `.todo`
 file. No omissions: the ledger is the single source of truth for outstanding
-work.
+work. `todo.md` and `.todo` are local-only and gitignored; create them if
+absent.
 
 When a request carries a long or complex task list, record the whole list in
 `todo.md` before starting: the agent runtime's own task tool may not hold a

@@ -174,7 +174,6 @@ On the hosting platform, set the build command to `pnpm build` and the output di
 - [`docs/ADMIN_MANUAL.md`](./docs/ADMIN_MANUAL.md) — admin usage and environment variables
 - [`docs/EMERGENCY_OPS.md`](./docs/EMERGENCY_OPS.md) — emergency operations
 - [`src/config/README.md`](./src/config/README.md) — configuration reference
-- [`todo.md`](./todo.md) — pending work and known issues
 
 ## License and Compliance
 

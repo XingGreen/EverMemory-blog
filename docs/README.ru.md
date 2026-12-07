@@ -174,7 +174,6 @@ pnpm build
 - [`docs/ADMIN_MANUAL.md`](./ADMIN_MANUAL.md) — использование панели и переменные окружения
 - [`docs/EMERGENCY_OPS.md`](./EMERGENCY_OPS.md) — аварийные операции
 - [`src/config/README.md`](../src/config/README.md) — описание настроек
-- [`todo.md`](../todo.md) — незавершённые задачи и известные проблемы
 
 ## Лицензия и соответствие
 

@@ -33,7 +33,7 @@ inside what was asked.
 - Everything written into documentation must be verifiable in the repository or confirmed by the
   user. When a fact cannot be checked, ask.
 - A plan means listing the work, not doing one item at a time. Related bugs found along the way
-  are fixed in the same pass, and finished items are ticked off in `todo.md`.
+  are fixed in the same pass, and finished items are ticked off in `todo.md` (local-only).
 
 - **Long task lists live in `todo.md`.** When a request arrives with many items (a multi-section
   sweep, a migration checklist), write the complete list into `todo.md` before the first edit and

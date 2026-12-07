@@ -174,7 +174,6 @@ pnpm build
 - [`docs/ADMIN_MANUAL.md`](./ADMIN_MANUAL.md) — 後台使用與環境變數設定
 - [`docs/EMERGENCY_OPS.md`](./EMERGENCY_OPS.md) — 應急操作
 - [`src/config/README.md`](../src/config/README.md) — 設定項目說明
-- [`todo.md`](../todo.md) — 待辦與已知問題
 
 ## 授權與合規
 
