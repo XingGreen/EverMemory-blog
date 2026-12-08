@@ -387,13 +387,14 @@ POST /api/admin/delete/
 git status
 git diff src/content/posts/
 
-# 手动提交并推送（dev server 网络出问题时的兜底）
+# 手动提交（dev server 网络出问题时的兜底）
 git add src/content/posts/my-post.md
 git commit -m "update post: my-post via local"
+# 推送由仓库所有者在终端执行；agent 不执行 git push
 git push
 ```
 
-推送后 Vercel 会自动重新部署。
+仓库所有者推送后，Vercel 会自动重新部署。
 
 ***
 

@@ -51,8 +51,8 @@ uncommitted in the working tree.
 
 When the branch is complete and verified, squash it into one commit, merge,
 delete the local branch, switch back, and `git pull`. Never push; remote branch
-deletion is also a push and is prohibited. Do not park a finished branch
-waiting for a go-ahead.
+deletion is also a push and is prohibited. A one-off exception requires explicit
+owner authorization. Do not park a finished branch waiting for a go-ahead.
 
 ## 5. Approval ledger, kept separate from the task ledger
 

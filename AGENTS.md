@@ -192,9 +192,9 @@ one coherent commit, and confirm the history is clean first. Merge squashed so
 `master` gets exactly one commit per iteration. Afterwards delete the branch,
 switch back, and `git pull`. Run this normal flow without asking (workflow
 rules: [`rules/workflow.md`](./rules/workflow.md) §3–4). Stop and report before
-destructive Git operations: force push, `reset --hard`, rewriting published
-history, or deleting an unmerged branch. Rewriting published history needs a
-backup branch, explicit approval, and `--force-with-lease`. Commit messages:
+destructive Git operations: `reset --hard`, rewriting local history, or deleting
+an unmerged branch. A one-off push exception requires explicit owner
+authorization, a backup branch, and `--force-with-lease`. Commit messages:
 one short subject line, body at most two lines describing only what changed —
 no narrative, no conversation traces.
 

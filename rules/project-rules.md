@@ -47,9 +47,9 @@ Branching, squash-merge, branch deletion and the post-merge pull live in
 
 - Never push. Commits, merges and branch cleanup stay local; deleting a remote branch is a push
   and is prohibited.
-- Stop and report before destructive Git operations: force push, `reset --hard`, rewriting
-  published history, or deleting an unmerged branch. Rewriting published history requires a
-  backup branch, explicit approval, and `git push --force-with-lease`.
+- Stop and report before destructive Git operations: `reset --hard`, rewriting local history, or
+  deleting an unmerged branch. A one-off push exception requires explicit owner authorization, a
+  backup branch, and `git push --force-with-lease`.
 - Commit messages: one short subject line; body at most two lines, only what changed. No
   reasoning, no narrative, no conversation traces.
 - Stage only the files this change touches; avoid `git add -A` when unrelated edits exist.
