@@ -57,7 +57,7 @@ When rules collide, the higher entry wins:
    ([`rules/workflow.md`](./rules/workflow.md) §10).
 4. **Workflow rules** — [`rules/workflow.md`](./rules/workflow.md): fix bugs as
    they surface, revert failed fixes, one branch per change, merge immediately,
-   the APPROVAL/todo ledgers, modularise long lists, stay on task, screenshot
+   the todo ledger, modularise long lists, stay on task, screenshot
    report template, fix stale rules, use written rules. Read the file before
    acting; it holds the 13 numbered rules.
 5. **Default principles** — this file.

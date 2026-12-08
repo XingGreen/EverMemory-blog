@@ -54,19 +54,11 @@ delete the local branch, switch back, and `git pull`. Never push; remote branch
 deletion is also a push and is prohibited. A one-off exception requires explicit
 owner authorization. Do not park a finished branch waiting for a go-ahead.
 
-## 5. Approval ledger, kept separate from the task ledger
+## 5. No approval ledger
 
-A finished task is appended to `APPROVAL.md` by the agent, immediately, under
-the header of the round it belongs to — the owner ticks the box, the agent
-never does. It is a *separate* file from `todo.md` and the two never merge:
-`todo.md` holds what is outstanding or failed, `APPROVAL.md` holds what shipped
-and awaits human sign-off. Both ledgers are local-only and gitignored; create
-them if they do not exist.
-
-Group entries by conversation round, append new rounds at the end, never
-rewrite earlier ones, and state the evidence (commit hash, measurement) instead
-of a subjective claim. Do not ask the owner to transcribe work the agent
-already knows; recording it is the agent's job.
+Commit history is the record of shipped work. Do not maintain a separate
+approval file; the owner reviews the commits directly. `todo.md` remains the
+only local ledger, and it holds outstanding or failed work only.
 
 ## 6. Task ledger
 

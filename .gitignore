@@ -116,8 +116,7 @@ docs/todo/单管理员博客：初始化、会话与凭据安全设计.md
 # 文章历史快照（运行时数据，走 persist-store；本地开发也是派生数据）
 src/content/.revisions/
 
-# 内部过程记录（审批、任务台账、交接），仅本地保留
-/APPROVAL.md
+# 内部过程记录（任务台账、交接），仅本地保留
 /todo.md
 /.todo
 /HANDOVER.md
