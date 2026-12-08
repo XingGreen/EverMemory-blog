@@ -91,7 +91,7 @@ Declared in `tsconfig.json`: `@components/*`, `@assets/*`, `@constants/*`, `@uti
 
 ## Tests
 
-Vitest in a Node environment (`tests/`). 24 files, 293 cases. Coverage focuses on the admin
+Vitest in a Node environment (`tests/`). 24 files. Coverage focuses on the admin
 toolchain, where mistakes are expensive.
 
 **Auth and sessions**

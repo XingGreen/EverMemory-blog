@@ -100,7 +100,7 @@ These apply only when developing on Windows; skip this section on macOS and Linu
 
 ## Admin UI
 
-- **`.admin-content` applies `zoom: clamp(1, 0.07vw/1px, 1.5)`.** Inside that subtree,
+- **`.admin-content` applies a fixed zoom step (`--admin-zoom`: 1 / 1.05 / 1.15 / 1.3).** Inside that subtree,
   `getBoundingClientRect()` returns scaled coordinates, so `position: fixed` offsets are scaled
   a second time and drift with distance. Any fixed overlay (row menu, tooltip, dropdown) must be
   portalled to `document.body`.

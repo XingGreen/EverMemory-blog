@@ -240,7 +240,7 @@ node -e "console.log(require('fs').readFileSync('.key/your-app.private-key.pem')
 
 ### 3.7 密钥配置
 
-路径：`/admin/secrets`
+路径：`/admin/env/`
 
 后台集中管理服务端密钥的页面，共 **15 项**，按三组归类：
 
@@ -422,7 +422,7 @@ git push
 | `TURNSTILE_SECRET_KEY`   | 可选 | 字符串             | `0x4AAAAAAA...`          |
 
 > 配置完环境变量记得 **Redeploy** 一次。
-> ⚠️ 线上密钥页（`/admin/secrets`）只能**查看状态**，不能改值（生产文件系统只读）——改值请走 Vercel 环境变量。
+> ⚠️ 线上密钥页（`/admin/env/`）只能**查看状态**，不能改值（生产文件系统只读）——改值请走 Vercel 环境变量。
 
 ### 6.2 重新部署触发条件
 

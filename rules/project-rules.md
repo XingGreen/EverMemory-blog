@@ -124,7 +124,7 @@ narrow viewports, and reduced-motion where relevant; `astro check` does not pars
 `npx biome check <files>`. When reviewing a diff, treat each new `!important` as needing an
 allowed scenario plus a boundary comment; reject the rest.
 
-**Existing occurrences (~540) are grandfathered.** Constrain new code only; do not sweep
+**Existing occurrences are grandfathered.** Constrain new code only; do not sweep
 them. When touching a grandfathered declaration for other reasons, add the boundary comment
 if the ownership is clear, and leave it alone otherwise.
 
