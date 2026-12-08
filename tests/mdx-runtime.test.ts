@@ -20,7 +20,7 @@ function mdxBody(rel: string): string {
 describe("MDX 运行时渲染", () => {
 	it("friends.mdx：.map 列表与全部动态内容真实渲染", async () => {
 		const html = await renderMdxRuntime(
-			mdxBody("src/content/posts/friends.mdx"),
+			mdxBody("src/content/spec/friends.mdx"),
 		);
 
 		/* notes.map(...) 渲染出全部 4 条注意事项——降级管线永远做不到的部分 */

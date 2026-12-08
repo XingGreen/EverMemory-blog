@@ -54,7 +54,7 @@ describe("MDX 降级通道", () => {
 	}, 60000);
 
 	it("整篇 JSX 的页面不把 JS 源码当正文铺开", async () => {
-		const raw = readFileSync("src/content/posts/friends.mdx", "utf8");
+		const raw = readFileSync("src/content/spec/friends.mdx", "utf8");
 		const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
 		const html = await renderMdxFallback(body);
 
