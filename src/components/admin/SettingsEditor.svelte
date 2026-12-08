@@ -93,7 +93,7 @@ $effect(() => {
 			</div>
 		{:else}
 			<div class="editor-status rebuild-tip">
-				<Icon icon="material-symbols:schedules" class="tab-icon" />
+				<Icon icon="material-symbols:schedule" class="tab-icon" />
 				保存会改源码，需要重新构建站点后才在前台生效
 			</div>
 		{/if}

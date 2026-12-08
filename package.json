@@ -3,8 +3,10 @@
   "type": "module",
   "version": "6.13.5",
   "scripts": {
+    "predev": "node scripts/generate-icons.js",
     "dev": "node scripts/dev.mjs",
     "start": "node --max-old-space-size=4096 ./node_modules/astro/bin/astro.mjs dev",
+    "precheck": "node scripts/generate-icons.js",
     "check": "astro check",
     "test": "vitest",
     "test:run": "vitest run",
@@ -18,6 +20,7 @@
     "taxonomy-sync": "npx tsx scripts/validate-taxonomy.ts --sync",
     "subset-fonts": "npx tsx scripts/subset-fonts.ts",
     "pagefind": "npx tsx scripts/run-pagefind.ts",
+    "pretype-check": "node scripts/generate-icons.js",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",
     "env:tool": "node scripts/env-tool.mjs",

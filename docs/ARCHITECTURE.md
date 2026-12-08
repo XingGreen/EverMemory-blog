@@ -225,8 +225,11 @@ which is what previously risked rate limits.
 `scripts/site-root.ts` resolves that root (`dist/client`, `.vercel/output/static`, or
 `dist`), so font subsetting and Pagefind target the directory that is actually deployed.
 
-Generated icon, LQIP, and GitHub card data are committed; the admin config snapshot is not.
-Regenerate with `pnpm icons`, `pnpm lqips`, `pnpm github-cards`, or `pnpm snapshot`.
+LQIP and GitHub card data are committed; the icon table and the admin config snapshot are not —
+both are regenerated from source, the icons by `pnpm icons` (also run by `predev`, `precheck`,
+`pretype-check`, and the `icons` build task) and the snapshot by `pnpm snapshot`. A name that
+does not resolve makes the generator exit non-zero, so a typo fails the build instead of
+rendering an empty icon.
 
 ## Deployment
 

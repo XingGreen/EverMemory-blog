@@ -65,48 +65,25 @@ function getAllFiles(dir, extensions = [".svelte", ".astro", ".ts", ".js"]) {
 }
 
 /**
- * 从文件内容中提取图标名称
+ * 图标名前缀白名单，直接由 ICON_SETS 推导，避免两处维护。
+ */
+const PREFIX_PATTERN = Object.keys(ICON_SETS).join("|");
+
+/**
+ * 从文件内容中提取图标名称。
+ *
+ * 只认「白名单前缀 + 冒号 + 名称」的字符串字面量。这一条同时覆盖了所有真实写法
+ * （`icon="…"`、`name="…"`、配置对象里的 `icon: "…"`、三元表达式、
+ * `getIconSvg("…")`），而前缀白名单挡住了 `twitter:card` 这类非图标值——
+ * 因此不需要再剔除 `<meta>`，注释里的 `set:icon` 也不会被误判成引用。
  */
 function extractIconNames(content) {
-	const icons = new Set();
+	const pattern = new RegExp(
+		`["'\`]((?:${PREFIX_PATTERN}):[a-z0-9_-]+)["'\`]`,
+		"gi",
+	);
 
-	// 剔除 <meta> 标签：其 name/property 属性（如 twitter:card）与图标格式冲突，会被误判为图标调用
-	const cleaned = content.replace(/<meta\b[^>]*>/gi, "");
-
-	// 匹配各种图标使用模式
-	const patterns = [
-		// icon="xxx:yyy" 或 icon='xxx:yyy'
-		/icon=["']([a-z0-9_-]+:[a-z0-9_-]+)["']/gi,
-		// icon: "xxx:yyy" 或 icon: 'xxx:yyy' (TS/JS 配置对象)
-		// 同时覆盖 iconOutline / iconFilled 等以 icon 开头的成对状态字段，
-		// 使空心/实心两态都能被离线预生成（值必须是 "图标集:图标名" 才会命中，
-		// 因此 iconSize: "24" 之类不会误匹配）
-		/\bicon\w*\s*:\s*["']([a-z0-9_-]+:[a-z0-9_-]+)["']/gi,
-		// icon={`xxx:yyy`}
-		/icon=\{[`"']([a-z0-9_-]+:[a-z0-9_-]+)[`"']\}/gi,
-		// name="xxx:yyy" (Astro 组件)
-		/name=["']([a-z0-9_-]+:[a-z0-9_-]+)["']/gi,
-		// getIconSvg("xxx:yyy") 或 getIconSvg('xxx:yyy')
-		/getIconSvg\(["']([a-z0-9_-]+:[a-z0-9_-]+)["']\)/gi,
-		// hasIcon("xxx:yyy")
-		/hasIcon\(["']([a-z0-9_-]+:[a-z0-9_-]+)["']\)/gi,
-		// 兜底：任意字符串字面量里的图标名。
-		// 覆盖上面都漏掉的形态，典型是三元表达式：
-		//   icon={cond ? "material-symbols:a" : "material-symbols:b"}
-		// 这里只要求 "前缀:名称" 的字符串且前缀属于已知图标集，
-		// 避免把 twitter:card 之类的非图标值误收。
-		/["'`]((?:material-symbols|fa7-solid|fa7-brands|fa7-regular|mdi|simple-icons|mingcute|svg-spinners):[a-z0-9_-]+)["'`]/gi,
-	];
-
-	for (const pattern of patterns) {
-		// 等价于 while ((m = pattern.exec(...)) !== null) 的惯用循环；
-		// matchAll 需要 /g 标志，上面所有 pattern 均带
-		for (const match of cleaned.matchAll(pattern)) {
-			icons.add(match[1]);
-		}
-	}
-
-	return icons;
+	return new Set(Array.from(content.matchAll(pattern), (match) => match[1]));
 }
 
 /**
@@ -229,7 +206,7 @@ export default iconSvgData;
  * 主函数
  */
 async function main(options = {}) {
-	const { quiet = false } = options;
+	const { quiet = false, strict = true } = options;
 	const log = quiet ? () => {} : console.log.bind(console);
 
 	log("🔍 扫描源文件中的图标使用...\n");
@@ -290,6 +267,11 @@ async function main(options = {}) {
 	log(`✅ 成功加载 ${successCount} 个图标`);
 	if (failCount > 0) {
 		log(`❌ 失败 ${failCount} 个图标: ${missing.join(", ")}`);
+		// 拼错只 warn 会一路进到线上：`material-symbols:schedules` 就是这么漏的，
+		// 界面渲染成占位圆圈而构建全绿。生成器是构建链的第一步，这里必须让构建失败。
+		if (strict) {
+			process.exitCode = 1;
+		}
 	}
 
 	// 生成输出文件：内容未变就不写盘。
@@ -330,7 +312,7 @@ function startWatch() {
 
 	const rebuild = async () => {
 		try {
-			const result = await main({ quiet: true });
+			const result = await main({ quiet: true, strict: false });
 			// 仅在产物内容变化时提示，避免无意义的刷屏
 			if (result.output !== lastOutput) {
 				lastOutput = result.output;
@@ -355,7 +337,7 @@ function startWatch() {
 	};
 
 	// 先跑一次，确保启动时产物是最新的
-	main({ quiet: true })
+	main({ quiet: true, strict: false })
 		.then((r) => {
 			lastOutput = r.output;
 			console.log(

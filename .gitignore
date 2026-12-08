@@ -109,6 +109,7 @@ docs/todo/单管理员博客：初始化、会话与凭据安全设计.md
 
 # WorkBuddy 项目数据（记忆与本地状态，不进仓库）
 .workbuddy/
+.workbuddy-ai/
 
 # 仓库内 pnpm store（沙箱内跑 pnpm 时被写进项目根，34MB 以上）
 .pnpm-store/
@@ -120,3 +121,7 @@ src/content/.revisions/
 /todo.md
 /.todo
 /HANDOVER.md
+
+# 图标表是构建产物：由 scripts/generate-icons.js 从源码扫描生成，
+# 改图标只需改组件，不再提交这张表。
+/src/constants/icons.ts
