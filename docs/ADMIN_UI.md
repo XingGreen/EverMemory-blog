@@ -212,9 +212,11 @@ Rules:
   carries a reason the reader needs time to parse, so it is always a notice — even when it is
   one line.
 - **Each lives in its own corner (owner, 2026-12-06).** The light toast sits at the **top
-  centre**, 5.5rem down so it clears the page header; the notice sits at the **top right**,
-  2rem in from both edges. They no longer share a slot, so a failure notice never lands on top
-  of a "saved" confirmation.
+  centre**, 3rem down — the main column already starts 24px in, and the toast adds its own
+  1.5rem inset, so it lands below the page header instead of on the card edge; the notice sits
+  at the **top right**, 1.5rem in from both edges. They no longer share a slot, so a failure
+  notice never lands on top of a "saved" confirmation. Both are portalled to `document.body`
+  because `.admin-content` applies a zoom.
 - **The light toast is an inverted surface.** Background `--deep-text`, text `--card-bg` — two
   tokens that are already each other's opposite, so the pair flips with the theme. A white pill
   on a white card (light mode) or `0.25` on `0.23` (dark mode) reads as a bar the header pinned
