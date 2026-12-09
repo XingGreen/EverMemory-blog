@@ -83,7 +83,11 @@ export const GET: APIRoute = async ({ request }) => {
 
 	const dest =
 		tx.next && /^\/admin(\/|$)/.test(tx.next) ? tx.next : "/admin/";
-	headers.set("Location", dest);
+	// 一次性标记：后台读到就弹「登录成功」，并从地址栏抹掉。
+	headers.set(
+		"Location",
+		`${dest}${dest.includes("?") ? "&" : "?"}login=ok`,
+	);
 	console.log(
 		`[Admin Auth] 登录成功 · provider=${provider.id} · user=${username} · id=${result.identity.id} · device=${describeDevice(request.headers.get("user-agent") || "")}`,
 	);

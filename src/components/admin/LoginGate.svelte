@@ -13,7 +13,7 @@ let breakglassEnabled = $state(false);
 /** 服务端配置错误（如缺签名密钥）：显示原因而不是反复尝试登录 */
 let configError = $state("");
 
-function enterDashboard(target?: string) {
+function enterDashboard(target?: string, justLoggedIn = false) {
 	// 只有真正登录成功才恢复「进后台即视为已登录」，退出标记到此才失效
 	clearLoggedOut();
 	sessionStorage.setItem("admin_verified", "true");
@@ -21,11 +21,16 @@ function enterDashboard(target?: string) {
 	// 若未登录时访问过后台深链（/admin/settings/…），登录后回跳原目标。
 	const dest = target || sessionStorage.getItem("admin_redirect") || "/admin/";
 	sessionStorage.removeItem("admin_redirect");
-	window.location.replace(dest);
+	// 带着一次性标记进后台，由后台弹「登录成功」并立刻把参数从地址栏抹掉。
+	// 只有真的刚登录才带：自动进入（会话仍有效）不该再提示一次。
+	const next = justLoggedIn
+		? `${dest}${dest.includes("?") ? "&" : "?"}login=ok`
+		: dest;
+	window.location.replace(next);
 }
 
 function handleVerify(success: boolean) {
-	if (success) enterDashboard();
+	if (success) enterDashboard(undefined, true);
 }
 
 onMount(async () => {

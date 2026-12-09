@@ -577,6 +577,7 @@ export const zh_CN: Translation = {
 	[Key.verifyUsername]: "用户名",
 	[Key.verifyPassword]: "密码",
 	[Key.verifyLogin]: "登录",
+	[Key.loginSuccess]: "登录成功",
 	[Key.verifyLoggingIn]: "登录中...",
 	[Key.verifyLockedCountdown]: "请 {seconds} 秒后重试",
 	[Key.verifyAvatarAlt]: "管理员头像",

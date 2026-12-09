@@ -597,6 +597,7 @@ export const ru: Translation = {
 	[Key.verifyUsername]: "Имя пользователя",
 	[Key.verifyPassword]: "Пароль",
 	[Key.verifyLogin]: "Войти",
+	[Key.loginSuccess]: "Вход выполнен",
 	[Key.verifyLoggingIn]: "Вход...",
 	[Key.verifyLockedCountdown]: "Повторите через {seconds} с",
 	[Key.verifyAvatarAlt]: "Аватар администратора",

@@ -211,17 +211,21 @@ Rules:
 - **The reply to "did it work" is a toast; the reply to "why didn't it" is a notice.** A failure
   carries a reason the reader needs time to parse, so it is always a notice — even when it is
   one line.
-- **Each lives in its own corner (owner, 2026-12-06).** The light toast sits at the **top
+- **Each lives in its own corner (owner, 2026-12-09).** The light toast sits at the **top
   centre**, 3rem down — the main column already starts 24px in, and the toast adds its own
   1.5rem inset, so it lands below the page header instead of on the card edge; the notice sits
-  at the **top right**, 1.5rem in from both edges. They no longer share a slot, so a failure
-  notice never lands on top of a "saved" confirmation. Both are portalled to `document.body`
-  because `.admin-content` applies a zoom.
-- **The light toast is an inverted surface.** Background `--deep-text`, text `--card-bg` — two
-  tokens that are already each other's opposite, so the pair flips with the theme. A white pill
-  on a white card (light mode) or `0.25` on `0.23` (dark mode) reads as a bar the header pinned
-  to itself rather than as feedback floating above the page. This is the one place an accent-free
-  block of ink is correct: the toast is system feedback, not page content.
+  at the **bottom right**, 1.5rem in from both edges, stacking upward from the corner. They
+  never share a slot, so a failure notice never lands on top of a "saved" confirmation. Both
+  are portalled to `document.body` because `.admin-content` applies a zoom.
+- **Both are inverted surfaces.** Background `--deep-text`, text `--card-bg` — two tokens that
+  are already each other's opposite, so the pair flips with the theme. A white panel on a white
+  card (light mode) or `0.25` on `0.23` (dark mode) reads as a bar the header pinned to itself
+  rather than as feedback floating above the page. Severity stays on the icon badge and the
+  countdown fill, never on the surface. This is the one place an accent-free block of ink is
+  correct: both shapes are system feedback, not page content.
+- **The countdown is a full-width strip on the panel's bottom edge.** It answers "how long do I
+  have", so it spans edge to edge; an inset bar reads as decoration. Track colour is
+  `currentColor` at 18%, so it stays visible on the inverted surface.
 
 ## 7a. Icon states (admin only)
 

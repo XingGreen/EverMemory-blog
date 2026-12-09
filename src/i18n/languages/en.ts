@@ -598,6 +598,7 @@ export const en: Translation = {
 	[Key.verifyUsername]: "Username",
 	[Key.verifyPassword]: "Password",
 	[Key.verifyLogin]: "Log In",
+	[Key.loginSuccess]: "Signed in",
 	[Key.verifyLoggingIn]: "Logging in...",
 	[Key.verifyLockedCountdown]: "Retry in {seconds}s",
 	[Key.verifyAvatarAlt]: "Admin avatar",

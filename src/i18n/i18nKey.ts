@@ -576,6 +576,7 @@ enum I18nKey {
 	verifyUsername = "verifyUsername",
 	verifyPassword = "verifyPassword",
 	verifyLogin = "verifyLogin",
+	loginSuccess = "loginSuccess",
 	verifyLoggingIn = "verifyLoggingIn",
 	verifyLockedCountdown = "verifyLockedCountdown",
 	verifyAvatarAlt = "verifyAvatarAlt",

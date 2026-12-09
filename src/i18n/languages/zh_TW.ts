@@ -579,6 +579,7 @@ export const zh_TW: Translation = {
 	[Key.verifyUsername]: "用戶名",
 	[Key.verifyPassword]: "密碼",
 	[Key.verifyLogin]: "登入",
+	[Key.loginSuccess]: "登入成功",
 	[Key.verifyLoggingIn]: "登入中...",
 	[Key.verifyLockedCountdown]: "請 {seconds} 秒後重試",
 	[Key.verifyAvatarAlt]: "管理員頭像",

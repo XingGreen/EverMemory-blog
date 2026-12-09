@@ -593,6 +593,7 @@ export const ja: Translation = {
 	[Key.verifyUsername]: "ユーザー名",
 	[Key.verifyPassword]: "パスワード",
 	[Key.verifyLogin]: "ログイン",
+	[Key.loginSuccess]: "ログインしました",
 	[Key.verifyLoggingIn]: "ログイン中...",
 	[Key.verifyLockedCountdown]: "{seconds} 秒後に再試行",
 	[Key.verifyAvatarAlt]: "管理者アバター",

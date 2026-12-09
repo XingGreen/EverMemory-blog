@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { adminConfig } from "@/config/adminConfig";
 import { backgroundWallpaper } from "@/config/backgroundWallpaper";
@@ -159,6 +159,13 @@ let isVerified = $state(
 		: false,
 );
 let adminUsername = $state("");
+/** 刚登录：等外壳通过验证后再弹「登录成功」，否则计时会在渲染前走完。
+    必须在组件初始化时就读地址栏——SPA 启动会把地址栏规范化成 /admin/，
+    到 onMount 时 ?login=ok 已经被抹掉了。 */
+let loginToastPending = $state(
+	typeof window !== "undefined" &&
+		new URL(window.location.href).searchParams.get("login") === "ok",
+);
 /** 服务端配置错误（如缺签名密钥）：显示原因，不跳转 */
 let configError = $state("");
 // 存储降级：KV 熔断时后台仍可用（仅 JWT 鉴权），但会话表能力受限
@@ -1209,6 +1216,17 @@ function startAdmin() {
 /* 浏览器前进/后退：单独一个同步 onMount，才能返回清理函数。
    放在 startAdmin 里的话监听器生命周期与组件脱钩，HMR 下会叠加。 */
 onMount(() => {
+	/* 登录标记已在组件初始化时读走（见 loginToastPending）；
+	   这里只把 `?login=ok` 从地址栏抹掉，刷新或前进后退不会再提示一次。 */
+	const url = new URL(window.location.href);
+	if (url.searchParams.has("login")) {
+		url.searchParams.delete("login");
+		window.history.replaceState(
+			window.history.state,
+			"",
+			`${url.pathname}${url.search}${url.hash}`,
+		);
+	}
 	window.addEventListener("popstate", applyRoute);
 	window.addEventListener("pagehide", releaseAllLocks);
 	/* 从往返缓存（bfcache）恢复时 onMount 不会重跑，状态是退出前那一份。
@@ -1291,6 +1309,13 @@ onMount(async () => {
 		return;
 	}
 	startAdmin();
+	/* 登录提示放在这里而不是 onMount：外壳在 isVerified 为真之后才渲染，
+	   提前调用会让 2.4 秒的计时在页面出现之前就走完。 */
+	if (loginToastPending) {
+		loginToastPending = false;
+		await tick();
+		showToast(i18n(I18nKey.loginSuccess), "success");
+	}
 });
 
 // 移动端 TopBar 标题随页面联动（桌面端已无全局 header）
@@ -1542,7 +1567,10 @@ async function testConnectivity() {
 		};
 	}
 	githubStatus = result.ok ? "ok" : "fail";
-	showToast(result.message, result.ok ? "success" : "error", 6000);
+	/* 连接正常是「做完了」→ 轻提示；连不上要读原因 → 通知。
+	   原来两种情况都传 6000ms，成功也变成需要读的面板。 */
+	if (result.ok) showToast(result.message, "success");
+	else showToast(result.message, "error", 10000);
 }
 
 /**
@@ -1658,7 +1686,7 @@ async function testAdminService() {
 			? `${i18n(I18nKey.statusAdminService)}${i18n(I18nKey.statusConnected)}（${total}${i18n(I18nKey.probeUnitMs)}）`
 			: `${i18n(I18nKey.statusDisconnected)}: ${failure}`,
 		ok ? "success" : "error",
-		6000,
+		ok ? undefined : 10000,
 	);
 }
 
@@ -1947,17 +1975,17 @@ function showToast(
 	duration?: number,
 	undo?: ToastUndo,
 ) {
-	/* 分流：没给时长、也不带撤回 → 轻提示；否则是通知。
-	   调用点无需改动——「保存成功」这类自然落在轻提示，
-	   「保存失败，错误详情」显式传了 10 秒，自然落在通知。 */
-	const needsReading = undo != null || (duration ?? 0) >= NOTICE_MIN_MS;
+	/* 分流：失败一律是通知——「为什么没成」总要读，调用点漏传时长也不该
+	   让它变成 2.4 秒就消失的轻提示。其余按是否显式给了时长判断。 */
+	const needsReading =
+		undo != null || type === "error" || (duration ?? 0) >= NOTICE_MIN_MS;
 	const kind: ToastKind = needsReading ? "notice" : "toast";
 	const ms =
 		kind === "toast"
 			? TOAST_MS
 			: undo
 				? Math.max(duration ?? 6000, 8000)
-				: (duration ?? 6000);
+				: Math.max(duration ?? 6000, NOTICE_MIN_MS);
 
 	if (type === "error") {
 		console.error("[Toast] Error:", message);
@@ -2021,6 +2049,7 @@ async function runToastUndo(id: number) {
 		showToast(
 			`撤回失败：${e instanceof Error ? e.message : String(e)}`,
 			"error",
+			10000,
 		);
 	}
 }
@@ -3030,7 +3059,7 @@ function formatDate(dateStr: string | null): string {
 					>
 						<TaxonomyManager
 							kind="category"
-							onNotify={(msg, type) => showToast(msg, type)}
+							onNotify={(msg, type) => showToast(msg, type, type === "error" ? 10000 : undefined)}
 						/>
 					</AdminPage>
 {:else if activePage === "sessions"}
@@ -3038,7 +3067,7 @@ function formatDate(dateStr: string | null): string {
 					title={i18n(I18nKey.adminSessions)}
 					intro={i18n(I18nKey.adminSessionsDesc)}
 				>
-					<SessionManager onNotify={(msg, type) => showToast(msg, type)} />
+					<SessionManager onNotify={(msg, type) => showToast(msg, type, type === "error" ? 10000 : undefined)} />
 				</AdminPage>
 			{:else if activePage === "env"}
 				<AdminPage
@@ -5632,9 +5661,10 @@ function formatDate(dateStr: string | null): string {
 		align-items: center;
 	}
 
-	/* 通知：右上角 */
+	/* 通知：右下角。与左上方的轻提示分开，互不遮挡；
+	   容器锚在底部，新通知从下往上排，最近的一条贴着角落。 */
 	.toast-stack.is-side {
-		top: 1.5rem;
+		bottom: 1.5rem;
 		right: 1.5rem;
 		align-items: flex-end;
 	}
@@ -5706,6 +5736,14 @@ function formatDate(dateStr: string | null): string {
 
 	.toast.is-toast .toast-row {
 		padding: 0.5rem 1rem;
+	}
+
+	/* 通知也用反色面：轻提示与通知都是页面之外的一层系统反馈，
+	   不该和卡片同色。语义色留在图标胶囊与计时条上，正文保持反色可读。 */
+	.toast.is-notice {
+		background: var(--deep-text);
+		color: var(--card-bg);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.24);
 	}
 
 	.toast-row {
@@ -5829,14 +5867,16 @@ function formatDate(dateStr: string | null): string {
 	   此前写 left: 0 / right: 0，填充条一直顶到圆角边缘，与卡片圆角互相切割，
 	   看起来像「一条线从边框里穿出来」。改成 inset-inline 后两端内收，
 	   与上面文字的左边界对齐，视觉上属于卡片内部而不是边框的一部分。 */
+	/* 倒计时条贴在面板底边、通栏到底：它回答「还剩多久」，
+	   缩进成一条短杠会被读成装饰。底色取 currentColor 的低透明度，
+	   反色面上同样可见。 */
 	.toast-progress {
 		position: absolute;
-		left: var(--admin-gutter);
-		right: var(--admin-gutter);
+		left: 0;
+		right: 0;
 		bottom: 0;
 		height: 3px;
-		border-radius: 4px;
-		background: var(--line-color);
+		background: color-mix(in srgb, currentColor 18%, transparent);
 	}
 
 	.toast-progress-bar {
@@ -6009,9 +6049,10 @@ function formatDate(dateStr: string | null): string {
 			max-width: none;
 		}
 
-		/* 窄屏同样底部居中，只把左右留白收到 1rem */
+		/* 窄屏：宽度占满可用宽度即可。
+		   这里曾写 `bottom: 1rem`——那是 `.toast` 还是 fixed 定位时的遗留，
+		   现在它是 relative，这条会把提示条整体上移 16px，故删掉。 */
 		.toast {
-			bottom: 1rem;
 			width: calc(100vw - 2rem);
 			max-width: 22rem;
 		}

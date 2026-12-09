@@ -81,11 +81,42 @@ export function floatingStyle(pos: FloatingPosition): string {
 }
 
 /**
+ * 只在 `.admin-shell` 上定义的 token。
+ * 节点被挂到 body 后脱离这个作用域，这些变量会退回 initial——
+ * 表现是进度条变透明、破坏性按钮丢掉红色，而不是报错。
+ */
+const SHELL_SCOPED_TOKENS = [
+	"--destructive",
+	"--destructive-foreground",
+	"--success",
+	"--warning",
+	"--info",
+	"--primary-foreground",
+	"--admin-gutter",
+	"--admin-block-gap",
+	"--admin-fs-page",
+	"--admin-fs-page-dense",
+	"--admin-fs-item",
+	"--admin-fs-body",
+	"--admin-fs-meta",
+	"--admin-fs-data",
+];
+
+/**
  * 把节点挂到 body。
  *
  * 菜单留原地会被 .admin-page 的 overflow: hidden 与 .md3-list 的 overflow: auto
  * 裁掉；挂出去后 rect 与 fixed 偏移同在视口坐标系，也不受任何祖先裁剪。
+ *
+ * 移动前先把 shell 作用域的 token 读成内联值：挂到 body 之后它们不再继承，
+ * 语义色与字号会静默失效（`rules/pitfalls.md`「Portalling loses inherited context」）。
  */
 export function portalToBody(node: HTMLElement): void {
-	if (node.parentElement !== document.body) document.body.appendChild(node);
+	if (node.parentElement === document.body) return;
+	const computed = getComputedStyle(node);
+	for (const token of SHELL_SCOPED_TOKENS) {
+		const value = computed.getPropertyValue(token).trim();
+		if (value) node.style.setProperty(token, value);
+	}
+	document.body.appendChild(node);
 }
