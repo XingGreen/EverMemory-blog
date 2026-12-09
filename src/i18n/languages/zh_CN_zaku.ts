@@ -897,6 +897,7 @@ export const zaku: Translation = {
 		"{ago}在 {device} 上改过这篇文章，改动只存在草稿里，尚未写入正文。",
 	[Key.postDraftBannerDiscard]: "放弃草稿，回到正文",
 	[Key.postDraftBannerDismiss]: "收起提示",
+	[Key.postDraftRestoreSource]: "草稿来源：",
 	[Key.postDraftRestoreTitle]: "恢复上次编辑的内容？zaku~",
 	[Key.postDraftRestoreLead]: "上次编辑的草稿还没写进正文,zaku~",
 	[Key.postDraftRestoreCloud]: "云端草稿",

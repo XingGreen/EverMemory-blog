@@ -943,6 +943,7 @@ export const ru: Translation = {
 		"Изменения от {ago} на {device} хранятся только в черновике и ещё не попали в текст статьи.",
 	[Key.postDraftBannerDiscard]: "Отказаться от черновика и вернуться к тексту",
 	[Key.postDraftBannerDismiss]: "Скрыть",
+	[Key.postDraftRestoreSource]: "Источник черновика: ",
 	[Key.postDraftRestoreTitle]: "Восстановить последнюю правку?",
 	[Key.postDraftRestoreLead]: "Черновик с прошлой правки не попал в текст статьи.",
 	[Key.postDraftRestoreCloud]: "Облачный черновик",

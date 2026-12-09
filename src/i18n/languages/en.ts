@@ -940,6 +940,7 @@ export const en: Translation = {
 		"Unsaved changes from {ago} on {device}: they only exist in the draft and are not in the post yet.",
 	[Key.postDraftBannerDiscard]: "Discard draft and reload post",
 	[Key.postDraftBannerDismiss]: "Dismiss",
+	[Key.postDraftRestoreSource]: "Draft source: ",
 	[Key.postDraftRestoreTitle]: "Restore your last edit?",
 	[Key.postDraftRestoreLead]: "The draft from your last edit was never written to the post.",
 	[Key.postDraftRestoreCloud]: "Cloud draft",

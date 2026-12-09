@@ -939,6 +939,7 @@ enum I18nKey {
 	postDraftBannerBody = "postDraftBannerBody",
 	postDraftBannerDiscard = "postDraftBannerDiscard",
 	postDraftBannerDismiss = "postDraftBannerDismiss",
+	postDraftRestoreSource = "postDraftRestoreSource",
 	postDraftRestoreTitle = "postDraftRestoreTitle",
 	postDraftRestoreLead = "postDraftRestoreLead",
 	postDraftRestoreCloud = "postDraftRestoreCloud",

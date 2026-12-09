@@ -932,6 +932,7 @@ export const ja: Translation = {
 		"{ago}に {device} で加えた変更は下書きにだけ保存され、本文にはまだ反映されていません。",
 	[Key.postDraftBannerDiscard]: "下書きを破棄して本文に戻る",
 	[Key.postDraftBannerDismiss]: "閉じる",
+	[Key.postDraftRestoreSource]: "下書きの出所：",
 	[Key.postDraftRestoreTitle]: "前回の編集を復元しますか？",
 	[Key.postDraftRestoreLead]: "前回の編集の下書きは本文に反映されていません。",
 	[Key.postDraftRestoreCloud]: "クラウド下書き",

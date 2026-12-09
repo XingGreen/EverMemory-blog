@@ -80,6 +80,9 @@ function handleKeydown(e: KeyboardEvent) {
 
 				<!-- 决定「要不要恢复」够用的事实：多久之前、哪台设备、多少字 -->
 				<p class="facts">
+					<span class="facts-label">
+						{i18n(I18nKey.postDraftRestoreSource)}
+					</span>
 					<span>{draft.meta}</span>
 					<span class="dot">·</span>
 					<span>
@@ -207,6 +210,12 @@ function handleKeydown(e: KeyboardEvent) {
 		/* 用全局的 --content-meta：--md-ink-2 只在 PostList 内部定义，
 		   弹窗 portal 到 body 之后取不到，会退回继承色（暗色下尤其明显）。 */
 		color: var(--content-meta);
+	}
+
+	/* 标签比取值略重一档：一行里有两个语义（来源 / 字数），
+	   靠字重而不是靠颜色区分，免得再多一个灰阶。 */
+	.facts-label {
+		font-weight: 500;
 	}
 
 	.side-tag {

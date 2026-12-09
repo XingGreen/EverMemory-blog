@@ -903,6 +903,7 @@ export const zh_TW: Translation = {
 		"{ago}在 {device} 上改過這篇文章，改動只存在草稿裡，尚未寫入正文。",
 	[Key.postDraftBannerDiscard]: "放棄草稿，回到正文",
 	[Key.postDraftBannerDismiss]: "收起提示",
+	[Key.postDraftRestoreSource]: "草稿來源：",
 	[Key.postDraftRestoreTitle]: "恢復上次編輯的內容？",
 	[Key.postDraftRestoreLead]: "上次編輯的草稿還沒寫進正文。",
 	[Key.postDraftRestoreCloud]: "雲端草稿",
