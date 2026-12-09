@@ -1341,6 +1341,10 @@ function answerConfirm(ok: boolean) {
 		white-space: nowrap;
 	}
 
+	/* 删除键只在所属标签被悬停（或键盘聚焦）时出现。
+	   它原先常驻透明、靠自身 :hover 亮起，结果指针停在输入框或灰框空白处时，
+	   第一个标签的 × 会误亮；把可见性收到标签这一层，空白处就没有可亮的对象。
+	   触摸设备没有 hover，直接常显。 */
 	.tag-chip-x {
 		display: inline-flex;
 		align-items: center;
@@ -1351,6 +1355,23 @@ function answerConfirm(ok: boolean) {
 		background: transparent;
 		color: inherit;
 		cursor: pointer;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.12s ease, background-color 0.12s ease;
+	}
+
+	.tag-chip:hover .tag-chip-x,
+	.tag-chip:focus-within .tag-chip-x,
+	.tag-chip-x:focus-visible {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (hover: none) {
+		.tag-chip-x {
+			opacity: 1;
+			pointer-events: auto;
+		}
 	}
 
 	.tag-chip-x:hover {
