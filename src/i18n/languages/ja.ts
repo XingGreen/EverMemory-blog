@@ -697,6 +697,8 @@ export const ja: Translation = {
 	[Key.postColActions]: "操作",
 	[Key.postView]: "表示",
 	[Key.postViewInAdmin]: "管理画面で確認",
+	[Key.postDownload]: "ダウンロード",
+	[Key.postDownloadFailed]: "ダウンロードに失敗しました",
 	[Key.postEdit]: "編集",
 	[Key.postDelete]: "削除",
 	[Key.postSaveDraft]: "下書きを保存",

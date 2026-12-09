@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { requireAuth } from "@/utils/auth";
 import { isValidPostSlug } from "@/utils/github-app";
-import { getStorageProvider } from "@/utils/providers/registry";
 import { getStoredDraft } from "@/utils/post-draft-store";
+import { getStorageProvider } from "@/utils/providers/registry";
 
 export const prerender = false;
 
@@ -147,6 +147,19 @@ export async function GET({ request, url }) {
 				JSON.stringify({ success: false, message: "文章文件不存在" }),
 				{ status: 404, headers: { "Content-Type": "application/json" } },
 			);
+		}
+
+		/* 单篇下载：原样吐回文件内容，不重建 frontmatter。
+		   重建会改写引号、字段顺序和 tags 的写法，下载下来的就不再是仓库里那份。 */
+		if (url.searchParams.get("raw") === "1") {
+			const ext = resolved?.toLowerCase().endsWith(".mdx") ? "mdx" : "md";
+			return new Response(raw, {
+				status: 200,
+				headers: {
+					"Content-Type": "text/markdown; charset=utf-8",
+					"Content-Disposition": `attachment; filename="${slug}.${ext}"`,
+				},
+			});
 		}
 
 		const frontmatterEnd = raw.indexOf("---", 3);

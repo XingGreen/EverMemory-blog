@@ -702,6 +702,8 @@ export const en: Translation = {
 	[Key.postColActions]: "Actions",
 	[Key.postView]: "View",
 	[Key.postViewInAdmin]: "Preview in admin",
+	[Key.postDownload]: "Download",
+	[Key.postDownloadFailed]: "Download failed",
 	[Key.postEdit]: "Edit",
 	[Key.postDelete]: "Delete",
 	[Key.postSaveDraft]: "Save draft",

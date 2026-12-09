@@ -679,6 +679,8 @@ export const zh_CN: Translation = {
 	[Key.postColActions]: "操作",
 	[Key.postView]: "查看",
 	[Key.postViewInAdmin]: "在后台查看",
+	[Key.postDownload]: "下载",
+	[Key.postDownloadFailed]: "下载失败",
 	[Key.postEdit]: "编辑",
 	[Key.postDelete]: "删除",
 	[Key.postSaveDraft]: "保存草稿",

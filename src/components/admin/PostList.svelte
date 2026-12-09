@@ -20,6 +20,7 @@ let {
 	onExport,
 	importExportBusy = false,
 	onOpenDiff,
+	onDownload,
 	onOpenSync,
 	isSyncing = false,
 	heading,
@@ -39,6 +40,8 @@ let {
 	onOpenDiff?: (slug: string) => void;
 	/** 打开同步工作台 */
 	onOpenSync?: () => void;
+	/** 单篇下载：交给后台层处理，列表只负责发出意图 */
+	onDownload?: (post: AdminPostSummary) => void;
 	isSyncing?: boolean;
 	/** 是否渲染自带页头。默认 true（独立使用）；
 	 *  套进 AdminPage 时传 false，页头由外壳的 title/actions 承担。 */
@@ -51,7 +54,9 @@ let moreMenuOpen = $state(false);
 let filterMenuOpen = $state(false);
 /** 生效中的筛选器个数：分类、标签，以及非默认排序 */
 const activeFilterCount = $derived(
-	(categoryFilter ? 1 : 0) + (tagFilter ? 1 : 0) + (sortKey !== "updated" ? 1 : 0),
+	(categoryFilter ? 1 : 0) +
+		(tagFilter ? 1 : 0) +
+		(sortKey !== "updated" ? 1 : 0),
 );
 
 /** 同步面板开关：点「同步文章」打开专门的面板，不再直接触发同步 */
@@ -234,7 +239,8 @@ const remoteCount = $derived(
 const lastSyncAt = $derived.by(() => {
 	let latest = 0;
 	for (const p of posts) {
-		if (p.syncState !== "deployed" && p.syncState !== "pending-deploy") continue;
+		if (p.syncState !== "deployed" && p.syncState !== "pending-deploy")
+			continue;
 		const ts = timeOf(p);
 		if (ts > latest) latest = ts;
 	}
@@ -331,7 +337,11 @@ const filteredPosts = $derived.by(() => {
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const postGroups = $derived.by(() => {
-	const groups: Array<{ key: "week" | "earlier"; label: string; posts: AdminPostSummary[] }> = [];
+	const groups: Array<{
+		key: "week" | "earlier";
+		label: string;
+		posts: AdminPostSummary[];
+	}> = [];
 
 	if (sortKey !== "updated") {
 		return groups;
@@ -347,10 +357,18 @@ const postGroups = $derived.by(() => {
 	}
 
 	if (week.length) {
-		groups.push({ key: "week", label: i18n(I18nKey.postGroupThisWeek), posts: week });
+		groups.push({
+			key: "week",
+			label: i18n(I18nKey.postGroupThisWeek),
+			posts: week,
+		});
 	}
 	if (earlier.length) {
-		groups.push({ key: "earlier", label: i18n(I18nKey.postGroupEarlier), posts: earlier });
+		groups.push({
+			key: "earlier",
+			label: i18n(I18nKey.postGroupEarlier),
+			posts: earlier,
+		});
 	}
 	return groups;
 });
@@ -847,6 +865,17 @@ function actionLabel(action: string, title: string): string {
 									<Icon icon="material-symbols:open-in-new-rounded" class="action-icon" />
 									<span>{i18n(I18nKey.postView)}</span>
 								</button>
+								{#if onDownload}
+									<button
+										class="icon-action download"
+										onclick={() => onDownload?.(post)}
+										aria-label={actionLabel(i18n(I18nKey.postDownload), post.title)}
+										title={i18n(I18nKey.postDownload)}
+									>
+										<Icon icon="material-symbols:download" class="action-icon" />
+										<span>{i18n(I18nKey.postDownload)}</span>
+									</button>
+								{/if}
 								<button
 									class="icon-action edit"
 									onclick={() => onEdit(post, "editor")}

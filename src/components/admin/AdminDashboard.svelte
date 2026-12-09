@@ -26,16 +26,17 @@ import {
 } from "@/utils/auth-expired";
 import { portalToBody } from "@/utils/floating";
 import { isTourDone } from "@/utils/onboarding";
-import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import {
 	releaseAllLocks,
 	releaseCurrentLock,
 	tryLockRoute,
 } from "@/utils/tab-lock";
+import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import AdminPage from "./AdminPage.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DeleteConfirmModal from "./DeleteConfirmModal.svelte";
 import LinksPage from "./LinksPage.svelte";
+import MediaLibrary from "./MediaLibrary.svelte";
 import OnboardingTour from "./OnboardingTour.svelte";
 import PostEditor from "./PostEditor.svelte";
 import PostHistoryPage from "./PostHistoryPage.svelte";
@@ -45,7 +46,6 @@ import SecretManager from "./SecretManager.svelte";
 import Select from "./Select.svelte";
 import SessionManager from "./SessionManager.svelte";
 import SettingsEditor from "./SettingsEditor.svelte";
-import MediaLibrary from "./MediaLibrary.svelte";
 import SyncPage from "./SyncPage.svelte";
 import TaxonomyManager from "./TaxonomyManager.svelte";
 import PageHeader from "./ui/PageHeader.svelte";
@@ -833,6 +833,27 @@ let importExportBusy = $state(false);
  * 打开后 `![](images/x.avif)` 全是断链，无法当备份用。现在由
  * /api/admin/export-bundle/ 一次返回正文 + 资源（base64），这里用 utils/zip 组装。
  */
+/** 单篇下载：取仓库里那份原文存成 .md，不在前端重建 frontmatter */
+async function downloadPost(post: Post) {
+	try {
+		const res = await fetch(
+			`/api/admin/post-content/?slug=${encodeURIComponent(post.slug)}&raw=1`,
+		);
+		if (!res.ok) throw new Error(String(res.status));
+		const blob = await res.blob();
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = `${post.slug}.md`;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		URL.revokeObjectURL(url);
+	} catch {
+		showToast(i18n(I18nKey.postDownloadFailed), "error");
+	}
+}
+
 async function exportPosts() {
 	if (importExportBusy) return;
 	importExportBusy = true;
@@ -2897,6 +2918,7 @@ function formatDate(dateStr: string | null): string {
 								onCreate={goCreatePost}
 								onSync={handleSync}
 								onExport={exportPosts}
+								onDownload={downloadPost}
 									importExportBusy={importExportBusy}
 								onOpenDiff={(slug) => navigate(`${DASHBOARD_PATH}sync/${slug}/`)}
 								onOpenSync={() => navigate(`${DASHBOARD_PATH}sync/`)}
