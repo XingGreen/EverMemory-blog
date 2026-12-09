@@ -68,6 +68,13 @@ file. No omissions: the ledger is the single source of truth for outstanding
 work. `todo.md` and `.todo` are local-only and gitignored; create them if
 absent.
 
+`todo.md` holds **outstanding work only**. When an item is finished, tick it,
+write the commit hash, then move the whole entry to `todo-done.md` (also
+local-only) in the same pass. The archive keeps the original text, so a later
+"did we already do this?" check is a grep across both files, not a memory
+test — `todo.md` is gitignored, so a deleted entry cannot be recovered from
+history.
+
 When a request carries a long or complex task list, record the whole list in
 `todo.md` before starting: the agent runtime's own task tool may not hold a
 list that size, so it must never be the only place the work is tracked.

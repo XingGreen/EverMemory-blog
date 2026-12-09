@@ -119,6 +119,7 @@ src/content/.revisions/
 
 # 内部过程记录（任务台账、交接），仅本地保留
 /todo.md
+/todo-done.md
 /.todo
 /HANDOVER.md
 

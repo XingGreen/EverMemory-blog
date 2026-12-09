@@ -213,7 +213,9 @@ Keep the AI-generated notice on the first line of every README language
 version. Do not repeat the repository URL in maintenance sections. Badges use
 shields static badges with official logos and brand colors; never show
 Issues/Stars counts. Keep all language versions structurally identical,
-translate only. Keep `todo.md` (local-only) checked off with commit hashes.
+translate only. Keep `todo.md` (local-only) for outstanding work: tick an item
+with its commit hash, then move the entry to `todo-done.md` (local archive) —
+`todo.md` never accumulates shipped work.
 
 ### Language
 
