@@ -207,6 +207,13 @@ does not parse CSS. UI changes follow the screenshot report template in
 [`rules/workflow.md`](./rules/workflow.md) §11. Report evidence, never "should
 be fine".
 
+**Never stop the dev server to run a check.** `astro check` spawns a second
+Vite that tries to clear `node_modules/.vite/deps`, which both fails under the
+sandbox shim and would invalidate the cache of the server that is already
+running. Keep the server up and verify with `biome check`, the dev server's own
+compile errors, and page loads. Run `astro check` only when the owner
+explicitly allows a restart, or at the end of a batch after asking.
+
 ### Documentation
 
 Keep the AI-generated notice on the first line of every README language
