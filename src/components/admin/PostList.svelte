@@ -808,6 +808,18 @@ function actionLabel(action: string, title: string): string {
 								<span class="intro" title={post.description || post.slug}>
 									{post.description || post.slug}
 								</span>
+								<!-- 分类与标签：它们决定这篇落在哪个筛选结果里，
+								     不显示就等于筛选栏在「盲筛」。最多列两个标签，
+								     余量折成 +N，避免把简介挤没。 -->
+								{#if post.category}
+									<span class="belong" title={post.category}>{post.category}</span>
+								{/if}
+								{#each (post.tags ?? []).slice(0, 2) as tag (tag)}
+									<span class="tag" title={`#${tag}`}>#{tag}</span>
+								{/each}
+								{#if (post.tags?.length ?? 0) > 2}
+									<span class="tag">+{post.tags.length - 2}</span>
+								{/if}
 								<span class="spec">{specLine(post)}</span>
 							</span>
 						</div>
@@ -1500,6 +1512,23 @@ function actionLabel(action: string, title: string): string {
 	   分层只靠字体与字号，不靠透明度：55% 与 60% 只差 1.5 个对比度单位，
 	   人眼分辨不出；再压暗就掉到 4.5:1 以下，11px 会读不清。
 	   等宽 + 更小字号 + 千分位已经足够把它和简介分开。 */
+	/* 分类与标签：同属「这篇归在哪儿」，与简介同一行、比简介弱一档。
+	   标签加 # 前缀，和分类在视觉上分开，不必再加分隔符。 */
+	.belong,
+	.tag {
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--md-ink-3);
+		white-space: nowrap;
+		flex-shrink: 0;
+		max-width: 7rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.tag {
+		color: var(--md-ink-2);
+	}
+
 	.spec {
 		font-family: var(--font-mono, ui-monospace, monospace);
 		font-size: var(--admin-fs-data, 0.6875rem);
