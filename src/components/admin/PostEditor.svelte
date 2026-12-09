@@ -2,6 +2,7 @@
 import { onDestroy, onMount, setContext } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
 import { fade, fly } from "svelte/transition";
+import ConfirmDialog from "@/components/admin/ConfirmDialog.svelte";
 import Skeleton from "@/components/admin/Skeleton.svelte";
 import MediaPicker from "@/components/admin/MediaPicker.svelte";
 import Icon from "@/components/common/Icon.svelte";
@@ -511,6 +512,26 @@ function toggleMore() {
 function closeMore() {
 	moreOpen = false;
 	morePos = null;
+}
+
+/* ── 退出编辑的未保存拦截 ──
+   返回按钮直接走掉会把没保存的正文丢掉。先问一句，给三条路：
+   继续编辑（默认，安全）、不保存（丢弃）、存为草稿（落盘后再走）。 */
+let leaveAskOpen = $state(false);
+
+function requestExit() {
+	if (!dirty) {
+		onCancel?.();
+		return;
+	}
+	leaveAskOpen = true;
+}
+
+/** 存为草稿：先把手头的改动落盘（本地 + 云端），再离开 */
+async function exitWithDraft() {
+	leaveAskOpen = false;
+	await flushAutoSave();
+	onCancel?.();
 }
 
 /* 菜单挂到 body：顶栏所在容器有 overflow 裁切，留原地会被切掉。
@@ -1909,7 +1930,7 @@ $effect(() => {
 		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
 		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
 		<div class="header-left">
-			<button class="editor-back" onclick={onCancel} aria-label={i18n(I18nKey.postCancel)}>
+			<button class="editor-back" onclick={requestExit} aria-label={i18n(I18nKey.postCancel)}>
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
 			</button>
 			<!-- 文档标题与属性面板双向绑定；空标题不占位 -->
@@ -2279,6 +2300,22 @@ $effect(() => {
 		</div>
 	{/if}
 </div>
+
+<!-- 退出编辑前的未保存确认：三条路都是明确的，默认停在「继续编辑」 -->
+<ConfirmDialog
+	open={leaveAskOpen}
+	title={i18n(I18nKey.postLeaveTitle)}
+	body={i18n(I18nKey.postLeaveBody)}
+	tertiaryText={i18n(I18nKey.postLeaveStay)}
+	cancelText={i18n(I18nKey.postLeaveDiscard)}
+	confirmText={i18n(I18nKey.postLeaveDraft)}
+	onTertiary={() => (leaveAskOpen = false)}
+	onCancel={() => {
+		leaveAskOpen = false;
+		onCancel?.();
+	}}
+	onConfirm={() => void exitWithDraft()}
+/>
 
 <!-- 正文插图：与封面共用同一个媒体选择器 -->
 <MediaPicker

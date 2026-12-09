@@ -704,6 +704,11 @@ export const en: Translation = {
 	[Key.postViewInAdmin]: "Preview in admin",
 	[Key.postEdit]: "Edit",
 	[Key.postDelete]: "Delete",
+	[Key.postLeaveTitle]: "Unsaved changes",
+	[Key.postLeaveBody]: "Handle these changes before leaving the editor?",
+	[Key.postLeaveStay]: "Keep editing",
+	[Key.postLeaveDiscard]: "Discard",
+	[Key.postLeaveDraft]: "Save draft",
 	[Key.postDangerZone]: "Danger zone",
 	[Key.postDangerZoneHint]:
 		"Deleting a post cannot be undone. A confirmation still appears.",

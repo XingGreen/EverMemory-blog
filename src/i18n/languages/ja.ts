@@ -699,6 +699,11 @@ export const ja: Translation = {
 	[Key.postViewInAdmin]: "管理画面で確認",
 	[Key.postEdit]: "編集",
 	[Key.postDelete]: "削除",
+	[Key.postLeaveTitle]: "未保存の変更",
+	[Key.postLeaveBody]: "エディタを離れる前に変更をどうしますか？",
+	[Key.postLeaveStay]: "編集を続ける",
+	[Key.postLeaveDiscard]: "保存しない",
+	[Key.postLeaveDraft]: "下書きを保存",
 	[Key.postDangerZone]: "危険な操作",
 	[Key.postDangerZoneHint]:
 		"記事の削除は元に戻せません。実行時に再確認します。",
