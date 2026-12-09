@@ -898,17 +898,12 @@ export const zaku: Translation = {
 	[Key.postDraftBannerDiscard]: "放弃草稿，回到正文",
 	[Key.postDraftBannerDismiss]: "收起提示",
 	[Key.postDraftConflictTitle]: "恢复上次编辑的内容？zaku~",
-	[Key.postDraftConflictLead]: "检测到一份未保存的草稿，内容跟正文不一样,zaku~",
-	[Key.postDraftConflictDraft]: "未保存草稿",
+	[Key.postDraftConflictLead]: "上次编辑的草稿还没写进正文,zaku~",
 	[Key.postDraftConflictCloud]: "云端草稿",
-	[Key.postDraftConflictBody]: "云端正文",
-	[Key.postDraftConflictBodyMeta]: "更新于 {date}",
 	[Key.postDraftConflictWords]: "{n} 字",
 	[Key.postDraftConflictUseDraft]: "恢复草稿",
 	[Key.postDraftConflictUseBody]: "不恢复",
 	[Key.postDraftConflictHint]: "不恢复就把草稿删掉了,没法撤销,zaku~",
-	[Key.postDraftConflictPreview]: "看看草稿内容",
-	[Key.postDraftConflictEmpty]: "（无内容）",
 	[Key.secretsGroupGithubDesc]:
 		"发文章的时候，改动会通过这个 App 提交到仓库的分支上。",
 	[Key.secretsGroupAuthDesc]:

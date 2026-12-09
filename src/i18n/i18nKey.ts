@@ -941,19 +941,14 @@ enum I18nKey {
 	postDraftBannerDismiss = "postDraftBannerDismiss",
 	postDraftConflictTitle = "postDraftConflictTitle",
 	postDraftConflictLead = "postDraftConflictLead",
-	postDraftConflictDraft = "postDraftConflictDraft",
 	postDraftConflictCloud = "postDraftConflictCloud",
-	postDraftConflictBody = "postDraftConflictBody",
 	/** 正文卡片的时间行，{date} 为发布日期 */
-	postDraftConflictBodyMeta = "postDraftConflictBodyMeta",
 	/** 卡片里的字数，{n} 为词数 */
 	postDraftConflictWords = "postDraftConflictWords",
 	postDraftConflictUseDraft = "postDraftConflictUseDraft",
 	postDraftConflictUseBody = "postDraftConflictUseBody",
 	postDraftConflictHint = "postDraftConflictHint",
 	/** 某一侧没有任何文字内容时的占位 */
-	postDraftConflictEmpty = "postDraftConflictEmpty",
-	postDraftConflictPreview = "postDraftConflictPreview",
 	secretsGroupGithub = "secretsGroupGithub",
 	secretsGroupGithubDesc = "secretsGroupGithubDesc",
 	secretsGroupAuth = "secretsGroupAuth",

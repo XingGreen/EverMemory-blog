@@ -944,17 +944,12 @@ export const ru: Translation = {
 	[Key.postDraftBannerDiscard]: "Отказаться от черновика и вернуться к тексту",
 	[Key.postDraftBannerDismiss]: "Скрыть",
 	[Key.postDraftConflictTitle]: "Восстановить последнюю правку?",
-	[Key.postDraftConflictLead]: "Есть несохранённый черновик, его содержимое отличается от текущего текста.",
-	[Key.postDraftConflictDraft]: "Несохранённый черновик",
+	[Key.postDraftConflictLead]: "Черновик с прошлой правки не попал в текст статьи.",
 	[Key.postDraftConflictCloud]: "Облачный черновик",
-	[Key.postDraftConflictBody]: "Текущий текст",
-	[Key.postDraftConflictBodyMeta]: "Обновлено {date}",
 	[Key.postDraftConflictWords]: "{n} слов",
 	[Key.postDraftConflictUseDraft]: "Восстановить черновик",
 	[Key.postDraftConflictUseBody]: "Не восстанавливать",
 	[Key.postDraftConflictHint]: "Отказ удалит этот черновик без возможности отмены.",
-	[Key.postDraftConflictPreview]: "Показать черновик",
-	[Key.postDraftConflictEmpty]: "(пусто)",
 	[Key.secretsGroupGithubDesc]:
 		"При публикации изменения коммитятся в указанную ветку через это приложение.",
 	[Key.secretsGroupAuthDesc]:

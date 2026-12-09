@@ -902,17 +902,12 @@ export const zh_CN: Translation = {
 	[Key.postDraftBannerDiscard]: "放弃草稿，回到正文",
 	[Key.postDraftBannerDismiss]: "收起提示",
 	[Key.postDraftConflictTitle]: "恢复上次编辑的内容？",
-	[Key.postDraftConflictLead]: "检测到一份未保存的草稿，内容与当前正文不同。",
-	[Key.postDraftConflictDraft]: "未保存草稿",
+	[Key.postDraftConflictLead]: "上次编辑的草稿还没写进正文。",
 	[Key.postDraftConflictCloud]: "云端草稿",
-	[Key.postDraftConflictBody]: "云端正文",
-	[Key.postDraftConflictBodyMeta]: "更新于 {date}",
 	[Key.postDraftConflictWords]: "{n} 字",
 	[Key.postDraftConflictUseDraft]: "恢复草稿",
 	[Key.postDraftConflictUseBody]: "不恢复",
 	[Key.postDraftConflictHint]: "不恢复会删除这份草稿，无法撤销。",
-	[Key.postDraftConflictPreview]: "查看草稿内容",
-	[Key.postDraftConflictEmpty]: "（无内容）",
 	[Key.secretsGroupGithubDesc]:
 		"文章发布时，变更通过该 App 提交至仓库的指定分支。",
 	[Key.secretsGroupAuthDesc]:

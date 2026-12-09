@@ -904,17 +904,12 @@ export const zh_TW: Translation = {
 	[Key.postDraftBannerDiscard]: "放棄草稿，回到正文",
 	[Key.postDraftBannerDismiss]: "收起提示",
 	[Key.postDraftConflictTitle]: "恢復上次編輯的內容？",
-	[Key.postDraftConflictLead]: "偵測到一份未儲存的草稿，內容與目前正文不同。",
-	[Key.postDraftConflictDraft]: "未儲存草稿",
+	[Key.postDraftConflictLead]: "上次編輯的草稿還沒寫進正文。",
 	[Key.postDraftConflictCloud]: "雲端草稿",
-	[Key.postDraftConflictBody]: "雲端正文",
-	[Key.postDraftConflictBodyMeta]: "更新於 {date}",
 	[Key.postDraftConflictWords]: "{n} 字",
 	[Key.postDraftConflictUseDraft]: "恢復草稿",
 	[Key.postDraftConflictUseBody]: "不恢復",
 	[Key.postDraftConflictHint]: "不恢復會刪除這份草稿，無法復原。",
-	[Key.postDraftConflictPreview]: "查看草稿內容",
-	[Key.postDraftConflictEmpty]: "（無內容）",
 	[Key.secretsGroupGithubDesc]:
 		"文章發佈時，變更透過該 App 提交至倉庫的指定分支。",
 	[Key.secretsGroupAuthDesc]:

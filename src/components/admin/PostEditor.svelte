@@ -3,8 +3,8 @@ import { onDestroy, onMount, setContext } from "svelte";
 import { prefersReducedMotion } from "svelte/motion";
 import { fade, fly } from "svelte/transition";
 import ConfirmDialog from "@/components/admin/ConfirmDialog.svelte";
-import Skeleton from "@/components/admin/Skeleton.svelte";
 import MediaPicker from "@/components/admin/MediaPicker.svelte";
+import Skeleton from "@/components/admin/Skeleton.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import "@/styles/expressive-code.css";
 import { editorConfig } from "@/config/editorConfig";
@@ -18,8 +18,8 @@ import {
 	loadPostTitles,
 } from "@/utils/admin-post-titles";
 import { isLoggedOut } from "@/utils/auth-expired";
-import { floatingStyle, placeUnder, portalToBody } from "@/utils/floating";
 import { buildEncryptedTitle } from "@/utils/encrypted-title";
+import { floatingStyle, placeUnder, portalToBody } from "@/utils/floating";
 import { countWords } from "@/utils/reading-stats";
 import DraftConflictDialog from "./DraftConflictDialog.svelte";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
@@ -1394,14 +1394,7 @@ type DraftChoice = "draft" | "body" | "cancel";
 
 /** 草稿与正文冲突弹窗的内容；null 表示未打开 */
 let conflictPrompt = $state<{
-	draft: {
-		title: string;
-		excerpt: string;
-		words: number;
-		meta: string;
-		fromCloud: boolean;
-	};
-	body: { title: string; excerpt: string; words: number; meta: string };
+	draft: { words: number; meta: string; fromCloud: boolean };
 } | null>(null);
 let conflictResolve: ((choice: DraftChoice) => void) | null = null;
 
@@ -1419,22 +1412,6 @@ function answerConflict(choice: DraftChoice) {
 	const resolve = conflictResolve;
 	conflictResolve = null;
 	resolve?.(choice);
-}
-
-/**
- * 截一段纯文本用于并排对比：去掉 frontmatter、代码块、链接语法与 Markdown 标记，
- * 压成单行。对比框里放原文会让两张卡片高度差得离谱，也读不出「改了什么」。
- */
-function excerptOf(text: string, limit = 90): string {
-	const plain = (text ?? "")
-		.replace(/^---[\s\S]*?\n---/, "")
-		.replace(/```[\s\S]*?```/g, " ")
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/[#>*_`~|]+/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-	return plain.length > limit ? `${plain.slice(0, limit)}…` : plain;
 }
 
 /** 徽章里的时分；不带日期，同一天内足够，跨天由相对时间（横幅）负责 */
@@ -1528,32 +1505,17 @@ async function restoreCreateDraft() {
 		return;
 	}
 
-	/* 内容不同 = 真冲突。这里不再按「草稿有多新」决定是否静默套用：
-	   静默套用会让人以为正文被改了，静默丢弃又可能丢掉刚写的东西。
-	   把两份并排摆出来让用户选，是唯一不会误导的处理方式。 */
+	/* 内容不同 = 有东西可以恢复。只问「要不要接着上次写」：
+	   草稿是同一篇文档的较新时间点，不需要让用户去对账两份内容。
+	   静默套用会让人以为正文被改了，静默丢弃又可能丢掉刚写的东西。 */
 	const fromCloud = cloud !== null && (local === null || cloudTs > localTs);
 	const choice = await askConflict({
 		draft: {
-			title: source.title ?? "",
-			excerpt: excerptOf(source.content ?? ""),
 			words: countWords(source.content ?? ""),
 			meta: `${source.savedAt ? humanAgo(source.savedAt) : "之前"} · ${
 				source.device ?? "未知设备"
 			}`,
 			fromCloud,
-		},
-		body: {
-			title: editorState.title,
-			excerpt: excerptOf(editorState.content),
-			words: countWords(editorState.content),
-			meta: i18n(I18nKey.postDraftConflictBodyMeta).replace(
-				"{date}",
-				post?.updated
-					? formatDate(post.updated)
-					: post?.published
-						? formatDate(post.published)
-						: "—",
-			),
 		},
 	});
 
@@ -1936,13 +1898,10 @@ $effect(() => {
 <DraftConflictDialog
 	open={conflictPrompt !== null}
 	draft={conflictPrompt?.draft ?? {
-		title: "",
-		excerpt: "",
 		words: 0,
 		meta: "",
 		fromCloud: false,
 	}}
-	body={conflictPrompt?.body ?? { title: "", excerpt: "", words: 0, meta: "" }}
 	onUseDraft={() => answerConflict("draft")}
 	onUseBody={() => answerConflict("body")}
 	onCancel={() => answerConflict("cancel")}

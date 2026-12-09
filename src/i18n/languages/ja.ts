@@ -933,17 +933,12 @@ export const ja: Translation = {
 	[Key.postDraftBannerDiscard]: "下書きを破棄して本文に戻る",
 	[Key.postDraftBannerDismiss]: "閉じる",
 	[Key.postDraftConflictTitle]: "前回の編集を復元しますか？",
-	[Key.postDraftConflictLead]: "未保存の下書きがあり、現在の本文と内容が異なります。",
-	[Key.postDraftConflictDraft]: "未保存の下書き",
+	[Key.postDraftConflictLead]: "前回の編集の下書きは本文に反映されていません。",
 	[Key.postDraftConflictCloud]: "クラウド下書き",
-	[Key.postDraftConflictBody]: "現在の本文",
-	[Key.postDraftConflictBodyMeta]: "{date} に更新",
 	[Key.postDraftConflictWords]: "{n} 文字",
 	[Key.postDraftConflictUseDraft]: "下書きを復元",
 	[Key.postDraftConflictUseBody]: "復元しない",
 	[Key.postDraftConflictHint]: "復元しない場合、この下書きは削除され、元に戻せません。",
-	[Key.postDraftConflictPreview]: "下書きの内容を見る",
-	[Key.postDraftConflictEmpty]: "（内容なし）",
 	[Key.secretsGroupGithubDesc]:
 		"記事の公開時、変更はこの App を通じて指定ブランチにコミットされます。",
 	[Key.secretsGroupAuthDesc]:

@@ -941,18 +941,13 @@ export const en: Translation = {
 	[Key.postDraftBannerDiscard]: "Discard draft and reload post",
 	[Key.postDraftBannerDismiss]: "Dismiss",
 	[Key.postDraftConflictTitle]: "Restore your last edit?",
-	[Key.postDraftConflictLead]: "There is an unsaved draft whose content differs from the current post.",
-	[Key.postDraftConflictDraft]: "Unsaved draft",
+	[Key.postDraftConflictLead]: "The draft from your last edit was never written to the post.",
 	[Key.postDraftConflictCloud]: "Cloud draft",
-	[Key.postDraftConflictBody]: "Current post",
-	[Key.postDraftConflictBodyMeta]: "Updated {date}",
 	[Key.postDraftConflictWords]: "{n} words",
 	[Key.postDraftConflictUseDraft]: "Restore draft",
 	[Key.postDraftConflictUseBody]: "Don't restore",
 	[Key.postDraftConflictHint]:
 		"Not restoring deletes this draft. It cannot be undone.",
-	[Key.postDraftConflictPreview]: "Show draft content",
-	[Key.postDraftConflictEmpty]: "(no text)",
 	[Key.secretsGroupGithubDesc]:
 		"On publish, changes are committed to the configured branch through this App.",
 	[Key.secretsGroupAuthDesc]:
