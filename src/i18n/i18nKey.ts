@@ -939,15 +939,15 @@ enum I18nKey {
 	postDraftBannerBody = "postDraftBannerBody",
 	postDraftBannerDiscard = "postDraftBannerDiscard",
 	postDraftBannerDismiss = "postDraftBannerDismiss",
-	postDraftConflictTitle = "postDraftConflictTitle",
-	postDraftConflictLead = "postDraftConflictLead",
-	postDraftConflictCloud = "postDraftConflictCloud",
+	postDraftRestoreTitle = "postDraftRestoreTitle",
+	postDraftRestoreLead = "postDraftRestoreLead",
+	postDraftRestoreCloud = "postDraftRestoreCloud",
 	/** 正文卡片的时间行，{date} 为发布日期 */
 	/** 卡片里的字数，{n} 为词数 */
-	postDraftConflictWords = "postDraftConflictWords",
-	postDraftConflictUseDraft = "postDraftConflictUseDraft",
-	postDraftConflictUseBody = "postDraftConflictUseBody",
-	postDraftConflictHint = "postDraftConflictHint",
+	postDraftRestoreWords = "postDraftRestoreWords",
+	postDraftRestoreUseDraft = "postDraftRestoreUseDraft",
+	postDraftRestoreUseBody = "postDraftRestoreUseBody",
+	postDraftRestoreHint = "postDraftRestoreHint",
 	/** 某一侧没有任何文字内容时的占位 */
 	secretsGroupGithub = "secretsGroupGithub",
 	secretsGroupGithubDesc = "secretsGroupGithubDesc",

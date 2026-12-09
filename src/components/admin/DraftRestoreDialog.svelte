@@ -60,8 +60,8 @@ function handleKeydown(e: KeyboardEvent) {
 			class="modal-content"
 			role="alertdialog"
 			aria-modal="true"
-			aria-labelledby="draft-conflict-title"
-			aria-describedby="draft-conflict-lead"
+			aria-labelledby="draft-restore-title"
+			aria-describedby="draft-restore-lead"
 			tabindex="-1"
 			onclick={(e) => e.stopPropagation()}
 			onkeydown={(e) => e.stopPropagation()}
@@ -70,12 +70,12 @@ function handleKeydown(e: KeyboardEvent) {
 				<span class="header-icon">
 					<Icon icon="material-symbols:history-rounded" />
 				</span>
-				<h2 id="draft-conflict-title">{i18n(I18nKey.postDraftConflictTitle)}</h2>
+				<h2 id="draft-restore-title">{i18n(I18nKey.postDraftRestoreTitle)}</h2>
 			</div>
 
 			<div class="modal-body">
-				<p id="draft-conflict-lead" class="lead">
-					{i18n(I18nKey.postDraftConflictLead)}
+				<p id="draft-restore-lead" class="lead">
+					{i18n(I18nKey.postDraftRestoreLead)}
 				</p>
 
 				<!-- 决定「要不要恢复」够用的事实：多久之前、哪台设备、多少字 -->
@@ -83,24 +83,24 @@ function handleKeydown(e: KeyboardEvent) {
 					<span>{draft.meta}</span>
 					<span class="dot">·</span>
 					<span>
-						{i18n(I18nKey.postDraftConflictWords).replace(
+						{i18n(I18nKey.postDraftRestoreWords).replace(
 							"{n}",
 							String(draft.words),
 						)}
 					</span>
 					{#if draft.fromCloud}
 						<span class="side-tag">
-							{i18n(I18nKey.postDraftConflictCloud)}
+							{i18n(I18nKey.postDraftRestoreCloud)}
 						</span>
 					{/if}
 				</p>
 
-				<p class="hint">{i18n(I18nKey.postDraftConflictHint)}</p>
+				<p class="hint">{i18n(I18nKey.postDraftRestoreHint)}</p>
 			</div>
 
 			<div class="modal-footer">
 				<button class="ui-btn ui-btn-soft" type="button" onclick={onUseBody}>
-					{i18n(I18nKey.postDraftConflictUseBody)}
+					{i18n(I18nKey.postDraftRestoreUseBody)}
 				</button>
 				<button
 					bind:this={primaryBtn}
@@ -108,7 +108,7 @@ function handleKeydown(e: KeyboardEvent) {
 					type="button"
 					onclick={onUseDraft}
 				>
-					{i18n(I18nKey.postDraftConflictUseDraft)}
+					{i18n(I18nKey.postDraftRestoreUseDraft)}
 				</button>
 			</div>
 		</div>

@@ -940,13 +940,13 @@ export const en: Translation = {
 		"Unsaved changes from {ago} on {device}: they only exist in the draft and are not in the post yet.",
 	[Key.postDraftBannerDiscard]: "Discard draft and reload post",
 	[Key.postDraftBannerDismiss]: "Dismiss",
-	[Key.postDraftConflictTitle]: "Restore your last edit?",
-	[Key.postDraftConflictLead]: "The draft from your last edit was never written to the post.",
-	[Key.postDraftConflictCloud]: "Cloud draft",
-	[Key.postDraftConflictWords]: "{n} words",
-	[Key.postDraftConflictUseDraft]: "Restore draft",
-	[Key.postDraftConflictUseBody]: "Don't restore",
-	[Key.postDraftConflictHint]:
+	[Key.postDraftRestoreTitle]: "Restore your last edit?",
+	[Key.postDraftRestoreLead]: "The draft from your last edit was never written to the post.",
+	[Key.postDraftRestoreCloud]: "Cloud draft",
+	[Key.postDraftRestoreWords]: "{n} words",
+	[Key.postDraftRestoreUseDraft]: "Restore draft",
+	[Key.postDraftRestoreUseBody]: "Don't restore",
+	[Key.postDraftRestoreHint]:
 		"Not restoring deletes this draft. It cannot be undone.",
 	[Key.secretsGroupGithubDesc]:
 		"On publish, changes are committed to the configured branch through this App.",

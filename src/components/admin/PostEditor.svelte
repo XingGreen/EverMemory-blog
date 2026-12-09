@@ -21,7 +21,7 @@ import { isLoggedOut } from "@/utils/auth-expired";
 import { buildEncryptedTitle } from "@/utils/encrypted-title";
 import { floatingStyle, placeUnder, portalToBody } from "@/utils/floating";
 import { countWords } from "@/utils/reading-stats";
-import DraftConflictDialog from "./DraftConflictDialog.svelte";
+import DraftRestoreDialog from "./DraftRestoreDialog.svelte";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
 import PostEditorInspector from "./PostEditorInspector.svelte";
 import PostEditorTocPanel from "./PostEditorTocPanel.svelte";
@@ -1389,28 +1389,28 @@ function applyDraft(data: Partial<DraftBlob>) {
 	dirty = true;
 }
 
-/** 冲突弹窗的三个出口 */
+/** 恢复询问的三个出口 */
 type DraftChoice = "draft" | "body" | "cancel";
 
-/** 草稿与正文冲突弹窗的内容；null 表示未打开 */
-let conflictPrompt = $state<{
+/** 恢复询问弹窗的内容；null 表示未打开 */
+let restorePrompt = $state<{
 	draft: { words: number; meta: string; fromCloud: boolean };
 } | null>(null);
-let conflictResolve: ((choice: DraftChoice) => void) | null = null;
+let restoreResolve: ((choice: DraftChoice) => void) | null = null;
 
 /** 打开选择框并等待用户决定。调用方 await 它，流程与 confirm 一致。 */
-function askConflict(info: NonNullable<typeof conflictPrompt>) {
-	conflictPrompt = info;
-	conflictResolve = null;
+function askRestore(info: NonNullable<typeof restorePrompt>) {
+	restorePrompt = info;
+	restoreResolve = null;
 	return new Promise<DraftChoice>((resolve) => {
-		conflictResolve = resolve;
+		restoreResolve = resolve;
 	});
 }
 
-function answerConflict(choice: DraftChoice) {
-	conflictPrompt = null;
-	const resolve = conflictResolve;
-	conflictResolve = null;
+function answerRestore(choice: DraftChoice) {
+	restorePrompt = null;
+	const resolve = restoreResolve;
+	restoreResolve = null;
 	resolve?.(choice);
 }
 
@@ -1477,7 +1477,7 @@ async function restoreCreateDraft() {
 		return;
 	}
 
-	/* 新建页没有「正文」可以冲突，草稿就是唯一内容：直接套用 + 横幅告知 */
+	/* 新建页没有「正文」可比，草稿就是唯一内容：直接套用 + 横幅告知 */
 	if (mode === "create") {
 		applyRestoredDraft(source, source === cloud, localKey, cloudTs);
 		return;
@@ -1509,7 +1509,7 @@ async function restoreCreateDraft() {
 	   草稿是同一篇文档的较新时间点，不需要让用户去对账两份内容。
 	   静默套用会让人以为正文被改了，静默丢弃又可能丢掉刚写的东西。 */
 	const fromCloud = cloud !== null && (local === null || cloudTs > localTs);
-	const choice = await askConflict({
+	const choice = await askRestore({
 		draft: {
 			words: countWords(source.content ?? ""),
 			meta: `${source.savedAt ? humanAgo(source.savedAt) : "之前"} · ${
@@ -1895,16 +1895,16 @@ $effect(() => {
 });
 </script>
 
-<DraftConflictDialog
-	open={conflictPrompt !== null}
-	draft={conflictPrompt?.draft ?? {
+<DraftRestoreDialog
+	open={restorePrompt !== null}
+	draft={restorePrompt?.draft ?? {
 		words: 0,
 		meta: "",
 		fromCloud: false,
 	}}
-	onUseDraft={() => answerConflict("draft")}
-	onUseBody={() => answerConflict("body")}
-	onCancel={() => answerConflict("cancel")}
+	onUseDraft={() => answerRestore("draft")}
+	onUseBody={() => answerRestore("body")}
+	onCancel={() => answerRestore("cancel")}
 />
 
 <div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
@@ -2152,7 +2152,7 @@ $effect(() => {
 						.replace("{ago}", draftBanner.ago)
 						.replace("{device}", draftBanner.device)}
 					{#if draftBanner.fromCloud}
-						（{i18n(I18nKey.postDraftConflictCloud)}）
+						（{i18n(I18nKey.postDraftRestoreCloud)}）
 					{/if}
 				</span>
 			</div>
