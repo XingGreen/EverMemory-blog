@@ -3,13 +3,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import PostEditorFmPanel from "./PostEditorFmPanel.svelte";
 
-let {
-	mode,
-	onDelete,
-}: {
-	mode: "edit" | "create";
-	onDelete?: (trigger?: HTMLElement | null) => void;
-} = $props();
+let { mode }: { mode: "edit" | "create" } = $props();
 </script>
 
 <!-- 文章属性。面板本体就是窄屏抽屉里那份 PostEditorFmPanel，
@@ -20,7 +14,7 @@ let {
 	</header>
 
 	<div class="insp-body">
-		<PostEditorFmPanel {mode} {onDelete} />
+		<PostEditorFmPanel {mode} />
 	</div>
 </aside>
 

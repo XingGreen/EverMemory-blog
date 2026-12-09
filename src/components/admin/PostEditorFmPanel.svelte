@@ -18,11 +18,8 @@ import Select from "./Select.svelte";
 
 let {
 	mode,
-	onDelete,
 }: {
 	mode: "edit" | "create";
-	/** 删除入口现在在这页的「危险区」里，不再放顶栏 */
-	onDelete?: (trigger?: HTMLElement | null) => void;
 } = $props();
 
 const { state: editorState, actions } = requirePostEditorContext();
@@ -33,9 +30,6 @@ let coverInputEl = $state<HTMLInputElement | undefined>();
 /** 封面用的媒体选择器：列表与弹窗都在共享的 MediaPicker 里，
     这里只保留开合状态与选中后的写入动作。 */
 let mediaPickerOpen = $state(false);
-/** 危险区是否已解锁：默认锁住，删除按钮解锁后才出现 */
-let dangerUnlocked = $state(false);
-
 /** 选中一张媒体：写进封面字段的是相对路径，前台构建期才解析得动 */
 function pickMedia(item: { path: string }) {
 	const name = item.path.slice(item.path.lastIndexOf("/") + 1);
@@ -731,23 +725,11 @@ function answerConfirm(ok: boolean) {
 							</label>
 						</div>
 
-					<!-- 危险区（仅已有文章）：独立模块。
-					     内容平时盖着一层毛玻璃，看得见轮廓、看不清细节；
-					     正中央放一个「解锁」按钮，点掉蒙层才能操作。
-					     这样既没有把东西藏起来（用户知道那里有），
-					     也没有让不可逆的操作随时可点。 -->
+					<!-- 日期两栏（仅已有文章）：放在「高级选项」里，不再单设危险区。
+					     它们决定文章在时间线上的位置，定下后通常不该再动，但也不需要
+					     一层解锁蒙层——真正的不可逆操作是删除，那个已经移到顶栏「更多」。 -->
 					{#if mode === "edit"}
-						<section class="danger-module" class:is-unlocked={dangerUnlocked}>
-							<header class="danger-module-head">
-								<span class="field-label">{i18n(I18nKey.postDangerZone)}</span>
-							</header>
-
-							<div class="danger-module-body">
-								<!-- 元信息（部分）：只收「发布日期」与「更新日期」。
-								     它们决定文章在时间线上的位置，定下之后通常不该再动；
-								     标题、标识、分类等日常写作要用的字段仍在原来的分组里。 -->
-								{#if dangerUnlocked}
-							<div class="form-group">
+						<div class="form-group">
 							<label>
 								{i18n(I18nKey.postPubDate)}
 								<DatePicker
@@ -757,9 +739,9 @@ function answerConfirm(ok: boolean) {
 									onChange={(v) => (editorState.published = v)}
 								/>
 							</label>
-							</div>
+						</div>
 
-							<div class="form-group">
+						<div class="form-group">
 							<label>
 								{i18n(I18nKey.postUpdateDate)}
 								<DatePicker
@@ -769,36 +751,7 @@ function answerConfirm(ok: boolean) {
 									onChange={(v) => (editorState.updated = v)}
 								/>
 							</label>
-							</div>
-								{/if}
-								{#if onDelete}
-									<p class="danger-hint">{i18n(I18nKey.postDangerZoneHint)}</p>
-									<button
-										class="danger-delete"
-										type="button"
-										onclick={(e) => onDelete?.(e.currentTarget)}
-									>
-										<Icon icon="material-symbols:delete-outline" />
-										{i18n(I18nKey.postDelete)}
-									</button>
-								{/if}
-							</div>
-
-							{#if !dangerUnlocked}
-								<!-- 蒙层：毛玻璃 + 居中解锁按钮。点击整块也能解锁，按钮是它的可见入口。 -->
-								<button
-									class="danger-veil"
-									type="button"
-									onclick={() => (dangerUnlocked = true)}
-									aria-label={i18n(I18nKey.postDangerZoneUnlock)}
-								>
-									<span class="danger-veil-btn">
-										<Icon icon="material-symbols:lock-outline" />
-										{i18n(I18nKey.postDangerZoneUnlock)}
-									</span>
-								</button>
-							{/if}
-						</section>
+						</div>
 					{/if}
 
 					{/if}
@@ -1079,83 +1032,6 @@ function answerConfirm(ok: boolean) {
 		background: var(--btn-regular-bg);
 		font-size: 0.875rem;
 		color: var(--content-meta);
-	}
-
-	/* ── 危险区：独立模块 + 毛玻璃蒙层 ──
-	   它是一块有边界的面板（不是贴在表单末尾的几行），因为里面的东西
-	   与日常写作不同类：删除不可逆、且不需要每次写作时都看到细节。 */
-	.danger-module {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		margin-top: 1rem;
-		padding: 1rem;
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		overflow: hidden;
-	}
-
-	.danger-module-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.danger-module-body {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	/* 蒙层：盖住整个模块内容区，毛玻璃让下面的东西只剩轮廓。
-	   用 <button> 承载整块，既满足「点任意处可解锁」，也天然可聚焦、可用键盘触发。 */
-	.danger-veil {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border: none;
-		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
-		-webkit-backdrop-filter: blur(6px);
-		backdrop-filter: blur(6px);
-		cursor: pointer;
-		z-index: 1;
-	}
-
-	.danger-veil:hover .danger-veil-btn {
-		background: var(--btn-regular-bg-hover);
-		color: var(--deep-text);
-	}
-
-	.danger-veil-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.5rem 1rem;
-		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
-		font-size: 0.8125rem;
-		color: var(--content-meta);
-		transition:
-			background 0.15s ease,
-			color 0.15s ease;
-	}
-
-	.danger-hint {
-		margin: 0;
-		font-size: 0.75rem;
-		line-height: 1.5;
-		color: var(--content-meta);
-	}
-
-	.danger-delete {
-		color: var(--destructive);
-	}
-
-	.danger-delete:hover {
-		background: color-mix(in oklab, var(--destructive) 14%, transparent);
 	}
 
 	/* 可见性三选一：规格取自 .taxonomy-mode-tabs（同一类「分段选择」控件）。

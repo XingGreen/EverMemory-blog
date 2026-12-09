@@ -17,6 +17,7 @@ import {
 	loadPostTitles,
 } from "@/utils/admin-post-titles";
 import { isLoggedOut } from "@/utils/auth-expired";
+import { floatingStyle, placeUnder, portalToBody } from "@/utils/floating";
 import { buildEncryptedTitle } from "@/utils/encrypted-title";
 import { countWords } from "@/utils/reading-stats";
 import DraftConflictDialog from "./DraftConflictDialog.svelte";
@@ -487,6 +488,60 @@ let beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null;
  * 且内容未变跳过请求时会直接把状态写成 saved，离线也照写，因此误报「已同步」。
  */
 type CloudSyncState = "idle" | "local-only" | "syncing" | "synced" | "failed";
+
+/* ── 顶栏「更多」菜单 ──
+   删除是不可逆操作，不放成常驻按钮，收进「发布」右侧的菜单里。
+   菜单与 Select 用同一套浮层做法：坐标算好、挂到 body，避免被面板裁切。 */
+let moreOpen = $state(false);
+let morePos = $state<ReturnType<typeof placeUnder> | null>(null);
+let moreBtnEl = $state<HTMLButtonElement | null>(null);
+let moreMenuEl = $state<HTMLUListElement | null>(null);
+
+function toggleMore() {
+	if (moreOpen) {
+		moreOpen = false;
+		morePos = null;
+		return;
+	}
+	if (!moreBtnEl) return;
+	morePos = placeUnder(moreBtnEl, "end", 160, false);
+	moreOpen = true;
+}
+
+function closeMore() {
+	moreOpen = false;
+	morePos = null;
+}
+
+/* 菜单挂到 body：顶栏所在容器有 overflow 裁切，留原地会被切掉。
+   卸载时由 portalToBody 的销毁钩子把节点摘掉。 */
+$effect(() => {
+	const el = moreMenuEl;
+	if (!el) return;
+	return portalToBody(el);
+});
+
+/* 点外部、滚动、按 Esc 都收起 */
+$effect(() => {
+	if (!moreOpen) return;
+	const onDown = (e: MouseEvent) => {
+		const target = e.target as Node;
+		if (moreMenuEl?.contains(target) || moreBtnEl?.contains(target)) return;
+		closeMore();
+	};
+	const onScroll = () => closeMore();
+	const onKey = (e: KeyboardEvent) => {
+		if (e.key === "Escape") closeMore();
+	};
+	document.addEventListener("mousedown", onDown, true);
+	window.addEventListener("scroll", onScroll, true);
+	document.addEventListener("keydown", onKey);
+	return () => {
+		document.removeEventListener("mousedown", onDown, true);
+		window.removeEventListener("scroll", onScroll, true);
+		document.removeEventListener("keydown", onKey);
+	};
+});
 let cloudSync = $state<CloudSyncState>("idle");
 let cloudSavedAt = $state<number | null>(null);
 /** 设备在线状态：离线时不发请求，直接判 failed 并等 online 事件重试 */
@@ -2026,8 +2081,48 @@ $effect(() => {
 					{i18n(I18nKey.postPublish)}
 				{/if}
 			</button>
+			{#if mode === "edit" && onDelete}
+				<button
+					class="editor-text-btn editor-more-btn"
+					bind:this={moreBtnEl}
+					aria-haspopup="menu"
+					aria-expanded={moreOpen}
+					aria-label={i18n(I18nKey.postMoreActions)}
+					title={i18n(I18nKey.postMoreActions)}
+					onclick={toggleMore}
+				>
+					<Icon icon="material-symbols:more-horiz" class="text-base" />
+				</button>
+			{/if}
 		</div>
 	</header>
+
+	{#if moreOpen && morePos}
+		<ul
+			class="ui-menu editor-more-menu"
+			role="menu"
+			tabindex="-1"
+			bind:this={moreMenuEl}
+			style={floatingStyle(morePos)}
+			onmousedown={(e) => e.stopPropagation()}
+		>
+			<li>
+				<button
+					type="button"
+					class="ui-menu-item is-danger"
+					role="menuitem"
+					onclick={() => {
+						const trigger = moreBtnEl;
+						closeMore();
+						onDelete?.(trigger);
+					}}
+				>
+					<Icon icon="material-symbols:delete-outline" class="text-sm" />
+					<span class="ui-menu-item-label">{i18n(I18nKey.postDelete)}</span>
+				</button>
+			</li>
+		</ul>
+	{/if}
 
 	<!-- 草稿横幅：套用草稿后编辑区里的内容已经不是云端正文，必须常驻标记，
 	     否则用户会把它当成已保存的文章继续写，最后才发现正文没变 -->
@@ -2091,7 +2186,7 @@ $effect(() => {
 				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
 				<svelte:boundary onerror={(error) => console.error(error)}>
 					<aside class="workspace-side workspace-side-start pane">
-						<PostEditorInspector {mode} {onDelete} />
+						<PostEditorInspector {mode} />
 					</aside>
 				</svelte:boundary>
 			{/if}
@@ -2165,7 +2260,7 @@ $effect(() => {
 					</header>
 					<div class="drawer-body">
 						{#if drawer === "info"}
-							<PostEditorFmPanel {mode} {onDelete} />
+							<PostEditorFmPanel {mode} />
 						{:else}
 							<PostEditorTocPanel />
 						{/if}
@@ -2272,6 +2367,26 @@ $effect(() => {
 	.editor-delete:focus-visible {
 		outline: 2px solid var(--destructive);
 		outline-offset: 2px;
+	}
+
+	/* 「更多」菜单：与 Select 的下拉同一套外壳，只把破坏性动作染成红色 */
+	.editor-more-btn {
+		/* 只有一个图标：按方形热区，避免被压成一条 */
+		padding: 0.5rem;
+		min-width: 2.25rem;
+		justify-content: center;
+	}
+
+	.editor-more-menu {
+		min-width: 10rem;
+	}
+
+	.editor-more-menu .ui-menu-item.is-danger {
+		color: var(--destructive);
+	}
+
+	.editor-more-menu .ui-menu-item.is-danger:hover {
+		background: color-mix(in oklab, var(--destructive) 12%, transparent);
 	}
 
 	.editor-header {
