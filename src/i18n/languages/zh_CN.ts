@@ -681,6 +681,8 @@ export const zh_CN: Translation = {
 	[Key.postViewInAdmin]: "在后台查看",
 	[Key.postEdit]: "编辑",
 	[Key.postDelete]: "删除",
+	[Key.postSaveDraft]: "保存草稿",
+	[Key.postDraftSaved]: "草稿已保存",
 	[Key.postLeaveTitle]: "有未保存的改动",
 	[Key.postLeaveBody]: "离开编辑页前要处理这些改动吗？",
 	[Key.postLeaveStay]: "继续编辑",

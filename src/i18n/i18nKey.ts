@@ -698,6 +698,9 @@ enum I18nKey {
 	postViewInAdmin = "postViewInAdmin",
 	postEdit = "postEdit",
 	postDelete = "postDelete",
+	postSaveDraft = "postSaveDraft",
+	postDraftSaved = "postDraftSaved",
+
 	postLeaveTitle = "postLeaveTitle",
 	postLeaveBody = "postLeaveBody",
 	postLeaveStay = "postLeaveStay",

@@ -678,6 +678,8 @@ export const zaku: Translation = {
 	[Key.postViewInAdmin]: "在后台查看",
 	[Key.postEdit]: "编辑",
 	[Key.postDelete]: "删除",
+	[Key.postSaveDraft]: "保存草稿,zaku~",
+	[Key.postDraftSaved]: "草稿已保存,zaku~",
 	[Key.postLeaveTitle]: "有未保存的改动,zaku~",
 	[Key.postLeaveBody]: "离开编辑页前要处理这些改动吗,zaku~",
 	[Key.postLeaveStay]: "继续编辑",

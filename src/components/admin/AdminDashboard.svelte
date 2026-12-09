@@ -2909,6 +2909,7 @@ function formatDate(dateStr: string | null): string {
 							mode="edit"
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
+							onNotify={(msg, type) => showToast(msg, type)}
 							onDelete={(trigger) => {
 								if (editingPost) handleDeleteClick(editingPost, trigger);
 							}}
@@ -2920,6 +2921,7 @@ function formatDate(dateStr: string | null): string {
 							mode="create"
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
+							onNotify={(msg, type) => showToast(msg, type)}
 							onError={(msg) => showToast(msg, "error", 10000)}
 							onImport={importPosts}
 						/>

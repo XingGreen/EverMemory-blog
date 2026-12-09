@@ -683,6 +683,8 @@ export const zh_TW: Translation = {
 	[Key.postViewInAdmin]: "在後台查看",
 	[Key.postEdit]: "編輯",
 	[Key.postDelete]: "刪除",
+	[Key.postSaveDraft]: "儲存草稿",
+	[Key.postDraftSaved]: "草稿已儲存",
 	[Key.postLeaveTitle]: "有未儲存的變更",
 	[Key.postLeaveBody]: "離開編輯頁前要處理這些變更嗎？",
 	[Key.postLeaveStay]: "繼續編輯",

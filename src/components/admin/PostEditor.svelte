@@ -40,6 +40,7 @@ let {
 	onCancel,
 	onError,
 	onDelete,
+	onNotify,
 	onImport,
 }: {
 	post: any;
@@ -50,6 +51,8 @@ let {
 	onError: (msg: string) => void;
 	/** 删除只在这里出现：个人博客删文章是罕见动作，不值得每行占一格 */
 	onDelete?: (trigger?: HTMLElement | null) => void;
+	/** 顶栏动作的即时反馈（保存草稿等）；不传时只靠状态徽章 */
+	onNotify?: (message: string, type: "success" | "error") => void;
 	/**
 	 * 从导出文件导入文章。只在新建态出现（2026-12-01）：
 	 * 「导入」是「开始写一篇」的另一种入口，放在新建流程里比放在列表的溢出菜单
@@ -525,6 +528,26 @@ function requestExit() {
 		return;
 	}
 	leaveAskOpen = true;
+}
+
+/* 手动保存草稿：把挂起的自动保存立刻刷掉，并给一次明确回执。
+   草稿本来就会自动落盘，这颗按钮解决的是「我想现在确认它存下来了」。 */
+let draftSaving = $state(false);
+
+async function saveDraftNow() {
+	if (draftSaving) return;
+	draftSaving = true;
+	try {
+		await flushAutoSave();
+		/* 内容已经落进草稿，顶栏状态必须跟着改——否则按钮说「已保存」、
+		   徽章还写「未保存」，两个回执互相打脸。 */
+		dirty = false;
+		onNotify?.(i18n(I18nKey.postDraftSaved), "success");
+	} catch {
+		onNotify?.(i18n(I18nKey.postSaveFailed), "error");
+	} finally {
+		draftSaving = false;
+	}
 }
 
 /** 存为草稿：先把手头的改动落盘（本地 + 云端），再离开 */
@@ -2070,9 +2093,9 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			<!-- 顶栏动作沿用原有实现：历史版本是 .editor-text-btn，发布是 .editor-top-btn.primary。
-			     预览不在此重复出现——中栏的「预览」标签就是它；
-			     草稿不设按钮，草稿始终自动落盘（本地 + 云端）。 -->
+			<!-- 顶栏动作沿用原有实现：历史版本、保存草稿是 .editor-text-btn，发布是 .editor-top-btn.primary。
+			     预览不在此重复出现——中栏的「预览」标签就是它。
+			     草稿本来就会自动落盘，这颗按钮给的是「现在就要确认它存下来了」的即时回执。 -->
 			{#if mode === "edit" && post?.slug}
 				<!-- 历史版本改为独立 URL（对齐参考的 history / history_.$revisionId 两个路由）。
 				     跳转前先把草稿刷到本地/云端并清脏，否则 beforeunload 会把这次主动导航
@@ -2088,6 +2111,17 @@ $effect(() => {
 					}}
 				>
 					{i18n(I18nKey.postHistory)}
+				</button>
+			{/if}
+			{#if mode === "edit"}
+				<button
+					class="editor-text-btn"
+					onclick={() => void saveDraftNow()}
+					disabled={draftSaving}
+				>
+					{draftSaving
+						? i18n(I18nKey.postSaving)
+						: i18n(I18nKey.postSaveDraft)}
 				</button>
 			{/if}
 			<button

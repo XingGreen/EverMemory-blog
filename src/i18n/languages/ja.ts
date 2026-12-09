@@ -699,6 +699,8 @@ export const ja: Translation = {
 	[Key.postViewInAdmin]: "管理画面で確認",
 	[Key.postEdit]: "編集",
 	[Key.postDelete]: "削除",
+	[Key.postSaveDraft]: "下書きを保存",
+	[Key.postDraftSaved]: "下書きを保存しました",
 	[Key.postLeaveTitle]: "未保存の変更",
 	[Key.postLeaveBody]: "エディタを離れる前に変更をどうしますか？",
 	[Key.postLeaveStay]: "編集を続ける",

@@ -704,6 +704,8 @@ export const en: Translation = {
 	[Key.postViewInAdmin]: "Preview in admin",
 	[Key.postEdit]: "Edit",
 	[Key.postDelete]: "Delete",
+	[Key.postSaveDraft]: "Save draft",
+	[Key.postDraftSaved]: "Draft saved",
 	[Key.postLeaveTitle]: "Unsaved changes",
 	[Key.postLeaveBody]: "Handle these changes before leaving the editor?",
 	[Key.postLeaveStay]: "Keep editing",

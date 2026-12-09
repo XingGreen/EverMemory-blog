@@ -702,6 +702,8 @@ export const ru: Translation = {
 	[Key.postViewInAdmin]: "Просмотр в админке",
 	[Key.postEdit]: "Редактировать",
 	[Key.postDelete]: "Удалить",
+	[Key.postSaveDraft]: "Сохранить черновик",
+	[Key.postDraftSaved]: "Черновик сохранён",
 	[Key.postLeaveTitle]: "Несохранённые изменения",
 	[Key.postLeaveBody]: "Что сделать с изменениями перед выходом?",
 	[Key.postLeaveStay]: "Продолжить",
