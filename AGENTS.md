@@ -89,6 +89,23 @@ those primitives; they do not restyle them, add a header of their own, or
 introduce a sixth font size. The public blog is out of scope and keeps its own
 theme.
 
+**Every piece of text must have an explicit style, a measured contrast ratio and
+spacing from the scale** — "looks fine in my screenshot" is not evidence:
+
+- *Style exists.* A class with no matching rule is not styled. Deleting a block
+  of CSS often orphans the rules around it; check that every class in the markup
+  resolves to a declaration (`getComputedStyle`), not to the browser default.
+- *Contrast ≥ 4.5:1* for normal text, ≥ 3:1 for 18px+ or bold 14px+, and for
+  non-text UI (borders, icons). Measure with the real rendered colours, not the
+  token names: `oklch()` and `rgba()` need compositing against the actual
+  background before the ratio means anything.
+- *Spacing comes from the scale.* No ad-hoc `margin: 13px`; gaps between
+  sections, between label and value, and around buttons come from the documented
+  scale so the whole admin keeps one rhythm.
+- *No foreign CSS variables.* A component's locally-defined custom properties
+  (`--md-ink-*` inside `PostList`) do not exist elsewhere — and never inside a
+  portalled overlay. Use the global tokens from `admin.css` / `variables.styl`.
+
 ### Copy
 
 Anything a user can read — public pages and `/admin/` alike — carries only what

@@ -142,8 +142,9 @@ function handleKeydown(e: KeyboardEvent) {
 
 	.modal-content {
 		width: 94%;
-		/* 两张卡片并排，比单栏询问框宽一些 */
-		max-width: 640px;
+		/* 单栏询问框：只有一句话 + 一行事实，与 ConfirmDialog 同尺度（440px），
+		   再宽就只剩空白，读起来像被拉长的提示条。 */
+		max-width: 440px;
 		background: var(--float-panel-bg);
 		border-radius: var(--radius-large);
 		box-shadow: var(--shadow-card-hover);
@@ -182,6 +183,20 @@ function handleKeydown(e: KeyboardEvent) {
 		color: var(--deep-text);
 	}
 
+	.modal-body {
+		padding: 0 1.5rem 1rem;
+	}
+
+	/* 引导句是这一屏的主句：正文级字号、正常墨色、1.7 行高。
+	   上一版删对比样式时把它一起删掉了，结果这句话没有任何样式，
+	   直接继承了 14px 默认值、贴着弹窗左边缘。 */
+	.lead {
+		margin: 0 0 0.875rem;
+		font-size: 0.875rem;
+		line-height: 1.7;
+		color: var(--deep-text);
+	}
+
 	.facts {
 		display: flex;
 		align-items: center;
@@ -189,7 +204,9 @@ function handleKeydown(e: KeyboardEvent) {
 		gap: 0.375rem;
 		margin: 0.25rem 0 0;
 		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--md-ink-2);
+		/* 用全局的 --content-meta：--md-ink-2 只在 PostList 内部定义，
+		   弹窗 portal 到 body 之后取不到，会退回继承色（暗色下尤其明显）。 */
+		color: var(--content-meta);
 	}
 
 	.side-tag {
@@ -197,7 +214,9 @@ function handleKeydown(e: KeyboardEvent) {
 		border-radius: 999px;
 		background: color-mix(in oklab, var(--primary) 16%, transparent);
 		font-size: 0.6875rem;
-		color: var(--primary);
+		/* 主色直接压在淡主色底上对比只有 3:1 出头，11px 达不到 AA；
+		   --btn-content 就是为「彩色底上的文字」定的那一档。 */
+		color: var(--btn-content);
 	}
 
 	.dot {
