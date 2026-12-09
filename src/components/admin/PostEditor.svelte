@@ -1886,6 +1886,10 @@ $effect(() => {
 					}}
 				/>
 			{/if}
+		</div>
+		<!-- 状态居中：文档状态与云端同步是一组事实，不跟左侧身份挤在一起。
+		     绝对居中而非 flex 均分——标题/动作宽度一变，均分会把它推来推去。 -->
+		<div class="header-center">
 			<!-- 状态词：颜色只落在「需要你动手」的未保存态 -->
 			<span
 				class="doc-state"
@@ -2285,12 +2289,31 @@ $effect(() => {
 		border-radius: var(--radius-large) var(--radius-large) 0 0;
 	}
 
-	/* 左侧返回 + 状态徽章：两者成组，避免与绝对居中的同步徽章抢位置 */
+	/* 左侧返回 + 文档身份：成组靠左，不与中部的状态抢位置 */
 	.header-left {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 		min-width: 0;
+	}
+
+	/* 顶栏中部：文档状态 + 云端同步。
+	   相对顶栏绝对居中，标题或动作变宽都不会把它挤走；
+	   pointer-events 关闭容器、只放开子元素，避免挡住下面标题的点击。 */
+	.header-center {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		max-width: min(34rem, 44%);
+		pointer-events: none;
+	}
+
+	.header-center > * {
+		pointer-events: auto;
 	}
 
 	/* 顶栏文档标题：墨色、行标题字号，和状态词拉开一档权重。
@@ -2840,14 +2863,20 @@ $effect(() => {
 			align-self: flex-start;
 		}
 
-		/* 窄屏下「返回 + 状态徽章」一行放不下时换行，避免把状态挤出屏幕 */
+		/* 窄屏下顶栏竖排：状态组回到常规流，绝对居中会让它压住标题与动作 */
 		.header-left {
 			flex-wrap: wrap;
 		}
 
-		.cloud-badge {
+		.header-center {
 			position: static;
 			transform: none;
+			max-width: none;
+			flex-wrap: wrap;
+			justify-content: center;
+		}
+
+		.cloud-badge {
 			align-self: center;
 		}
 

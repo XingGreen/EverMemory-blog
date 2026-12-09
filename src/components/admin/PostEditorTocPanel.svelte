@@ -128,7 +128,9 @@ $effect(() => {
 
 	.toc-list .toc-active-indicator {
 		z-index: 0;
-		background: color-mix(in oklab, var(--primary) 12%, var(--btn-regular-bg));
+		/* 与前台同一套配方：toc.css 用 --toc-indicator-bg 混 50% 透明，
+		   这里照抄，不再用「主色 12% 混按钮底」——那是另一套配色，暗色下明显偏亮。 */
+		background: color-mix(in oklab, var(--toc-indicator-bg), transparent);
 	}
 
 	.toc-list .toc-badge-index {
