@@ -953,6 +953,7 @@ enum I18nKey {
 	postDraftConflictHint = "postDraftConflictHint",
 	/** 某一侧没有任何文字内容时的占位 */
 	postDraftConflictEmpty = "postDraftConflictEmpty",
+	postDraftConflictPreview = "postDraftConflictPreview",
 	secretsGroupGithub = "secretsGroupGithub",
 	secretsGroupGithubDesc = "secretsGroupGithubDesc",
 	secretsGroupAuth = "secretsGroupAuth",

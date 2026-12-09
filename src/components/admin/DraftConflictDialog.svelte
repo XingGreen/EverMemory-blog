@@ -83,7 +83,7 @@ function textOf(value: string): string {
 		>
 			<div class="modal-header">
 				<span class="header-icon">
-					<Icon icon="material-symbols:warning-rounded" />
+					<Icon icon="material-symbols:history-rounded" />
 				</span>
 				<h2 id="draft-conflict-title">{i18n(I18nKey.postDraftConflictTitle)}</h2>
 			</div>
@@ -93,7 +93,28 @@ function textOf(value: string): string {
 					{i18n(I18nKey.postDraftConflictLead)}
 				</p>
 
-				<div class="compare">
+				<!-- 决定「要不要恢复」够用的事实：多久之前、哪台设备、多少字 -->
+				<p class="facts">
+					<span>{draft.meta}</span>
+					<span class="dot">·</span>
+					<span>
+						{i18n(I18nKey.postDraftConflictWords).replace(
+							"{n}",
+							String(draft.words),
+						)}
+					</span>
+					{#if draft.fromCloud}
+						<span class="side-tag">
+							{i18n(I18nKey.postDraftConflictCloud)}
+						</span>
+					{/if}
+				</p>
+
+				<!-- 想核对内容的人再展开：默认收起，不拦着直接做决定 -->
+				<details class="compare-wrap">
+					<summary>{i18n(I18nKey.postDraftConflictPreview)}</summary>
+
+					<div class="compare">
 					<!-- 草稿一侧：时间是「多久之前改的」，因为用户记的是「我刚刚写过」 -->
 					<section class="side is-draft">
 						<header class="side-head">
@@ -139,8 +160,9 @@ function textOf(value: string): string {
 							<span class="dot">·</span>
 							<span>{body.meta}</span>
 						</p>
-					</section>
-				</div>
+						</section>
+					</div>
+				</details>
 
 				<p class="hint">{i18n(I18nKey.postDraftConflictHint)}</p>
 			</div>
@@ -227,6 +249,35 @@ function textOf(value: string): string {
 		font-size: 1.0625rem;
 		font-weight: 600;
 		color: var(--deep-text);
+	}
+
+	.facts {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		margin: 0.25rem 0 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--md-ink-2);
+	}
+
+	.compare-wrap {
+		margin-top: 0.875rem;
+	}
+
+	.compare-wrap > summary {
+		cursor: pointer;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--md-ink-3);
+		user-select: none;
+	}
+
+	.compare-wrap > summary:hover {
+		color: var(--md-ink-2);
+	}
+
+	.compare-wrap[open] > summary {
+		margin-bottom: 0.75rem;
 	}
 
 	.modal-body {
