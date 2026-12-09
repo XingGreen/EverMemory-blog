@@ -2,12 +2,23 @@
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import ConfirmDialog from "./ConfirmDialog.svelte";
 
+/**
+ * 删除文章确认。
+ *
+ * 外壳走通用 ConfirmDialog——蒙层、焦点圈、Esc、点遮罩关闭这些行为只该有一份实现。
+ * 本组件只负责它特有的一件事：必须输入标题才允许确认（不可撤销的操作值得多一步）。
+ */
 let {
+	open = true,
 	title,
 	onConfirm,
 	onCancel,
 }: {
+	/** 由调用方常驻本组件、用 open 开关：组件整体卸载时，被 portal 到 body
+	    的节点不会被移除，会留下一个「点不动的幽灵弹窗」。 */
+	open?: boolean;
 	title: string;
 	onConfirm: () => void;
 	onCancel: () => void;
@@ -18,14 +29,42 @@ let isSubmitting = $state(false);
 let shakeError = $state(false);
 let inputEl = $state<HTMLInputElement | null>(null);
 
-/* 挂载时把焦点送进对话框，否则回车会继续触发遮罩后的删除按钮。
-   焦点归还交给调用方：只有它知道删除成功后触发它的那一行是否还在。 */
+const matched = $derived(confirmText === title);
+
+/* 常驻挂载后每次打开都要回到初始态：否则上次输入（甚至已经匹配成功的标题）
+   会留在框里，重新打开时「确认删除」直接可点，等于把防误删的那一步抹掉了。 */
+$effect(() => {
+	if (open) {
+		confirmText = "";
+		isSubmitting = false;
+		shakeError = false;
+	}
+});
+
+/* 挂载后把焦点送进输入框：否则回车会继续触发遮罩后的删除按钮。
+   焦点归还交给调用方——只有它知道删除后触发它的那一行是否还在。 */
 $effect(() => {
 	inputEl?.focus();
 });
 
+/* 标题来自文章，可能带 < & > 等字符；i18n 文案把它嵌进 <strong>，
+   不转义就等于把文章标题当 HTML 执行。 */
+function escapeHtml(value: string) {
+	return value.replace(
+		/[&<>"']/g,
+		(ch) =>
+			({
+				"&": "&amp;",
+				"<": "&lt;",
+				">": "&gt;",
+				'"': "&quot;",
+				"'": "&#39;",
+			})[ch] ?? ch,
+	);
+}
+
 function handleConfirm() {
-	if (confirmText !== title) {
+	if (!matched) {
 		shakeError = true;
 		setTimeout(() => {
 			shakeError = false;
@@ -36,164 +75,52 @@ function handleConfirm() {
 	isSubmitting = true;
 	onConfirm();
 }
-
-function handleKeydown(e: KeyboardEvent) {
-	if (e.key === "Escape") {
-		onCancel();
-	}
-}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div
-	class="modal-overlay"
-	role="presentation"
-	onclick={(e) => {
-		if (e.target === e.currentTarget) {
-			onCancel();
-		}
-	}}
+<ConfirmDialog
+	{open}
+	title={i18n(I18nKey.deleteTitle)}
+	body=""
+	tone="danger"
+	confirmText={isSubmitting
+		? i18n(I18nKey.deleteDeleting)
+		: i18n(I18nKey.deleteConfirm)}
+	cancelText={i18n(I18nKey.deleteCancel)}
+	confirmDisabled={!matched || isSubmitting}
+	onConfirm={handleConfirm}
+	onCancel={onCancel}
 >
-	<div
-		class="modal-content"
-		role="alertdialog"
-		aria-modal="true"
-		aria-labelledby="confirm-title"
-		aria-describedby="confirm-description"
-		tabindex="-1"
-		onclick={(e) => e.stopPropagation()}
-		onkeydown={(e) => e.stopPropagation()}
-	>
-		<div class="modal-header">
-			<h2 id="confirm-title">{i18n(I18nKey.deleteTitle)}</h2>
+	{#snippet children()}
+		<p class="warning-text">
+			{@html i18n(I18nKey.deleteBody).replace("{title}", escapeHtml(title))}
+		</p>
+
+		<div class="confirm-instructions">
+			<p>{i18n(I18nKey.deleteInstruction)}</p>
+			<code>{title}</code>
 		</div>
 
-		<div class="modal-body">
-			<p id="confirm-description" class="warning-text">
-				{@html i18n(I18nKey.deleteBody).replace("{title}", title)}
+		<input
+			type="text"
+			bind:this={inputEl}
+			bind:value={confirmText}
+			placeholder={i18n(I18nKey.deletePlaceholder)}
+			class={`ui-input confirm-input ${shakeError ? "shake" : ""} ${matched ? "matched" : ""}`}
+		/>
+
+		{#if confirmText && !matched}
+			<p class="hint-text">{i18n(I18nKey.deleteHint)}</p>
+		{:else if matched}
+			<p class="success-text">
+				<Icon icon="material-symbols:check" class="text-sm" />
+				{i18n(I18nKey.deleteMatched)}
 			</p>
-
-			<div class="confirm-instructions">
-				<p>{i18n(I18nKey.deleteInstruction)}</p>
-				<code>{title}</code>
-			</div>
-
-			<input
-				type="text"
-				bind:this={inputEl}
-				bind:value={confirmText}
-				placeholder={i18n(I18nKey.deletePlaceholder)}
-				class={`ui-input confirm-input ${shakeError ? "shake" : ""} ${confirmText === title ? "matched" : ""}`}
-			/>
-
-			{#if confirmText && confirmText !== title}
-				<p class="hint-text">{i18n(I18nKey.deleteHint)}</p>
-			{:else if confirmText === title}
-				<p class="success-text">
-					<Icon icon="material-symbols:check" class="text-sm" />
-					{i18n(I18nKey.deleteMatched)}
-				</p>
-			{/if}
-		</div>
-
-		<div class="modal-footer">
-			<button class="ui-btn ui-btn-soft" onclick={onCancel} disabled={isSubmitting}>
-				{i18n(I18nKey.deleteCancel)}
-			</button>
-			<button
-				class={`ui-btn btn-delete ${confirmText === title ? "enabled" : ""}`}
-				onclick={handleConfirm}
-				disabled={isSubmitting || confirmText !== title}
-			>
-				{#if isSubmitting}
-					<span class="spinner"></span>
-					{i18n(I18nKey.deleteDeleting)}
-				{:else}
-					<Icon icon="material-symbols:close" class="text-sm" />
-					{i18n(I18nKey.deleteConfirm)}
-				{/if}
-			</button>
-		</div>
-	</div>
-</div>
+		{/if}
+	{/snippet}
+</ConfirmDialog>
 
 <style>
-	/* 蒙层：对齐参考项目 .fuwari-modal::backdrop ——
-	   rgb(0 0 0 / 0.25) 黑底 + blur(4px) */
-	.modal-overlay {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		z-index: 10000;
-		animation: fadeIn 0.2s ease-out;
-		cursor: pointer;
-	}
-
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-
-	.modal-content {
-		background: var(--float-panel-bg);
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		width: 90%;
-		max-width: 480px;
-		box-shadow: var(--shadow-card-hover);
-		overflow: hidden;
-		animation: slideIn 0.3s ease-out;
-		position: relative;
-		z-index: 1;
-	}
-
-	@keyframes slideIn {
-		from {
-			opacity: 0;
-			transform: translateY(-20px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	.modal-header {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 1.5rem;
-		border-bottom: 1px solid var(--line-color);
-		background: color-mix(in srgb, var(--destructive) 10%, transparent);
-	}
-
-	.modal-header h2 {
-		font-size: 1.25rem;
-		font-weight: 600;
-		color: var(--destructive);
-	}
-
-	.modal-body {
-		padding: 1.5rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		color: var(--deep-text);
-	}
-
+	/* 只保留本弹窗特有的部分：外壳、按钮排布、禁用态都来自 ConfirmDialog。 */
 	.warning-text {
 		line-height: 1.6;
 	}
@@ -265,53 +192,5 @@ function handleKeydown(e: KeyboardEvent) {
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-	}
-
-	.modal-footer {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.75rem;
-		padding: 1rem 1.5rem;
-		border-top: 1px solid var(--line-color);
-		background: var(--btn-plain-bg-hover);
-	}
-
-	.btn-delete {
-		background: var(--btn-regular-bg);
-		color: var(--content-meta);
-		cursor: not-allowed;
-	}
-
-	.btn-delete.enabled {
-		background: var(--destructive);
-		color: var(--destructive-foreground);
-		cursor: pointer;
-		border-radius: 0.625rem;
-		box-shadow: 0 4px 12px color-mix(in srgb, var(--destructive) 40%, transparent);
-	}
-
-	/* hover 只改亮度，不做位移：后台固定布局里按钮位置须稳定 */
-	.btn-delete.enabled:hover:not(:disabled) {
-		filter: brightness(1.05);
-	}
-
-	.btn-delete:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.spinner {
-		width: 14px;
-		height: 14px;
-		border: 2px solid rgba(255, 255, 255, 0.3);
-		border-top-color: white;
-		border-radius: 50%;
-		animation: spin 0.8s linear infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
 	}
 </style>

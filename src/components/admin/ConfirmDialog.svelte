@@ -37,6 +37,7 @@ let {
 	onConfirm,
 	onCancel,
 	onTertiary,
+	confirmDisabled = false,
 }: {
 	open: boolean;
 	title: string;
@@ -54,6 +55,8 @@ let {
 	onConfirm?: () => void;
 	onCancel?: () => void;
 	onTertiary?: () => void;
+	/** 主按钮置灰：前置条件未满足时（如「输入标题确认」）用 */
+	confirmDisabled?: boolean;
 } = $props();
 
 /**
@@ -138,6 +141,7 @@ function handleKeydown(e: KeyboardEvent) {
 							class="ui-btn ui-btn-primary"
 							class:danger={tone === "danger"}
 							type="button"
+							disabled={confirmDisabled}
 							onclick={onConfirm}
 						>
 							{confirmText}

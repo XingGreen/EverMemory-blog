@@ -3211,17 +3211,18 @@ function formatDate(dateStr: string | null): string {
 		</div>
 	</div>
 
-	{#if showDeleteModal && deletingPost}
-		<DeleteConfirmModal
-			title={deletingPost.title}
-			onConfirm={handleConfirmDelete}
-			onCancel={() => {
-				restoreDeleteFocus(true);
-				showDeleteModal = false;
-				deletingPost = null;
-			}}
-		/>
-	{/if}
+	<!-- 常驻挂载、用 open 开关：整个组件卸载时，被 portal 到 body 的弹窗节点
+	     不会被移除，会留下一个点不动的幽灵遮罩。 -->
+	<DeleteConfirmModal
+		open={showDeleteModal && deletingPost !== null}
+		title={deletingPost?.title ?? ""}
+		onConfirm={handleConfirmDelete}
+		onCancel={() => {
+			restoreDeleteFocus(true);
+			showDeleteModal = false;
+			deletingPost = null;
+		}}
+	/>
 
 	<!-- 提示条队列：同类合并、异类并列。
 	     轻提示画在上方正中、通知画在右上角，但两者共用同一个容器——

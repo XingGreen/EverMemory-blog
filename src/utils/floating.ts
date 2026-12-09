@@ -111,7 +111,7 @@ const SHELL_SCOPED_TOKENS = [
  * 移动前先把 shell 作用域的 token 读成内联值：挂到 body 之后它们不再继承，
  * 语义色与字号会静默失效（`rules/pitfalls.md`「Portalling loses inherited context」）。
  */
-export function portalToBody(node: HTMLElement): void {
+export function portalToBody(node: HTMLElement): (() => void) | undefined {
 	if (node.parentElement === document.body) return;
 	const computed = getComputedStyle(node);
 	for (const token of SHELL_SCOPED_TOKENS) {
@@ -119,4 +119,7 @@ export function portalToBody(node: HTMLElement): void {
 		if (value) node.style.setProperty(token, value);
 	}
 	document.body.appendChild(node);
+	/* 组件卸载时 Svelte 按原来的父级去移除节点，找不到就静默跳过——
+	   结果遮罩留在 body 上，看得见、点不动。这里自己把它摘掉。 */
+	return () => node.remove();
 }
