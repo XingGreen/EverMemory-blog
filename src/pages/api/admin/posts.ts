@@ -1,10 +1,12 @@
 import { getCollection } from "astro:content";
+import fs from "node:fs";
+import path from "node:path";
 import type { AdminPostSummary } from "@/types/adminApi";
 import { requireAuth } from "@/utils/auth";
-import { getStorageProvider } from "@/utils/providers/registry";
 import { listStoredDrafts } from "@/utils/post-draft-store";
-import { countWords, stripFrontmatter } from "@/utils/reading-stats";
 import { normalizeSlug, slugFromPath } from "@/utils/post-slug";
+import { getStorageProvider } from "@/utils/providers/registry";
+import { countWords, stripFrontmatter } from "@/utils/reading-stats";
 
 export const prerender = false;
 
@@ -187,7 +189,8 @@ export async function GET({ request }) {
 		for (const draft of storedDrafts) {
 			const slug = normalizeSlug(draft.slug);
 			if (localSlugs.has(slug)) continue;
-			if (extraPosts.some((item) => normalizeSlug(item.slug) === slug)) continue;
+			if (extraPosts.some((item) => normalizeSlug(item.slug) === slug))
+				continue;
 			extraPosts.push({
 				id: draft.slug,
 				slug: draft.slug,
@@ -218,10 +221,21 @@ export async function GET({ request }) {
 			return new Date(b.published).getTime() - new Date(a.published).getTime();
 		});
 
-		return new Response(JSON.stringify({ success: true, posts: postsData }), {
-			status: 200,
-			headers: { "Content-Type": "application/json" },
-		});
+		/* 内容源（读取侧）：本地源码目录在，说明这批文章是从磁盘读的；
+		   只读部署（Vercel / Workers）没有源码树，只能回源 GitHub。 */
+		const source = fs.existsSync(
+			path.resolve(process.cwd(), "src/content/posts"),
+		)
+			? "local"
+			: "github";
+
+		return new Response(
+			JSON.stringify({ success: true, posts: postsData, source }),
+			{
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			},
+		);
 	} catch (error) {
 		console.error(
 			"[Admin Posts] Exception:",

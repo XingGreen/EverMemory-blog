@@ -696,6 +696,8 @@ enum I18nKey {
 	postView = "postView",
 	/** 「查看」在后台的措辞：跳进编辑器并直接切到预览，不是跳前台文章页 */
 	postViewInAdmin = "postViewInAdmin",
+	postSourceLocal = "postSourceLocal",
+	postSourceGithub = "postSourceGithub",
 	postDownload = "postDownload",
 	postDownloadFailed = "postDownloadFailed",
 	postEdit = "postEdit",

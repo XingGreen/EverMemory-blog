@@ -676,6 +676,8 @@ export const zaku: Translation = {
 	[Key.postColActions]: "操作",
 	[Key.postView]: "查看",
 	[Key.postViewInAdmin]: "在后台查看",
+	[Key.postSourceLocal]: "本地文件,zaku~",
+	[Key.postSourceGithub]: "GitHub 内容源",
 	[Key.postDownload]: "下载,zaku~",
 	[Key.postDownloadFailed]: "下载失败,zaku~",
 	[Key.postEdit]: "编辑",

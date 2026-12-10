@@ -681,6 +681,8 @@ export const zh_TW: Translation = {
 	[Key.postColActions]: "操作",
 	[Key.postView]: "查看",
 	[Key.postViewInAdmin]: "在後台查看",
+	[Key.postSourceLocal]: "本機檔案",
+	[Key.postSourceGithub]: "GitHub 內容源",
 	[Key.postDownload]: "下載",
 	[Key.postDownloadFailed]: "下載失敗",
 	[Key.postEdit]: "編輯",

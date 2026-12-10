@@ -21,6 +21,7 @@ let {
 	importExportBusy = false,
 	onOpenDiff,
 	onDownload,
+	contentSource = "local",
 	onOpenSync,
 	isSyncing = false,
 	heading,
@@ -42,6 +43,8 @@ let {
 	onOpenSync?: () => void;
 	/** 单篇下载：交给后台层处理，列表只负责发出意图 */
 	onDownload?: (post: AdminPostSummary) => void;
+	/** 这批文章从哪读的：本地源码树还是远端仓库（接口下发，页脚展示） */
+	contentSource?: "local" | "github";
 	isSyncing?: boolean;
 	/** 是否渲染自带页头。默认 true（独立使用）；
 	 *  套进 AdminPage 时传 false，页头由外壳的 title/actions 承担。 */
@@ -920,6 +923,19 @@ function actionLabel(action: string, title: string): string {
 				</div>
 			{:else}
 				<div class="footer-stats">
+					<!-- 内容源：回答「这批文章是从哪读的」，与后面的同步账分开 -->
+					<span class="footer-source">
+						<Icon
+							icon={contentSource === "github"
+								? "material-symbols:cloud-outline"
+								: "material-symbols:folder-outline"}
+							class="footer-source-icon"
+						/>
+						{contentSource === "github"
+							? i18n(I18nKey.postSourceGithub)
+							: i18n(I18nKey.postSourceLocal)}
+					</span>
+					<span class="footer-dot" aria-hidden="true">·</span>
 					<span>{footLedger}</span>
 				</div>
 				{#if onOpenSync}
@@ -1716,6 +1732,21 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	/* 左侧统计：只在筛选时出现，因此不必再分成「总数 + 未同步」两段 */
+	.footer-source {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.footer-source-icon {
+		font-size: 0.875rem;
+		opacity: 0.7;
+	}
+
+	.footer-dot {
+		opacity: 0.5;
+	}
+
 	.footer-stats {
 		display: flex;
 		align-items: center;

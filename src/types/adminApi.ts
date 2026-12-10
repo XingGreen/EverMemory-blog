@@ -49,7 +49,12 @@ export type AdminPostSummary = {
 };
 
 export type AdminPostsResponse =
-	| { success: true; posts: AdminPostSummary[] }
+	| {
+			success: true;
+			posts: AdminPostSummary[];
+			/** 这批文章是从哪儿读的：本地源码树，还是远端仓库 */
+			source?: "local" | "github";
+	  }
 	| { success: false; message: string };
 
 /**

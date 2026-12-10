@@ -236,6 +236,8 @@ function playViewTransition() {
 }
 
 let posts = $state<Post[]>([]);
+/** 这批文章的读取来源：本地源码树 or 远端仓库（接口下发） */
+let contentSource = $state<"local" | "github">("local");
 let isLoading = $state(true);
 let error = $state("");
 /* 并发请求守卫：同一份数据被两个入口同时拉取时，只认最后一次发出的请求 */
@@ -1406,6 +1408,7 @@ async function loadPosts(wantSync = false) {
 		if (seq !== postsRequestSeq) return;
 		if (data.success) {
 			posts = data.posts;
+			if (data.source) contentSource = data.source;
 		} else {
 			error = data.message || "获取文章列表失败";
 		}
@@ -2923,6 +2926,7 @@ function formatDate(dateStr: string | null): string {
 								onCreate={goCreatePost}
 								onSync={handleSync}
 								onExport={exportPosts}
+								contentSource={contentSource}
 								onDownload={downloadPost}
 									importExportBusy={importExportBusy}
 								onOpenDiff={(slug) => navigate(`${DASHBOARD_PATH}sync/${slug}/`)}

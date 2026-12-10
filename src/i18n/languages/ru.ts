@@ -700,6 +700,8 @@ export const ru: Translation = {
 	[Key.postColActions]: "Действия",
 	[Key.postView]: "Просмотр",
 	[Key.postViewInAdmin]: "Просмотр в админке",
+	[Key.postSourceLocal]: "Локальные файлы",
+	[Key.postSourceGithub]: "Источник GitHub",
 	[Key.postDownload]: "Скачать",
 	[Key.postDownloadFailed]: "Не удалось скачать",
 	[Key.postEdit]: "Редактировать",
