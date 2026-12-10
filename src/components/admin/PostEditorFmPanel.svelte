@@ -1,15 +1,15 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import {
 	findTitleConflict,
 	loadPostTitles,
 	type PostTitleEntry,
 } from "@/utils/admin-post-titles";
-import { resolveAdminAsset } from "@/utils/admin-asset-url";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DatePicker from "./DatePicker.svelte";
 import MediaPicker from "./MediaPicker.svelte";
@@ -30,6 +30,25 @@ let coverInputEl = $state<HTMLInputElement | undefined>();
 /** 封面用的媒体选择器：列表与弹窗都在共享的 MediaPicker 里，
     这里只保留开合状态与选中后的写入动作。 */
 let mediaPickerOpen = $state(false);
+/** 发布/更新日期的联动：更新日期不得早于发布日期。
+    早于时把更新日期清空（等于「跟随发布日期」），而不是悄悄改成发布日期——
+    后者会让人以为是自己选的。 */
+function setPublished(next: string) {
+	editorState.published = next;
+	if (next && editorState.updated && editorState.updated < next) {
+		editorState.updated = "";
+	}
+}
+
+function setUpdated(next: string) {
+	/* 选一个早于发布日期的更新日期时，直接拒绝并清空：这比接受后再纠正更清楚 */
+	if (next && editorState.published && next < editorState.published) {
+		editorState.updated = "";
+		return;
+	}
+	editorState.updated = next;
+}
+
 /** 选中一张媒体：写进封面字段的是相对路径，前台构建期才解析得动 */
 function pickMedia(item: { path: string }) {
 	const name = item.path.slice(item.path.lastIndexOf("/") + 1);
@@ -736,7 +755,7 @@ function answerConfirm(ok: boolean) {
 									value={editorState.published}
 									maxDate={todayStr}
 									placeholder={i18n(I18nKey.postPubDate)}
-									onChange={(v) => (editorState.published = v)}
+									onChange={(v) => setPublished(v)}
 								/>
 							</label>
 						</div>
@@ -748,7 +767,7 @@ function answerConfirm(ok: boolean) {
 									value={editorState.updated}
 									maxDate={todayStr}
 									placeholder={i18n(I18nKey.postUpdateDate)}
-									onChange={(v) => (editorState.updated = v)}
+									onChange={(v) => setUpdated(v)}
 								/>
 							</label>
 						</div>
