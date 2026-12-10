@@ -340,9 +340,10 @@ function readRailWidth(
 	return fallback;
 }
 
-/* 收起/呼出：收起后留一条 28px 竖条，否则恢复入口会跟着栏一起消失。
-   两侧同时收起时正文没有任何宽度约束（三栏下 --editor-max-page-width 是 100%），
-   所以那种状态额外给正文一个上限。 */
+/* 收起/呼出：入口在顶栏，收起时列宽压到 0，不改动 railLeft 本身——
+   宽度值仍由拖拽写入 localStorage，所以「收起 → 刷新 → 展开」能回到原来的宽度。
+   两侧同时收起时正文没有任何挤压（三栏下 --editor-max-page-width 是 100%），
+   那种状态额外给正文一个上限。 */
 const RAIL_LEFT_COLLAPSED_KEY = "admin-editor-rail-left-collapsed";
 const RAIL_RIGHT_COLLAPSED_KEY = "admin-editor-rail-right-collapsed";
 
@@ -368,9 +369,6 @@ let railRight = $state(
 
 let railLeftCollapsed = $state(readCollapsed(RAIL_LEFT_COLLAPSED_KEY));
 let railRightCollapsed = $state(readCollapsed(RAIL_RIGHT_COLLAPSED_KEY));
-/* 收起前的宽度：展开时恢复它，而不是恢复到 MIN */
-let railLeftBefore = $state(RAIL_LEFT_DEFAULT);
-let railRightBefore = $state(RAIL_RIGHT_DEFAULT);
 
 /** 顶栏按钮用：翻转一侧栏的收放 */
 function toggleRail(side: "left" | "right") {
@@ -379,15 +377,11 @@ function toggleRail(side: "left" | "right") {
 }
 
 function setRailCollapsed(side: "left" | "right", collapsed: boolean) {
-	if (side === "left") {
-		if (collapsed && !railLeftCollapsed) railLeftBefore = railLeft;
-		if (!collapsed) railLeft = railLeftBefore;
-		railLeftCollapsed = collapsed;
-	} else {
-		if (collapsed && !railRightCollapsed) railRightBefore = railRight;
-		if (!collapsed) railRight = railRightBefore;
-		railRightCollapsed = collapsed;
-	}
+	/* 只翻开关，不碰 railLeft / railRight：那两个值由拖拽写进 localStorage，
+	   收起期间也一直有效。这样「收起 → 刷新 → 展开」仍回到用户调过的宽度，
+	   而不是退回默认值。 */
+	if (side === "left") railLeftCollapsed = collapsed;
+	else railRightCollapsed = collapsed;
 	try {
 		localStorage.setItem(
 			side === "left" ? RAIL_LEFT_COLLAPSED_KEY : RAIL_RIGHT_COLLAPSED_KEY,
@@ -2239,9 +2233,10 @@ $effect(() => {
 			style={`--editor-max-page-width: ${
 				threeColumn
 					? railLeftCollapsed && railRightCollapsed
-						? /* 两侧都收起时正文没有任何挤压，必须自己兜一个上限，
-						     否则 1920 屏上一行能塞 100+ 个汉字 */
-							"72rem"
+						? /* 两侧都收起时正文没有任何挤压，必须自己兜一个上限。
+						     取 53rem ≈ 848px，与 1920 屏两栏展开时的正文宽（852px）持平——
+						     收起面板不该改变行长，只是把两侧留白补成对称的。 */
+							"53rem"
 						: "100%"
 					: editorMaxWidth === null
 						? `${editorConfig.maxPageWidth}px`
