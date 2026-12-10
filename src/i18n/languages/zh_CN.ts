@@ -749,6 +749,8 @@ export const zh_CN: Translation = {
 	[Key.postCategoryPlaceholder]: "未分类",
 	[Key.postCategoryCreate]: "创建分类",
 	[Key.postCategoryCreatePlaceholder]: "输入新分类名",
+	[Key.postDateRange]: "发布 / 更新日期",
+	[Key.postDateClearUpdated]: "清除更新日期",
 	[Key.postPubDate]: "发布日期",
 	[Key.postUpdateDate]: "更新日期",
 	[Key.postLang]: "语言代码",

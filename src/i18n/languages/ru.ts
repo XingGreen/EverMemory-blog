@@ -773,6 +773,8 @@ export const ru: Translation = {
 	[Key.postCategoryPlaceholder]: "Без категории",
 	[Key.postCategoryCreate]: "Создать категорию",
 	[Key.postCategoryCreatePlaceholder]: "Название новой категории",
+	[Key.postDateRange]: "Дата публикации / обновления",
+	[Key.postDateClearUpdated]: "Очистить дату обновления",
 	[Key.postPubDate]: "Дата публикации",
 	[Key.postUpdateDate]: "Дата обновления",
 	[Key.postLang]: "Код языка",

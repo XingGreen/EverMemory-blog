@@ -11,7 +11,7 @@ import {
 } from "@/utils/admin-post-titles";
 import { countWords, readingMinutes } from "@/utils/reading-stats";
 import ConfirmDialog from "./ConfirmDialog.svelte";
-import DatePicker from "./DatePicker.svelte";
+import DateRangeField from "./DateRangeField.svelte";
 import MediaPicker from "./MediaPicker.svelte";
 import { type FormGroup, requirePostEditorContext } from "./postEditorContext";
 import Select from "./Select.svelte";
@@ -30,25 +30,6 @@ let coverInputEl = $state<HTMLInputElement | undefined>();
 /** 封面用的媒体选择器：列表与弹窗都在共享的 MediaPicker 里，
     这里只保留开合状态与选中后的写入动作。 */
 let mediaPickerOpen = $state(false);
-/** 发布/更新日期的联动：更新日期不得早于发布日期。
-    早于时把更新日期清空（等于「跟随发布日期」），而不是悄悄改成发布日期——
-    后者会让人以为是自己选的。 */
-function setPublished(next: string) {
-	editorState.published = next;
-	if (next && editorState.updated && editorState.updated < next) {
-		editorState.updated = "";
-	}
-}
-
-function setUpdated(next: string) {
-	/* 选一个早于发布日期的更新日期时，直接拒绝并清空：这比接受后再纠正更清楚 */
-	if (next && editorState.published && next < editorState.published) {
-		editorState.updated = "";
-		return;
-	}
-	editorState.updated = next;
-}
-
 /** 选中一张媒体：写进封面字段的是相对路径，前台构建期才解析得动 */
 function pickMedia(item: { path: string }) {
 	const name = item.path.slice(item.path.lastIndexOf("/") + 1);
@@ -748,28 +729,18 @@ function answerConfirm(ok: boolean) {
 					     它们决定文章在时间线上的位置，定下后通常不该再动，但也不需要
 					     一层解锁蒙层——真正的不可逆操作是删除，那个已经移到顶栏「更多」。 -->
 					{#if mode === "edit"}
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postPubDate)}
-								<DatePicker
-									value={editorState.published}
-									maxDate={todayStr}
-									placeholder={i18n(I18nKey.postPubDate)}
-									onChange={(v) => setPublished(v)}
-								/>
-							</label>
-						</div>
-
-						<div class="form-group">
-							<label>
-								{i18n(I18nKey.postUpdateDate)}
-								<DatePicker
-									value={editorState.updated}
-									maxDate={todayStr}
-									placeholder={i18n(I18nKey.postUpdateDate)}
-									onChange={(v) => setUpdated(v)}
-								/>
-							</label>
+						<!-- 发布 / 更新合并成一个控件：两栏月份、各自可翻月，
+						     同月只画一栏。样式任务，行为约束由 DateRangeField 内部承担。 -->
+						<div class="form-group full-width">
+							<DateRangeField
+								published={editorState.published}
+								updated={editorState.updated}
+								maxDate={todayStr}
+								onChange={({ published, updated }) => {
+									editorState.published = published;
+									editorState.updated = updated;
+								}}
+							/>
 						</div>
 					{/if}
 
