@@ -833,22 +833,27 @@ let importExportBusy = $state(false);
  * 打开后 `![](images/x.avif)` 全是断链，无法当备份用。现在由
  * /api/admin/export-bundle/ 一次返回正文 + 资源（base64），这里用 utils/zip 组装。
  */
-/** 单篇下载：取仓库里那份原文存成 .md，不在前端重建 frontmatter */
+/** 单篇下载：取仓库里那份原文存成 .md，不在前端重建 frontmatter。
+ *
+ * 不用 blob + a.download：程序化点击下 download 属性可能被忽略，
+ * 浏览器就退回默认动作，把 blob 当成页面打开——「点下载却打开了文章」。
+ * 直接指向接口，由服务端的 Content-Disposition: attachment 决定落盘，
+ * 页面不跳转。前面的 fetch 只用来提前发现 401/404，避免把错误 JSON 存成文件。
+ */
 async function downloadPost(post: Post) {
+	const url = `/api/admin/post-content/?slug=${encodeURIComponent(post.slug)}&raw=1`;
 	try {
-		const res = await fetch(
-			`/api/admin/post-content/?slug=${encodeURIComponent(post.slug)}&raw=1`,
-		);
+		const res = await fetch(url);
 		if (!res.ok) throw new Error(String(res.status));
-		const blob = await res.blob();
-		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = url;
 		a.download = `${post.slug}.md`;
+		a.style.display = "none";
 		document.body.appendChild(a);
 		a.click();
-		a.remove();
-		URL.revokeObjectURL(url);
+		/* 点完立刻移除锚点会把已开始的下载取消掉（CDP 里能看到
+		   downloadWillBegin → canceled）。等它真正开始后再摘。 */
+		setTimeout(() => a.remove(), 4000);
 	} catch {
 		showToast(i18n(I18nKey.postDownloadFailed), "error");
 	}

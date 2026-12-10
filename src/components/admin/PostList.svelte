@@ -868,7 +868,11 @@ function actionLabel(action: string, title: string): string {
 								{#if onDownload}
 									<button
 										class="icon-action download"
-										onclick={() => onDownload?.(post)}
+										onclick={(e) => {
+											/* 行本身将来若加点击行为，这里不能被带着走 */
+											e.stopPropagation();
+											onDownload?.(post);
+										}}
 										aria-label={actionLabel(i18n(I18nKey.postDownload), post.title)}
 										title={i18n(I18nKey.postDownload)}
 									>
