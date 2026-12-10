@@ -770,8 +770,6 @@ export const ja: Translation = {
 	[Key.postCategoryPlaceholder]: "未分類",
 	[Key.postCategoryCreate]: "カテゴリを作成",
 	[Key.postCategoryCreatePlaceholder]: "新しいカテゴリ名",
-	[Key.postDateRange]: "公開 / 更新日",
-	[Key.postDateClearUpdated]: "更新日をクリア",
 	[Key.postPubDate]: "公開日",
 	[Key.postUpdateDate]: "更新日",
 	[Key.postLang]: "言語コード",

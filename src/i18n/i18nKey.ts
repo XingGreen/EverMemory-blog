@@ -777,8 +777,6 @@ enum I18nKey {
 	/** 分类下拉里的新建入口 */
 	postCategoryCreate = "postCategoryCreate",
 	postCategoryCreatePlaceholder = "postCategoryCreatePlaceholder",
-	postDateRange = "postDateRange",
-	postDateClearUpdated = "postDateClearUpdated",
 	postPubDate = "postPubDate",
 	postUpdateDate = "postUpdateDate",
 	postLang = "postLang",

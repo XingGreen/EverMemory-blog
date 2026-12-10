@@ -775,8 +775,6 @@ export const en: Translation = {
 	[Key.postCategoryPlaceholder]: "Uncategorized",
 	[Key.postCategoryCreate]: "Create category",
 	[Key.postCategoryCreatePlaceholder]: "New category name",
-	[Key.postDateRange]: "Publish / update date",
-	[Key.postDateClearUpdated]: "Clear update date",
 	[Key.postPubDate]: "Publish Date",
 	[Key.postUpdateDate]: "Update Date",
 	[Key.postLang]: "Language Code",
