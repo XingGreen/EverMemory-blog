@@ -2270,20 +2270,26 @@ $effect(() => {
 				<!-- 手柄挂在限宽容器内：它的 left/right 必须相对 layout 计算。
 				     挂在 .editor-body 上时，布局缩窄了手柄仍钉在屏幕边缘，
 				     看起来就是「拖了没反应」。 -->
-				<button
-					class="resize-handle left"
-					type="button"
-					aria-label={i18n(I18nKey.postResizeEditor)}
-					title={i18n(I18nKey.postResizeEditor)}
-					onpointerdown={(e) => startResize(e, "left")}
-				></button>
-				<button
-					class="resize-handle right"
-					type="button"
-					aria-label={i18n(I18nKey.postResizeEditor)}
-					title={i18n(I18nKey.postResizeEditor)}
-					onpointerdown={(e) => startResize(e, "right")}
-				></button>
+				<!-- 栏收起时不留手柄：列宽已经是 0，拖它只会改一个看不见的值。
+				     两栏态（窄屏）里手柄调的是正文宽度，与栏无关，始终保留。 -->
+				{#if !(threeColumn && railLeftCollapsed)}
+					<button
+						class="resize-handle left"
+						type="button"
+						aria-label={i18n(I18nKey.postResizeEditor)}
+						title={i18n(I18nKey.postResizeEditor)}
+						onpointerdown={(e) => startResize(e, "left")}
+					></button>
+				{/if}
+				{#if !(threeColumn && railRightCollapsed)}
+					<button
+						class="resize-handle right"
+						type="button"
+						aria-label={i18n(I18nKey.postResizeEditor)}
+						title={i18n(I18nKey.postResizeEditor)}
+						onpointerdown={(e) => startResize(e, "right")}
+					></button>
+				{/if}
 				<PostEditorWritePanel />
 			</div>
 
