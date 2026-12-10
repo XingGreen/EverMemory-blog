@@ -2232,12 +2232,11 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${
 				threeColumn
-					? railLeftCollapsed && railRightCollapsed
-						? /* 两侧都收起时正文没有任何挤压，必须自己兜一个上限。
-						     取 53rem ≈ 848px，与 1920 屏两栏展开时的正文宽（852px）持平——
-						     收起面板不该改变行长，只是把两侧留白补成对称的。 */
-							"53rem"
-						: "100%"
+					? /* 三栏态一律按前台正文列宽收口：前台在 1920 下正文是 904px
+					     （实测，随视口流式变化；56.5rem = 904px 即该视口下的值），
+					     让编辑时的行长与发布后一致。
+					     面板开合只改变四周空间，不改变行长。 */
+						"56.5rem"
 					: editorMaxWidth === null
 						? `${editorConfig.maxPageWidth}px`
 						: `${editorMaxWidth}px`
