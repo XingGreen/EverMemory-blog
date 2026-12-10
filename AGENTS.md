@@ -102,6 +102,14 @@ spacing from the scale** — "looks fine in my screenshot" is not evidence:
 - *Spacing comes from the scale.* No ad-hoc `margin: 13px`; gaps between
   sections, between label and value, and around buttons come from the documented
   scale so the whole admin keeps one rhythm.
+- **Research before designing a control.** For any new or reworked control, look up how 2–3
+  mainstream products solve the same problem (official docs, not memory) and put the options
+  on the table before writing code: the mainstream shape, a variant, and — only if justified —
+  a local invention. "I think this is nicer" is not a reason to deviate. If no mainstream
+  product does it that way, say so first; the owner decides whether to invent.
+  Two failures of this rule already happened: a self-invented collapse (stub + double-click +
+  drag-to-collapse, none of which VS Code, Obsidian or WordPress do) and a self-invented
+  two-pane date card for two editable dates (no mainstream CMS even exposes the second date).
 - *No foreign CSS variables.* A component's locally-defined custom properties
   (`--md-ink-*` inside `PostList`) do not exist elsewhere — and never inside a
   portalled overlay. Use the global tokens from `admin.css` / `variables.styl`.
