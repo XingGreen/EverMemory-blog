@@ -647,6 +647,8 @@ export const ja: Translation = {
 	[Key.postHistoryRestoreTitle]: "この版を復元しますか？",
 	[Key.postHistoryRestoreMessage]:
 		"現在の本文は新しい版としてバックアップされます。",
+	[Key.postRailCollapse]: "パネルを畳む",
+	[Key.postRailExpand]: "パネルを開く",
 	[Key.postResizeEditor]: "ドラッグして幅を調整",
 	[Key.postMdRedo]: "やり直す",
 	[Key.postSlugGenerate]: "タイトルから自動生成",

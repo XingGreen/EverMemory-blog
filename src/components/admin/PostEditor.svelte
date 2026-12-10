@@ -340,6 +340,23 @@ function readRailWidth(
 	return fallback;
 }
 
+/* 收起/呼出：收起后留一条 28px 竖条，否则恢复入口会跟着栏一起消失。
+   两侧同时收起时正文没有任何宽度约束（三栏下 --editor-max-page-width 是 100%），
+   所以那种状态额外给正文一个上限。 */
+const RAIL_LEFT_COLLAPSED_KEY = "admin-editor-rail-left-collapsed";
+const RAIL_RIGHT_COLLAPSED_KEY = "admin-editor-rail-right-collapsed";
+const RAIL_STUB_WIDTH = 28;
+/** 拖到最窄后继续内拖这么多才收起，避免手一抖就收 */
+const RAIL_COLLAPSE_OVERSHOOT = 24;
+
+function readCollapsed(key: string): boolean {
+	try {
+		return localStorage.getItem(key) === "1";
+	} catch {
+		return false;
+	}
+}
+
 let railLeft = $state(
 	readRailWidth(RAIL_LEFT_KEY, RAIL_LEFT_DEFAULT, RAIL_LEFT_MIN, RAIL_LEFT_MAX),
 );
@@ -352,6 +369,57 @@ let railRight = $state(
 	),
 );
 
+let railLeftCollapsed = $state(readCollapsed(RAIL_LEFT_COLLAPSED_KEY));
+let railRightCollapsed = $state(readCollapsed(RAIL_RIGHT_COLLAPSED_KEY));
+/* 收起前的宽度：展开时恢复它，而不是恢复到 MIN */
+let railLeftBefore = $state(RAIL_LEFT_DEFAULT);
+let railRightBefore = $state(RAIL_RIGHT_DEFAULT);
+
+function setRailCollapsed(side: "left" | "right", collapsed: boolean) {
+	if (side === "left") {
+		if (collapsed && !railLeftCollapsed) railLeftBefore = railLeft;
+		if (!collapsed) railLeft = railLeftBefore;
+		railLeftCollapsed = collapsed;
+	} else {
+		if (collapsed && !railRightCollapsed) railRightBefore = railRight;
+		if (!collapsed) railRight = railRightBefore;
+		railRightCollapsed = collapsed;
+	}
+	try {
+		localStorage.setItem(
+			side === "left" ? RAIL_LEFT_COLLAPSED_KEY : RAIL_RIGHT_COLLAPSED_KEY,
+			collapsed ? "1" : "0",
+		);
+	} catch {
+		// 忽略
+	}
+}
+
+/** 双击竖条：展开到默认宽度（收起前调得很窄时，展开后还是窄会很难受） */
+function resetRailWidth(side: "left" | "right") {
+	if (side === "left") {
+		railLeftBefore = RAIL_LEFT_DEFAULT;
+		railLeft = RAIL_LEFT_DEFAULT;
+		railLeftCollapsed = false;
+	} else {
+		railRightBefore = RAIL_RIGHT_DEFAULT;
+		railRight = RAIL_RIGHT_DEFAULT;
+		railRightCollapsed = false;
+	}
+	try {
+		localStorage.setItem(
+			side === "left" ? RAIL_LEFT_KEY : RAIL_RIGHT_KEY,
+			String(side === "left" ? RAIL_LEFT_DEFAULT : RAIL_RIGHT_DEFAULT),
+		);
+		localStorage.setItem(
+			side === "left" ? RAIL_LEFT_COLLAPSED_KEY : RAIL_RIGHT_COLLAPSED_KEY,
+			"0",
+		);
+	} catch {
+		// 忽略
+	}
+}
+
 function startRailResize(e: PointerEvent, side: "left" | "right") {
 	e.preventDefault();
 	resizing = true;
@@ -363,17 +431,6 @@ function startRailResize(e: PointerEvent, side: "left" | "right") {
 	const zoom = host ? Number.parseFloat(getComputedStyle(host).zoom) || 1 : 1;
 	const startW = side === "left" ? railLeft : railRight;
 
-	const onMove = (ev: PointerEvent) => {
-		/* 左柄右移、右柄左移都是「变宽」，所以两侧的 delta 方向相反 */
-		const delta =
-			(side === "left" ? ev.clientX - startX : startX - ev.clientX) / zoom;
-		const next = Math.round(startW + delta);
-		if (side === "left") {
-			railLeft = Math.max(RAIL_LEFT_MIN, Math.min(RAIL_LEFT_MAX, next));
-		} else {
-			railRight = Math.max(RAIL_RIGHT_MIN, Math.min(RAIL_RIGHT_MAX, next));
-		}
-	};
 	const onUp = () => {
 		resizing = false;
 		window.removeEventListener("pointermove", onMove);
@@ -383,6 +440,26 @@ function startRailResize(e: PointerEvent, side: "left" | "right") {
 			localStorage.setItem(RAIL_RIGHT_KEY, String(railRight));
 		} catch {
 			// 忽略
+		}
+	};
+
+	const onMove = (ev: PointerEvent) => {
+		/* 左柄右移、右柄左移都是「变宽」，所以两侧的 delta 方向相反 */
+		const delta =
+			(side === "left" ? ev.clientX - startX : startX - ev.clientX) / zoom;
+		const next = Math.round(startW + delta);
+		/* 拖到最窄后继续内拖：越过 24px 就收起。不是一碰到 MIN 就收——
+		   那样正常把栏调窄也会误触。 */
+		const min = side === "left" ? RAIL_LEFT_MIN : RAIL_RIGHT_MIN;
+		if (next < min - RAIL_COLLAPSE_OVERSHOOT) {
+			setRailCollapsed(side, true);
+			onUp();
+			return;
+		}
+		if (side === "left") {
+			railLeft = Math.max(RAIL_LEFT_MIN, Math.min(RAIL_LEFT_MAX, next));
+		} else {
+			railRight = Math.max(RAIL_RIGHT_MIN, Math.min(RAIL_RIGHT_MAX, next));
 		}
 	};
 	window.addEventListener("pointermove", onMove);
@@ -2189,19 +2266,48 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${
 				threeColumn
-					? "100%"
+					? railLeftCollapsed && railRightCollapsed
+						? /* 两侧都收起时正文没有任何挤压，必须自己兜一个上限，
+						     否则 1920 屏上一行能塞 100+ 个汉字 */
+							"72rem"
+						: "100%"
 					: editorMaxWidth === null
 						? `${editorConfig.maxPageWidth}px`
 						: `${editorMaxWidth}px`
-			}; --rail-left: ${railLeft}px; --rail-right: ${railRight}px`}
+			}; --rail-left: ${railLeftCollapsed ? RAIL_STUB_WIDTH : railLeft}px; --rail-right: ${
+				railRightCollapsed ? RAIL_STUB_WIDTH : railRight
+			}px`}
 		>
 			<!-- 左栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
 			{#if threeColumn}
 				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-side workspace-side-start pane">
-						<PostEditorInspector {mode} />
-					</aside>
+					{#if railLeftCollapsed}
+						<button
+							class="rail-stub rail-stub-start"
+							type="button"
+							aria-label={i18n(I18nKey.postRailExpand)}
+							title={`${i18n(I18nKey.postRailExpand)}（双击恢复默认宽度）`}
+							onclick={() => setRailCollapsed("left", false)}
+							ondblclick={() => resetRailWidth("left")}
+						>
+							<Icon icon="material-symbols:chevron-right" class="rail-stub-icon" />
+						</button>
+					{:else}
+						<aside class="workspace-side workspace-side-start pane">
+							<PostEditorInspector {mode} />
+							<button
+								class="rail-toggle rail-toggle-start"
+								type="button"
+								aria-expanded={true}
+								aria-label={i18n(I18nKey.postRailCollapse)}
+								title={i18n(I18nKey.postRailCollapse)}
+								onclick={() => setRailCollapsed("left", true)}
+							>
+								<Icon icon="material-symbols:chevron-left" class="rail-toggle-icon" />
+							</button>
+						</aside>
+					{/if}
 				</svelte:boundary>
 			{/if}
 
@@ -2229,15 +2335,38 @@ $effect(() => {
 			<!-- 右栏：目录（与窄屏抽屉共用同一个 PostEditorTocPanel，跳转走 jumpToToc） -->
 			{#if threeColumn}
 				<svelte:boundary onerror={(error) => console.error(error)}>
-					<aside class="workspace-side workspace-side-end pane" aria-label={i18n(I18nKey.postToc)}>
-						<header class="pane-head">
-							<span class="pane-title">{i18n(I18nKey.postToc)}</span>
-							<span class="rail-count">{tocItems.length}</span>
-						</header>
-						<div class="pane-scroll">
-							<PostEditorTocPanel />
-						</div>
-					</aside>
+					{#if railRightCollapsed}
+						<button
+							class="rail-stub rail-stub-end"
+							type="button"
+							aria-label={i18n(I18nKey.postRailExpand)}
+							title={`${i18n(I18nKey.postRailExpand)}（双击恢复默认宽度）`}
+							onclick={() => setRailCollapsed("right", false)}
+							ondblclick={() => resetRailWidth("right")}
+						>
+							<Icon icon="material-symbols:chevron-left" class="rail-stub-icon" />
+						</button>
+					{:else}
+						<aside class="workspace-side workspace-side-end pane" aria-label={i18n(I18nKey.postToc)}>
+							<header class="pane-head">
+								<span class="pane-title">{i18n(I18nKey.postToc)}</span>
+								<span class="rail-count">{tocItems.length}</span>
+								<button
+									class="rail-toggle rail-toggle-end"
+									type="button"
+									aria-expanded={true}
+									aria-label={i18n(I18nKey.postRailCollapse)}
+									title={i18n(I18nKey.postRailCollapse)}
+									onclick={() => setRailCollapsed("right", true)}
+								>
+									<Icon icon="material-symbols:chevron-right" class="rail-toggle-icon" />
+								</button>
+							</header>
+							<div class="pane-scroll">
+								<PostEditorTocPanel />
+							</div>
+						</aside>
+					{/if}
 				</svelte:boundary>
 			{/if}
 
@@ -2796,7 +2925,88 @@ $effect(() => {
 		grid-template-columns: var(--rail-left, 17rem) minmax(0, 1fr) var(--rail-right, 12rem);
 	}
 
+	/* 收起/展开的列宽过渡：拖拽中不加过渡（会跟手变慢） */
+	.editor-body:not(.is-resizing) {
+		transition: grid-template-columns 180ms ease-out;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.editor-body:not(.is-resizing) {
+			transition: none;
+		}
+	}
+
+	/* 收起后剩下的竖条：既是状态显示，也是恢复入口 */
+	.rail-stub {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: none;
+		background: var(--card-bg);
+		color: var(--content-meta);
+		cursor: pointer;
+	}
+
+	.rail-stub:hover {
+		background: var(--btn-plain-bg-hover);
+		color: var(--deep-text);
+	}
+
+	.rail-stub:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: -2px;
+	}
+
+	.rail-stub-start {
+		border-right: 1px solid var(--line-divider);
+	}
+
+	.rail-stub-end {
+		border-left: 1px solid var(--line-divider);
+	}
+
+	.rail-stub-icon {
+		font-size: 1.125rem;
+	}
+
+	/* 栏头右上角的收起按钮：与 10px 拖拽手柄分开，不抢热区 */
+	.rail-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-sm, 0.375rem);
+		background: transparent;
+		color: var(--content-meta);
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	.rail-toggle:hover {
+		background: var(--btn-plain-bg-hover);
+		color: var(--deep-text);
+	}
+
+	.rail-toggle-icon {
+		font-size: 1rem;
+	}
+
+	/* 左栏的栏头在 PostEditorInspector 内部，父组件叠一个按钮在右上角 */
+	.rail-toggle-start {
+		position: absolute;
+		top: 0.75rem;
+		right: 0.5rem;
+		z-index: 2;
+	}
+
 	.pane {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		min-height: 0;

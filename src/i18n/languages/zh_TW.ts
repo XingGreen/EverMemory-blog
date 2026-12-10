@@ -631,6 +631,8 @@ export const zh_TW: Translation = {
 	[Key.postHistoryRestoreTitle]: "還原這個版本？",
 	[Key.postHistoryRestoreMessage]:
 		"目前正文會先備份成新版本，然後被該版本覆蓋。",
+	[Key.postRailCollapse]: "收合側欄",
+	[Key.postRailExpand]: "展開側欄",
 	[Key.postResizeEditor]: "拖曳調整編輯區寬度",
 	[Key.postMdRedo]: "重做",
 	[Key.postSlugGenerate]: "根據標題自動生成",

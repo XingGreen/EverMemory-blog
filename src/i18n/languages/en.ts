@@ -652,6 +652,8 @@ export const en: Translation = {
 	[Key.postHistoryRestoreTitle]: "Restore this version?",
 	[Key.postHistoryRestoreMessage]:
 		"The current content is backed up as a new version first, then overwritten.",
+	[Key.postRailCollapse]: "Collapse panel",
+	[Key.postRailExpand]: "Expand panel",
 	[Key.postResizeEditor]: "Drag to resize editor",
 	[Key.postMdRedo]: "Redo",
 	[Key.postSlugGenerate]: "Auto-generate from title",

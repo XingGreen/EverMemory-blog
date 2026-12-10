@@ -601,6 +601,8 @@ enum I18nKey {
 	/** 正文编辑器行号开关（配置项，持久化在 localStorage） */
 	postLineNumbers = "postLineNumbers",
 	/** 编辑区左右拖拽手柄的提示文案 */
+	postRailCollapse = "postRailCollapse",
+	postRailExpand = "postRailExpand",
 	postResizeEditor = "postResizeEditor",
 	/** 历史版本：入口、空态与恢复动作 */
 	postHistory = "postHistory",

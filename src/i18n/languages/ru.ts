@@ -650,6 +650,8 @@ export const ru: Translation = {
 	[Key.postHistoryRestoreTitle]: "Восстановить эту версию?",
 	[Key.postHistoryRestoreMessage]:
 		"Текущий текст сначала сохранится как новая версия.",
+	[Key.postRailCollapse]: "Свернуть панель",
+	[Key.postRailExpand]: "Развернуть панель",
 	[Key.postResizeEditor]: "Потяните, чтобы изменить ширину",
 	[Key.postMdRedo]: "Повторить",
 	[Key.postSlugGenerate]: "Автогенерация из заголовка",

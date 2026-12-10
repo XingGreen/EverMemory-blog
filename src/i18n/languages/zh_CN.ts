@@ -629,6 +629,8 @@ export const zh_CN: Translation = {
 	[Key.postHistoryRestoreTitle]: "恢复此版本",
 	[Key.postHistoryRestoreMessage]:
 		"正在编辑的内容会先另存一份，再换成这个版本。已发布的正文不会变，分类和标签会随恢复更新。",
+	[Key.postRailCollapse]: "收起侧栏",
+	[Key.postRailExpand]: "展开侧栏",
 	[Key.postResizeEditor]: "拖拽调整编辑区宽度",
 	[Key.postMdRedo]: "重做",
 	[Key.postSlugGenerate]: "根据标题自动生成",
