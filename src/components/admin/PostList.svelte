@@ -58,7 +58,7 @@ let filterMenuOpen = $state(false);
 /** 生效中的筛选器个数：分类、标签，以及非默认排序 */
 const activeFilterCount = $derived(
 	(categoryFilter ? 1 : 0) +
-		(tagFilter ? 1 : 0) +
+		tagFilters.length +
 		(sortKey !== "updated" ? 1 : 0),
 );
 
@@ -78,7 +78,8 @@ type SavedFilters = {
 	q: string;
 	status: StatusFilter;
 	category: string;
-	tag: string;
+	/** 标签改多选后存数组；旧链接里的单值 tag 仍能被 normalizeFilters 接住 */
+	tags: string[];
 	sort: SortKey;
 };
 
@@ -184,7 +185,8 @@ function formatWords(n: number): string {
 }
 
 let categoryFilter = $state("");
-let tagFilter = $state("");
+/** 标签多选：选中任一即命中（OR）。标签是分类维度，用 AND 很容易筛成 0 篇 */
+let tagFilters = $state<string[]>([]);
 /* 默认按最近修改排：草稿没有 published，按发布时间排会全部沉底，
    「我刚写到哪」永远翻不到。 */
 let sortKey = $state<SortKey>(DEFAULT_SORT);
@@ -213,11 +215,52 @@ const tags = $derived.by(() =>
 	),
 );
 
+/** 标签筛选入参兼容三种形态：数组、逗号串、旧的单值 tag */
+function parseTagList(raw: unknown): string[] {
+	if (Array.isArray(raw)) {
+		return raw.map((v) => String(v).trim()).filter(Boolean);
+	}
+	const text = String(raw ?? "").trim();
+	return text
+		? text
+				.split(",")
+				.map((v) => v.trim())
+				.filter(Boolean)
+		: [];
+}
+
+/** 每个分类 / 标签下有多少篇：菜单里直接给出「勾上会剩几篇」 */
+const categoryCounts = $derived.by(() => {
+	const map = new Map<string, number>();
+	for (const post of posts) {
+		if (!post.category) continue;
+		map.set(post.category, (map.get(post.category) ?? 0) + 1);
+	}
+	return map;
+});
+
+const tagCounts = $derived.by(() => {
+	const map = new Map<string, number>();
+	for (const post of posts) {
+		for (const tag of post.tags ?? []) {
+			map.set(tag, (map.get(tag) ?? 0) + 1);
+		}
+	}
+	return map;
+});
+
+/** 勾选 / 取消一个标签 */
+function toggleTag(tag: string, on: boolean) {
+	tagFilters = on
+		? [...tagFilters, tag]
+		: tagFilters.filter((value) => value !== tag);
+}
+
 const hasExtraFilter = $derived(
 	searchTerm !== "" ||
 		statusFilter !== "all" ||
 		categoryFilter !== "" ||
-		tagFilter !== "",
+		tagFilters.length > 0,
 );
 
 /* 同步状态统计：pending-deploy = 已提交 GitHub 但还没进这次构建；
@@ -310,8 +353,12 @@ const filteredPosts = $derived.by(() => {
 		result = result.filter((post) => post.category === categoryFilter);
 	}
 
-	if (tagFilter) {
-		result = result.filter((post) => post.tags.includes(tagFilter));
+	if (tagFilters.length > 0) {
+		/* 多选取并集：勾两个标签是「这两类都看看」，不是「同时属于两类」——
+		   后者在只有两三个标签的文章里几乎总是 0 篇。 */
+		result = result.filter((post) =>
+			tagFilters.some((tag) => post.tags.includes(tag)),
+		);
 	}
 
 	const byTitle = (a: AdminPostSummary, b: AdminPostSummary) =>
@@ -380,7 +427,7 @@ function clearAllFilters() {
 	searchTerm = "";
 	statusFilter = "all";
 	categoryFilter = "";
-	tagFilter = "";
+	tagFilters = [];
 }
 
 function normalizeFilters(input: Record<string, unknown>): SavedFilters {
@@ -390,7 +437,7 @@ function normalizeFilters(input: Record<string, unknown>): SavedFilters {
 		q: String(input.q ?? ""),
 		status: STATUS_VALUES.has(status) ? (status as StatusFilter) : "all",
 		category: String(input.category ?? ""),
-		tag: String(input.tag ?? ""),
+		tags: parseTagList(input.tags ?? input.tag),
 		sort: SORT_VALUES.has(sort) ? (sort as SortKey) : DEFAULT_SORT,
 	};
 }
@@ -475,7 +522,7 @@ onMount(() => {
 		searchTerm = saved.q;
 		statusFilter = saved.status;
 		categoryFilter = saved.category;
-		tagFilter = saved.tag;
+		tagFilters = saved.tags;
 		sortKey = saved.sort;
 	}
 	filtersReady = true;
@@ -504,7 +551,7 @@ $effect(() => {
 		q: searchTerm,
 		status: statusFilter,
 		category: categoryFilter,
-		tag: tagFilter,
+		tags: tagFilters,
 		sort: sortKey,
 	};
 	try {
@@ -516,7 +563,7 @@ $effect(() => {
 	if (saved.q) sp.set("q", saved.q);
 	if (saved.status !== "all") sp.set("status", saved.status);
 	if (saved.category) sp.set("category", saved.category);
-	if (saved.tag) sp.set("tag", saved.tag);
+	if (saved.tags.length) sp.set("tag", saved.tags.join(","));
 	if (saved.sort !== DEFAULT_SORT) sp.set("sort", saved.sort);
 	const query = sp.toString();
 	const next = window.location.pathname + (query ? `?${query}` : "");
@@ -640,30 +687,51 @@ function actionLabel(action: string, title: string): string {
 				{/snippet}
 				{#snippet content()}
 					<div class="filter-menu">
-						<label class="filter-menu-field">
+						<div class="filter-menu-field">
 							<span>{i18n(I18nKey.postFilterCategory)}</span>
-							<Select
-								value={categoryFilter}
-								options={[
-									{ value: "", label: i18n(I18nKey.postAll) },
-									...categories.map((c) => ({ value: c, label: c })),
-								]}
-								onChange={(v) => (categoryFilter = v)}
-								disabled={categories.length === 0}
-							/>
-						</label>
-						<label class="filter-menu-field">
+							<!-- 分类仍是单选：一篇文章只属于一个分类，多选没有意义 -->
+							<div class="filter-options">
+								<label class="filter-option">
+									<input
+										type="radio"
+										name="post-category-filter"
+										checked={categoryFilter === ""}
+										onchange={() => (categoryFilter = "")}
+									/>
+									<span class="filter-option-name">{i18n(I18nKey.postAll)}</span>
+									<span class="filter-option-count">{posts.length}</span>
+								</label>
+								{#each categories as c (c)}
+									<label class="filter-option">
+										<input
+											type="radio"
+											name="post-category-filter"
+											checked={categoryFilter === c}
+											onchange={() => (categoryFilter = c)}
+										/>
+										<span class="filter-option-name">{c}</span>
+										<span class="filter-option-count">{categoryCounts.get(c) ?? 0}</span>
+									</label>
+								{/each}
+							</div>
+						</div>
+						<div class="filter-menu-field">
 							<span>{i18n(I18nKey.postFilterTag)}</span>
-							<Select
-								value={tagFilter}
-								options={[
-									{ value: "", label: i18n(I18nKey.postAll) },
-									...tags.map((t) => ({ value: t, label: t })),
-								]}
-								onChange={(v) => (tagFilter = v)}
-								disabled={tags.length === 0}
-							/>
-						</label>
+							<!-- 标签多选：左勾选、中名称、右数量 -->
+							<div class="filter-options">
+								{#each tags as t (t)}
+									<label class="filter-option">
+										<input
+											type="checkbox"
+											checked={tagFilters.includes(t)}
+											onchange={(e) => toggleTag(t, e.currentTarget.checked)}
+										/>
+										<span class="filter-option-name">#{t}</span>
+										<span class="filter-option-count">{tagCounts.get(t) ?? 0}</span>
+									</label>
+								{/each}
+							</div>
+						</div>
 						<label class="filter-menu-field">
 							<span>{i18n(I18nKey.postSort)}</span>
 							<Select
@@ -1043,7 +1111,56 @@ function actionLabel(action: string, title: string): string {
 
 	:global(.filter-menu-field > span) {
 		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--md-ink-2);
+		/* 菜单 portal 到 body，取不到 .md3-list-container 上的 --md-ink-2，
+		   一律用全局 token，否则这条 color 是空声明。 */
+		color: var(--content-meta);
+	}
+
+	/* 分类 / 标签改成列表：一行 = 勾选 + 名称 + 数量。
+	   标签可能很多，给一个上限并允许内部滚动，菜单不至于顶出视口。 */
+	:global(.filter-options) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		max-height: 14rem;
+		overflow-y: auto;
+	}
+
+	:global(.filter-option) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.375rem 0.5rem;
+		border-radius: var(--radius-sm, 0.375rem);
+		cursor: pointer;
+	}
+
+	:global(.filter-option:hover) {
+		background: var(--btn-plain-bg-hover);
+	}
+
+	:global(.filter-option input) {
+		margin: 0;
+		flex-shrink: 0;
+		accent-color: var(--primary);
+	}
+
+	:global(.filter-option-name) {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--deep-text);
+	}
+
+	/* 数量是机器数据：等宽、贴右、弱一档 */
+	:global(.filter-option-count) {
+		flex-shrink: 0;
+		font-size: var(--admin-fs-data, 0.6875rem);
+		font-variant-numeric: tabular-nums;
+		color: var(--content-meta);
 	}
 
 	:global(.filter-menu-reset) {
@@ -1052,7 +1169,7 @@ function actionLabel(action: string, title: string): string {
 		border: none;
 		border-radius: var(--radius-sm, 0.375rem);
 		background: transparent;
-		color: var(--md-primary-text);
+		color: var(--btn-content);
 		font: inherit;
 		font-size: var(--admin-fs-meta, 0.75rem);
 		cursor: pointer;
@@ -1246,7 +1363,7 @@ function actionLabel(action: string, title: string): string {
 		border: none;
 		border-radius: var(--radius-sm, 0.375rem);
 		background: none;
-		color: var(--md-primary-text);
+		color: var(--btn-content);
 		font: inherit;
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 500;
@@ -1763,7 +1880,7 @@ function actionLabel(action: string, title: string): string {
 		border: none;
 		border-radius: var(--radius-sm, 0.375rem);
 		background: transparent;
-		color: var(--md-primary-text);
+		color: var(--btn-content);
 		font: inherit;
 		/* 跟页脚同一档：页脚是等宽 11px，按钮不跟着缩会显得比账目还重 */
 		font-size: var(--admin-fs-data, 0.6875rem);
