@@ -966,6 +966,10 @@ export const zh_TW: Translation = {
 	[Key.secretsCheckIdle]: "未校驗",
 	[Key.secretsStatusDone]: "已填寫",
 	[Key.secretsStatusUnset]: "未設定",
+	[Key.secretsOtherTitle]: "其他變數",
+	[Key.secretsOtherDesc]:
+		"這些變數存在於環境檔案中，但頁面沒有它們的說明。此處只顯示名稱與是否已設定。",
+	[Key.secretsUnknown]: "未知",
 	[Key.secretsGroupGithub]: "倉庫寫入",
 	[Key.secretsGroupAuth]: "後台登入",
 	[Key.secretsConfigured]: "已設定",

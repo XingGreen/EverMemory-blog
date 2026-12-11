@@ -49,6 +49,8 @@ let {
 } = $props();
 
 let items = $state<SecretItemState[]>([]);
+/** 清单之外的变量（.env.local 里有、但页面没有说明）：只显示名称与状态 */
+let unknownKeys = $state<{ key: string; configured: boolean }[]>([]);
 let writable = $state(false);
 let loading = $state(true);
 /** 被 Git 跟踪的密钥文件：这些是真正的泄漏风险 */
@@ -450,6 +452,7 @@ async function load() {
 		const data = await res.json();
 		if (data.success) {
 			items = data.items;
+			unknownKeys = Array.isArray(data.unknown) ? data.unknown : [];
 			leakedFiles = (data.audit ?? [])
 				.filter((a: { tracked: boolean }) => a.tracked)
 				.map((a: { path: string }) => a.path);
@@ -981,6 +984,41 @@ function answerConfirm(ok: boolean) {
 
 					</details>
 				{/each}
+
+				{#if unknownKeys.length > 0}
+					<!-- 清单之外的变量。写入接口只接受清单内的键，所以这里只读：
+					     有输入框却存不进去，比不显示更糟。 -->
+					<details class="pgroup opt" open data-group="other">
+						<summary class="opt-head">
+							<h3>{i18n(I18nKey.secretsOtherTitle)}</h3>
+							<span class="opt-state">{unknownKeys.length}</span>
+							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path
+									d="M6 3.5L10.5 8L6 12.5"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</summary>
+						<p class="other-hint">{i18n(I18nKey.secretsOtherDesc)}</p>
+						<div class="leak">
+							{#each unknownKeys as u (u.key)}
+								<div class="leak-row">
+									<span class="mono dim">{u.key}</span>
+									<span class="grow"></span>
+									<span class="dim">{i18n(I18nKey.secretsUnknown)}</span>
+									<span class="leak-badge"
+										>{u.configured
+											? i18n(I18nKey.secretsConfigured)
+											: i18n(I18nKey.secretsNotConfigured)}</span
+									>
+								</div>
+							{/each}
+						</div>
+					</details>
+				{/if}
 			</div>
 		</div>
 
@@ -1633,6 +1671,12 @@ function answerConfirm(ok: boolean) {
 	/* 泄漏检测结果 */
 	.leak {
 		margin-top: 0.75rem;
+	}
+
+	.other-hint {
+		margin: 0.5rem 0 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
 	}
 
 	.leak-row {

@@ -951,12 +951,14 @@ export const ru: Translation = {
 	[Key.postDraftBannerDismiss]: "Скрыть",
 	[Key.postDraftRestoreSource]: "Источник черновика: ",
 	[Key.postDraftRestoreTitle]: "Восстановить последнюю правку?",
-	[Key.postDraftRestoreLead]: "Черновик с прошлой правки не попал в текст статьи.",
+	[Key.postDraftRestoreLead]:
+		"Черновик с прошлой правки не попал в текст статьи.",
 	[Key.postDraftRestoreCloud]: "Облачный черновик",
 	[Key.postDraftRestoreWords]: "{n} слов",
 	[Key.postDraftRestoreUseDraft]: "Восстановить черновик",
 	[Key.postDraftRestoreUseBody]: "Не восстанавливать",
-	[Key.postDraftRestoreHint]: "Отказ удалит этот черновик без возможности отмены.",
+	[Key.postDraftRestoreHint]:
+		"Отказ удалит этот черновик без возможности отмены.",
 	[Key.secretsGroupGithubDesc]:
 		"При публикации изменения коммитятся в указанную ветку через это приложение.",
 	[Key.secretsGroupAuthDesc]:
@@ -1009,6 +1011,10 @@ export const ru: Translation = {
 	[Key.secretsCheckIdle]: "Не проверено",
 	[Key.secretsStatusDone]: "Заполнено",
 	[Key.secretsStatusUnset]: "Не настроено",
+	[Key.secretsOtherTitle]: "Прочие переменные",
+	[Key.secretsOtherDesc]:
+		"Эти переменные есть в файле окружения, но описания для них на этой странице нет. Показаны только имя и признак заполнения.",
+	[Key.secretsUnknown]: "Неизвестно",
 	[Key.secretsGroupGithub]: "Запись в репозиторий",
 	[Key.secretsGroupAuth]: "Вход в админку",
 	[Key.secretsConfigured]: "Настроено",

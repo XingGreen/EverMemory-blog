@@ -948,7 +948,8 @@ export const en: Translation = {
 	[Key.postDraftBannerDismiss]: "Dismiss",
 	[Key.postDraftRestoreSource]: "Draft source: ",
 	[Key.postDraftRestoreTitle]: "Restore your last edit?",
-	[Key.postDraftRestoreLead]: "The draft from your last edit was never written to the post.",
+	[Key.postDraftRestoreLead]:
+		"The draft from your last edit was never written to the post.",
 	[Key.postDraftRestoreCloud]: "Cloud draft",
 	[Key.postDraftRestoreWords]: "{n} words",
 	[Key.postDraftRestoreUseDraft]: "Restore draft",
@@ -1006,6 +1007,10 @@ export const en: Translation = {
 	[Key.secretsCheckIdle]: "Not verified",
 	[Key.secretsStatusDone]: "Filled in",
 	[Key.secretsStatusUnset]: "Not configured",
+	[Key.secretsOtherTitle]: "Other variables",
+	[Key.secretsOtherDesc]:
+		"These variables exist in the environment file but this page has no description for them. Only the name and whether they are set are shown here.",
+	[Key.secretsUnknown]: "Unknown",
 	[Key.secretsGroupGithub]: "Repository write",
 	[Key.secretsGroupAuth]: "Admin sign-in",
 	[Key.secretsConfigured]: "Configured",

@@ -77,6 +77,40 @@ export function readSecretStates(): Record<string, boolean> {
 	return states;
 }
 
+/**
+ * 清单之外的变量：存在于 `.env.local` 或带本项目前缀的运行时环境里，
+ * 但没有登记进 `ENV_KEYS`。
+ *
+ * 为什么需要它：页面按清单渲染，用户新加一个变量时它不会出现在页面上，
+ * 看起来像「写进去就没了」。这里把这类变量找出来，页面只显示名称与是否已配置。
+ *
+ * 只认 `.env.local` 的全部键 + 运行时 `GITHUB_* / ADMIN_* / TURNSTILE_*`：
+ * 直接把 `process.env` 铺开会把 `PATH`、`HOME` 这类东西端到页面上。
+ * 也不返回变量值——这些键没有敏感性标注，按最保守的假设处理。
+ */
+export function readUnknownEnvKeys(): { key: string; configured: boolean }[] {
+	const known = new Set(ENV_KEYS);
+	const found = new Map<string, string>();
+	try {
+		if (fs.existsSync(envFilePath())) {
+			const fileValues = parseEnvFile(fs.readFileSync(envFilePath(), "utf8"));
+			for (const [key, value] of Object.entries(fileValues))
+				found.set(key, value);
+		}
+	} catch {
+		// 读不到文件就只看运行时环境
+	}
+	for (const [key, value] of Object.entries(process.env)) {
+		if (!found.has(key) && /^(GITHUB_|ADMIN_|TURNSTILE_)/.test(key)) {
+			found.set(key, value ?? "");
+		}
+	}
+	return [...found.entries()]
+		.filter(([key]) => !known.has(key) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(key))
+		.map(([key, value]) => ({ key, configured: value !== "" }))
+		.sort((a, b) => a.key.localeCompare(b.key));
+}
+
 /** 读取单个非敏感密钥的真实值（用于表单回显；敏感密钥请勿调用） */
 export function readSecretPreview(key: string): string {
 	return readEnvValue(key);

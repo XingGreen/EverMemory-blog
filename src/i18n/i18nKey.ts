@@ -956,6 +956,9 @@ enum I18nKey {
 	postDraftRestoreUseBody = "postDraftRestoreUseBody",
 	postDraftRestoreHint = "postDraftRestoreHint",
 	/** 某一侧没有任何文字内容时的占位 */
+	secretsOtherTitle = "secretsOtherTitle",
+	secretsOtherDesc = "secretsOtherDesc",
+	secretsUnknown = "secretsUnknown",
 	secretsGroupGithub = "secretsGroupGithub",
 	secretsGroupGithubDesc = "secretsGroupGithubDesc",
 	secretsGroupAuth = "secretsGroupAuth",

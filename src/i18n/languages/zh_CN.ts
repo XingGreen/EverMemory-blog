@@ -964,6 +964,10 @@ export const zh_CN: Translation = {
 	[Key.secretsCheckIdle]: "未校验",
 	[Key.secretsStatusDone]: "已填写",
 	[Key.secretsStatusUnset]: "未配置",
+	[Key.secretsOtherTitle]: "其他变量",
+	[Key.secretsOtherDesc]:
+		"这些变量存在于环境文件中，但页面没有它们的说明。此处只显示名称与是否已配置。",
+	[Key.secretsUnknown]: "未知",
 	[Key.secretsGroupGithub]: "仓库写入",
 	[Key.secretsGroupAuth]: "后台登录",
 	[Key.secretsConfigured]: "已配置",

@@ -945,7 +945,8 @@ export const ja: Translation = {
 	[Key.postDraftRestoreWords]: "{n} 文字",
 	[Key.postDraftRestoreUseDraft]: "下書きを復元",
 	[Key.postDraftRestoreUseBody]: "復元しない",
-	[Key.postDraftRestoreHint]: "復元しない場合、この下書きは削除され、元に戻せません。",
+	[Key.postDraftRestoreHint]:
+		"復元しない場合、この下書きは削除され、元に戻せません。",
 	[Key.secretsGroupGithubDesc]:
 		"記事の公開時、変更はこの App を通じて指定ブランチにコミットされます。",
 	[Key.secretsGroupAuthDesc]:
@@ -998,6 +999,10 @@ export const ja: Translation = {
 	[Key.secretsCheckIdle]: "未確認",
 	[Key.secretsStatusDone]: "入力済み",
 	[Key.secretsStatusUnset]: "未設定",
+	[Key.secretsOtherTitle]: "その他の変数",
+	[Key.secretsOtherDesc]:
+		"これらの変数は環境ファイルにありますが、このページには説明がありません。名前と設定済みかどうかだけを表示します。",
+	[Key.secretsUnknown]: "不明",
 	[Key.secretsGroupGithub]: "リポジトリ書き込み",
 	[Key.secretsGroupAuth]: "管理画面ログイン",
 	[Key.secretsConfigured]: "設定済み",

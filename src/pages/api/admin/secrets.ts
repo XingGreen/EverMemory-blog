@@ -24,6 +24,7 @@ import {
 	isEnvFileWritable,
 	readSecretPreview,
 	readSecretStates,
+	readUnknownEnvKeys,
 } from "@/utils/secret-io";
 
 export const prerender = false;
@@ -148,6 +149,8 @@ export async function GET({
 			writable: isEnvFileWritable(),
 			file: ".env.local",
 			items,
+			// 清单之外的变量：页面按清单渲染，新加的键否则永远不出现
+			unknown: readUnknownEnvKeys(),
 			audit: auditSecretFiles(),
 			privateKeySource,
 		},
