@@ -27,7 +27,7 @@ coverage/
 
 # ── 依赖 ───────────────────────────────────────────────────────────
 node_modules/
-# 沙箱内跑 pnpm 时会把 store 写进项目根（34MB 以上）
+# 沙箱内跑 pnpm 时会把 store 写进项目根（十几到几十 MB）
 .pnpm-store/
 # 只允许 pnpm（package.json 的 preinstall 也拦了），其它锁文件不进库
 package-lock.json
