@@ -58,7 +58,7 @@ function handlePreviewCopyClick(event: MouseEvent) {
 		setTimeout(() => {
 			btn.classList.remove("copied");
 			btn.removeAttribute("data-copied-active");
-			}, 1500);
+		}, 1500);
 	});
 }
 
@@ -473,7 +473,10 @@ const TOOLS: {
 	.content-preview {
 		flex: 1;
 		min-height: 0;
-		padding: 1.25rem;
+		/* 左右内边距就是这页的「页边距」：正文铺满面板之后，靠它把文字从
+		   卡片边框上拉开。这个数值直接决定行长——调大＝行长变短。
+		   上下的 1.25rem 保持原样，只放开左右。 */
+		padding: 1.25rem 2rem;
 		overflow-y: auto;
 		/* 正文就是文档本身：不套边框、不加底色。套框会让人以为在编辑一张卡片，
 		   而主流 CMS 里正文直接落在页面上。 */

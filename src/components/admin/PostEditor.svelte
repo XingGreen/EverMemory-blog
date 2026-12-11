@@ -2232,11 +2232,13 @@ $effect(() => {
 			class:is-resizing={resizing}
 			style={`--editor-max-page-width: ${
 				threeColumn
-					? /* 三栏态一律按前台正文列宽收口：前台在 1920 下正文是 904px
-					     （实测，随视口流式变化；56.5rem = 904px 即该视口下的值），
-					     让编辑时的行长与发布后一致。
-					     面板开合只改变四周空间，不改变行长。 */
-						"56.5rem"
+					? /* 三栏态不再收口：正文铺满面板，四周边距交给内边距
+					     （面板 1.5rem + 正文容器 1.25rem）。
+					     早先这里写死 56.5rem（= 前台 1920 下的正文列宽 904px），
+					     让编辑行长与发布后一致；但卡片是整页宽的，正文被限制在
+					     中间，卡里就空出两百多像素，读作「没填满」。
+					     行长一致性改由前台的正文列负责，编辑态以「铺满」为准。 */
+						"100%"
 					: editorMaxWidth === null
 						? `${editorConfig.maxPageWidth}px`
 						: `${editorMaxWidth}px`
