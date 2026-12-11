@@ -886,9 +886,148 @@ function jumpToToc(item: { lineIndex: number; text: string }) {
 	});
 }
 
+/* ── 分屏双向滚动 ──
+   两列高度天然不等（预览里有图片、代码块、标题间距），按整篇比例映射在长文里
+   会越滚越偏：源码滚到一半，预览可能已经到底。所以用**标题锚点**做分段线性
+   映射——目录本来就是「从源码抽行号、再按标题文本对回预览」，同一批锚点正好
+   两边都认。锚点之间按比例插值，锚点少于两个时退回整篇比例。
+
+   谁在被拖谁是主：程序化滚动另一侧会触发它的 scroll 事件，不加锁就会
+   A 推 B、B 又推 A，两边互相追着抖。锁 120ms，期间只认主侧的事件。 */
+type ScrollSide = "editor" | "preview";
+let scrollLeader: ScrollSide | null = null;
+let scrollLeaderTimer: ReturnType<typeof setTimeout> | null = null;
+
+function claimScrollLeader(side: ScrollSide): boolean {
+	if (scrollLeader !== null && scrollLeader !== side) return false;
+	scrollLeader = side;
+	if (scrollLeaderTimer) clearTimeout(scrollLeaderTimer);
+	scrollLeaderTimer = setTimeout(() => {
+		scrollLeader = null;
+	}, 120);
+	return true;
+}
+
+/** 预览里每个能对上目录的标题，相对滚动内容顶部的纵坐标 */
+function previewAnchors(): Array<{ line: number; y: number }> {
+	const el = editorState.previewEl;
+	if (!el) return [];
+	/* 内容原点 = 容器顶 - 已滚动量；标题的 y 必须相对内容算，
+	   用 offsetTop 会落到最近的定位祖先上，不是滚动容器 */
+	const origin = el.getBoundingClientRect().top - el.scrollTop;
+	const anchors: Array<{ line: number; y: number }> = [];
+	for (const heading of el.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+		const line = matchTocLine(heading);
+		if (line === null) continue;
+		anchors.push({ line, y: heading.getBoundingClientRect().top - origin });
+	}
+	/* 同一行号可能出现两次（标题文本重复时 matchTocLine 会命中同一个目录项），
+	   排序后按 x 去重，否则插值区间长度为 0 会算出 NaN */
+	anchors.sort((a, b) => a.y - b.y);
+	return anchors.filter((a, i) => i === 0 || a.line !== anchors[i - 1].line);
+}
+
+/**
+ * 把「源码行号 ↔ 预览纵坐标」的锚点补齐成插值表。
+ * 两端各补一个隐式锚点 (0,0) 与 (maxX,maxY)——只靠标题锚点外推的话，
+ * 滚到底时另一列差一截：实测预览滚到底只把源码带到 85%。
+ * 锚点先夹进有效区间，避免「内容比可视区高」时末段出现逆序。
+ */
+function buildScrollMap(
+	anchors: Array<{ line: number; y: number }>,
+	mode: "toPreview" | "toEditor",
+	editorMax: number,
+	lineHeight: number,
+	previewMax: number,
+): Array<{ x: number; y: number }> {
+	const editorMaxLine = editorMax / lineHeight;
+	const toPreview = mode === "toPreview";
+	const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max);
+	const endX = toPreview ? editorMaxLine : previewMax;
+	const endY = toPreview ? previewMax : editorMaxLine;
+	const body = anchors
+		.map((a) =>
+			toPreview
+				? { x: clamp(a.line, editorMaxLine), y: clamp(a.y, previewMax) }
+				: { x: clamp(a.y, previewMax), y: clamp(a.line, editorMaxLine) },
+		)
+		/* 落在端点上的锚点必须丢掉：留着会和端点同 x，插值时先命中锚点，
+		   永远走不到端点——实测预览滚到底只把源码带到 87%。
+		   首行（x=0）同理，它的 y 是标题位置而不是内容顶端。 */
+		.filter((p) => p.x > 0 && p.x < endX);
+	return [{ x: 0, y: 0 }, ...body, { x: endX, y: endY }];
+}
+
+/** 分段线性插值；入参先夹进端点区间 */
+function interpolate(
+	x: number,
+	pairs: Array<{ x: number; y: number }>,
+): number {
+	if (!pairs.length) return 0;
+	const last = pairs[pairs.length - 1];
+	const clamped = Math.min(Math.max(x, pairs[0].x), last.x);
+	for (let i = 1; i < pairs.length; i++) {
+		const b = pairs[i];
+		if (clamped > b.x) continue;
+		const a = pairs[i - 1];
+		const spanX = b.x - a.x;
+		const t = spanX === 0 ? 1 : (clamped - a.x) / spanX;
+		return a.y + t * (b.y - a.y);
+	}
+	return last.y;
+}
+
+/** 源码滚动 → 预览跟随 */
+function drivePreviewFromEditor(editorEl: HTMLTextAreaElement): void {
+	const previewEl = editorState.previewEl;
+	if (!previewEl) return;
+	const lineHeight =
+		Number.parseFloat(getComputedStyle(editorEl).lineHeight) || 24;
+	const editorMax = editorEl.scrollHeight - editorEl.clientHeight;
+	const previewMax = previewEl.scrollHeight - previewEl.clientHeight;
+	if (editorMax <= 0 || previewMax <= 0) return;
+	previewEl.scrollTop = interpolate(
+		editorEl.scrollTop / lineHeight,
+		buildScrollMap(
+			previewAnchors(),
+			"toPreview",
+			editorMax,
+			lineHeight,
+			previewMax,
+		),
+	);
+}
+
+/** 预览滚动 → 源码跟随 */
+function driveEditorFromPreview(previewEl: HTMLElement): void {
+	const editorEl = editorState.editorEl;
+	if (!editorEl) return;
+	const lineHeight =
+		Number.parseFloat(getComputedStyle(editorEl).lineHeight) || 24;
+	const editorMax = editorEl.scrollHeight - editorEl.clientHeight;
+	const previewMax = previewEl.scrollHeight - previewEl.clientHeight;
+	if (editorMax <= 0 || previewMax <= 0) return;
+	const line = interpolate(
+		previewEl.scrollTop,
+		buildScrollMap(
+			previewAnchors(),
+			"toEditor",
+			editorMax,
+			lineHeight,
+			previewMax,
+		),
+	);
+	editorEl.scrollTop = Math.max(0, line * lineHeight);
+}
+
 function handleEditorScroll() {
 	const el = editorState.editorEl;
 	if (!el) return;
+	/* 同步放在算目录之前：下面几处 early return 会让「没有可见标题」时直接退出，
+	   那时更需要把另一列带过去 */
+	if (editorState.activeTab === "split" && claimScrollLeader("editor")) {
+		drivePreviewFromEditor(el);
+	}
 	const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
 	const top = el.scrollTop;
 	const bottom = el.scrollTop + el.clientHeight;
@@ -927,6 +1066,9 @@ function matchTocLine(heading: Element): number | null {
 function handlePreviewScroll() {
 	const el = editorState.previewEl;
 	if (!el) return;
+	if (editorState.activeTab === "split" && claimScrollLeader("preview")) {
+		driveEditorFromPreview(el);
+	}
 	const headings = [...el.querySelectorAll("h1, h2, h3, h4, h5, h6")];
 	if (!headings.length) return;
 	const elRect = el.getBoundingClientRect();
