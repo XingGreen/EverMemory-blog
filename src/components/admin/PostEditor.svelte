@@ -117,17 +117,12 @@ let threeColumn = $state(false);
 $effect(() => {
 	const el = editorShellEl;
 	if (!el || typeof ResizeObserver === "undefined") return;
-	/* 量的是「可用宽度」，不是外壳自己的宽度。
-	   外壳现在贴合正文（宽度由列宽算出），量它等于量一个由三栏开关决定的值：
-	   收窄 → 判定为窄屏 → 卸载侧栏 → 更窄，来回震荡。
-	   父级 .admin-content 是侧栏之外剩下的全部空间，与三栏开关无关。 */
-	const host = el.parentElement ?? el;
 	const observer = new ResizeObserver((entries) => {
 		const width = entries[0]?.contentRect.width ?? 0;
 		threeColumn = width >= 1100;
 		if (threeColumn) drawer = "none";
 	});
-	observer.observe(host);
+	observer.observe(el);
 	return () => observer.disconnect();
 });
 
@@ -1953,24 +1948,7 @@ $effect(() => {
 	onCancel={() => answerRestore("cancel")}
 />
 
-<div
-	class="editor-shell"
-	class:three-column={threeColumn}
-	bind:this={editorShellEl}
-	style={`--editor-max-page-width: ${
-		threeColumn
-			? /* 三栏态一律按前台正文列宽收口：前台在 1920 下正文是 904px
-			     （实测，随视口流式变化；56.5rem = 904px 即该视口下的值），
-			     让编辑时的行长与发布后一致。
-			     面板开合只改变四周空间，不改变行长。 */
-				"56.5rem"
-			: editorMaxWidth === null
-				? `${editorConfig.maxPageWidth}px`
-				: `${editorMaxWidth}px`
-	}; --rail-left: ${railLeftCollapsed ? 0 : railLeft}px; --rail-right: ${
-		railRightCollapsed ? 0 : railRight
-	}px`}
->
+<div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
 	<header class="editor-header">
 		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
 		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
@@ -2249,7 +2227,23 @@ $effect(() => {
 	{#if isLoadingContent}
 		<Skeleton variant="panel" />
 	{:else}
-		<div class="editor-body" class:is-resizing={resizing}>
+		<div
+			class="editor-body"
+			class:is-resizing={resizing}
+			style={`--editor-max-page-width: ${
+				threeColumn
+					? /* 三栏态一律按前台正文列宽收口：前台在 1920 下正文是 904px
+					     （实测，随视口流式变化；56.5rem = 904px 即该视口下的值），
+					     让编辑时的行长与发布后一致。
+					     面板开合只改变四周空间，不改变行长。 */
+						"56.5rem"
+					: editorMaxWidth === null
+						? `${editorConfig.maxPageWidth}px`
+						: `${editorMaxWidth}px`
+			}; --rail-left: ${railLeftCollapsed ? 0 : railLeft}px; --rail-right: ${
+				railRightCollapsed ? 0 : railRight
+			}px`}
+		>
 			<!-- 左栏：文章属性——只在宽屏挂载；面板自己有标题，外层不再重复标注 -->
 			{#if threeColumn}
 				<!-- 侧栏出错只丢掉侧栏：书写区必须还能用，不能让一个面板拖死整页 -->
@@ -2439,24 +2433,6 @@ $effect(() => {
 		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-large);
 		box-shadow: var(--shadow-card);
-		/* 卡片贴合正文：宽度 = 两侧栏 + 正文列 + 面板左右内距（1.5rem×2）+ 自身描边。
-		   卡片宽度不再跟视口走，所以「卡里空一大片」不成立——剩下的空白落在卡外，
-		   读作页面边距（与 WordPress 的编辑画布同一模型）。
-		   三栏开合只改前两项，卡片跟着变宽变窄，正文行长不变。 */
-		width: min(
-			100%,
-			calc(
-				var(--rail-left, 0px) + var(--rail-right, 0px) +
-					var(--editor-max-page-width, 56.5rem) + 3rem + 2px
-			)
-		);
-		/* 下限不是审美值，是顶栏的物理需求：状态徽标绝对居中，
-		   左组 298 + 徽标 48 + 动作 483 三块在 1080px 以下开始互相压住
-		   （实测扫描 900→1120，1080 才刚分开）。正文列只有 904，
-		   所以卡片不能窄到「正文 + 内距」就停——那会把徽标顶进发布按钮里。
-		   窄屏用 min() 兜住：可用宽度不足时照常撑满，不产生横向滚动。 */
-		min-width: min(100%, 68.75rem);
-		margin-inline: auto;
 	}
 
 	/* 编辑页顶栏：shell 已限高，header 作为 flex 固定项不再需要 sticky */
@@ -2877,9 +2853,7 @@ $effect(() => {
 	}
 
 	/* ── 宽屏三栏：文章属性 / 正文 / 目录 ──
-	   断点由 JS 按外壳的**可用宽度**（.admin-content）判定，不是外壳自己的宽度
-	   ——外壳现在贴合正文，量它会与三栏开关互相喂养（见 ResizeObserver 处注释）。
-	   带 zoom 的后台不能用视口宽，所以仍按 CSS 像素算。
+	   断点由 JS 按 .editor-shell 的 CSS 像素宽判定（带 zoom 的后台不能用视口宽），
 	   阈值 1100px：左右两栏固定 12rem + 17rem，中栏仍留 ≈700px 正文。
 	   只在这一层分栏，header 与滚动结构不变，切回窄屏时面板卸载、抽屉接管。 */
 	.editor-body:has(> .workspace-side),
