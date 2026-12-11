@@ -1,13 +1,91 @@
-# build output
-dist/
+# ═══════════════════════════════════════════════════════════════════
+# 忽略规则按「为什么被忽略」分组，每组开头有一句说明。
+# 新增规则前先想清楚它属于哪一组；不属于任何一组，说明它可能不该在这。
+#
+#   构建产物 / 生成物   由命令重建，不进版本库
+#   依赖                由 pnpm install 重建
+#   环境变量与密钥      只在本机存在，永远不进库
+#   本地运行时数据      删了会丢会话、草稿、密钥
+#   本地过程记录        台账与交接文档，故意只留本地
+#   编辑器与工具        各家 IDE / AI 工具的缓存目录
+#   临时产物            截图、浏览器 profile、日志
+# ═══════════════════════════════════════════════════════════════════
 
-# generated types
+# ── 构建产物 ───────────────────────────────────────────────────────
+dist/
 .astro/
 
-# dependencies
-node_modules/
+# 源码扫描生成的表：改图标请改组件，不要手改这张表
+/src/constants/icons.ts
+/src/constants/admin-config-snapshot.ts
 
-# logs
+# 文章历史快照：运行时写 persist-store，本地也算派生数据
+src/content/.revisions/
+
+# 测试覆盖率报告（pnpm test:coverage）
+coverage/
+
+# ── 依赖 ───────────────────────────────────────────────────────────
+node_modules/
+# 沙箱内跑 pnpm 时会把 store 写进项目根（34MB 以上）
+.pnpm-store/
+# 只允许 pnpm（package.json 的 preinstall 也拦了），其它锁文件不进库
+package-lock.json
+yarn.lock
+bun.lockb
+
+# ── 环境变量与密钥 ─────────────────────────────────────────────────
+.env*
+# 模板必须进版本库，否则新克隆的人不知道要配哪些键
+!.env.example
+# GitHub App 私钥
+.key/
+.keys/
+
+# ── 本地运行时数据（删了会丢状态） ─────────────────────────────────
+# 会话与草稿的文件后端，见 src/utils/persist-store
+.data/
+# Turborepo 本地缓存
+.turbo/
+# wrangler 本地状态
+.wrangler/
+
+# ── 本地过程记录（仅本地保留，不进版本库） ─────────────────────────
+/todo.md
+/todo-done.md
+/.todo
+/HANDOVER.md
+
+# ── 编辑器与工具 ───────────────────────────────────────────────────
+.idea
+*.iml
+.vscode/
+.claude
+.opencode
+.trae/
+# WorkBuddy 项目数据（记忆与本地状态）
+.workbuddy/
+.workbuddy-ai/
+.ai/
+.dsh/
+.vercel
+
+# ── 临时产物 ───────────────────────────────────────────────────────
+# 截图一律写到仓库外（见 docs/screenshot-guide.md）。这条是兜底：
+# 万一有图落在仓库里，别让它进库。曾经为了「截图乱放」在这里堆了
+# 十三条 /.xxx*.png 通配，约定改成写到仓库外之后已全部删除。
+screenshots/
+# 本地原型 HTML（方案对比样张、外部工具导出的 demo）
+.examples/
+# 浏览器调试用的 user-data-dir，单个就有 13MB
+.chrome*/
+.proof-chrome-profile/
+.tmp*
+# 操作系统自己的垃圾文件
+.DS_Store
+# dev server 与包管理器日志
+dev-server.log
+dev-server.err.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -15,114 +93,16 @@ pnpm-debug.log*
 log/
 logs/
 
-# environment variables
-.env
-.env.local
-.env.production
-
-# GitHub App private keys
-.key/
-.keys/
-
-# wrangler
-.wrangler/
-
-# macOS-specific files
-.DS_Store
-
-.vercel
-
-package-lock.json
-bun.lockb
-yarn.lock
-
-# ide
-.idea
-.vscode/
-*.iml
-.claude
-.opencode
-
-# docs
+# ── 上游模板遗留 ───────────────────────────────────────────────────
+# 来自 Firefly 模板，本项目不使用；保留规则以防误提交
 Firefly-docs/
-
 cache/
 package/
 .obsidian/
-
-# plan
 .plan/
 
-# local persistence (file backend for sessions/drafts)
-.data/
-.trae/
-src/constants/admin-config-snapshot.ts
-
-# Turborepo 本地缓存
-.turbo/
-
-# 测试覆盖率报告
-coverage/
-screenshots/
-
-# UI 验收用的临时截图：一律藏在项目根，以点开头，不参与版本库
-/.check*.png
-/.cover*.png
-/.editor*.png
-/.flare*.png
-/.foot*.png
-/.media*.png
-/.picker*.png
-/.posts*.png
-/.ref*.png
-/.s-*.png
-/.sync*.png
-/.test*.png
-/.zoom*.png
-
-# dev server 日志
-dev-server.log
-dev-server.err.log
-
-# 自动生成的站点流程文档（flow discovery 产物）
+# ── 自动生成的站点文档（flow discovery 产物） ──────────────────────
 docs/flows/
 docs/metadata/
 docs/index.md
 docs/todo/单管理员博客：初始化、会话与凭据安全设计.md
-
-.chrome*/
-
-.tmp*
-
-.examples/
-.vercel
-.env*
-
-# 浏览器调试配置（Chrome 用户数据目录，单个就有 13MB）
-.proof-chrome-profile/
-.tmp-chrome-profile/
-
-# AI / 工具本地缓存
-.ai/
-.dsh/
-.opencode/
-
-# WorkBuddy 项目数据（记忆与本地状态，不进仓库）
-.workbuddy/
-.workbuddy-ai/
-
-# 仓库内 pnpm store（沙箱内跑 pnpm 时被写进项目根，34MB 以上）
-.pnpm-store/
-
-# 文章历史快照（运行时数据，走 persist-store；本地开发也是派生数据）
-src/content/.revisions/
-
-# 内部过程记录（任务台账、交接），仅本地保留
-/todo.md
-/todo-done.md
-/.todo
-/HANDOVER.md
-
-# 图标表是构建产物：由 scripts/generate-icons.js 从源码扫描生成，
-# 改图标只需改组件，不再提交这张表。
-/src/constants/icons.ts
