@@ -27,6 +27,7 @@ import PostEditorInspector from "./PostEditorInspector.svelte";
 import PostEditorTocPanel from "./PostEditorTocPanel.svelte";
 import PostEditorWritePanel from "./PostEditorWritePanel.svelte";
 import {
+	type EditorStageTab,
 	extractTocItems,
 	POST_EDITOR_CONTEXT,
 	type PostEditorFields,
@@ -86,7 +87,7 @@ const editorState = $state({
 	passwordHint: "",
 	tagInput: "",
 	tags: [] as string[],
-	activeTab: "preview" as "editor" | "preview",
+	activeTab: "preview" as EditorStageTab,
 	// 左侧表单分组折叠：仅「必填基础」默认展开，其余收起以减少纵向滚动
 	openGroups: {
 		essential: true,
@@ -440,11 +441,14 @@ function startResize(e: PointerEvent, side: "left" | "right") {
 	resizing = true;
 	const startX = e.clientX;
 	/* 起点必须取**当前可见正文区的真实宽度**。
-	   编辑模式量 .editor-field，预览模式量 .content-preview——两者互斥渲染，
-	   只量其中一个会让另一种模式拿到 null、退回最小值，拖动立刻跳到 400px。
+	   三种形态互斥渲染：源码量 .editor-field、预览量 .content-preview、
+	   分屏量包住两者的 .split-stage。只量其中一种会让另两种拿到 null、
+	   退回最小值，拖动立刻跳到 400px。
+	   分屏尤其要量容器：量到单个 .editor-field 只有一半宽，
+	   拖动会「拖一点缩一半」。
 	   也不能拿 window.innerWidth 兜底：面板比视口窄（侧栏 + 内边距），
 	   用视口宽当起点会让第一下拖动跳值，随后被 clamp 夹回，表现为「拖了没反应」。 */
-	const measureSelector = ".editor-field, .content-preview";
+	const measureSelector = ".split-stage, .editor-field, .content-preview";
 	const fieldEl = document.querySelector<HTMLElement>(measureSelector);
 	const measured =
 		fieldEl && fieldEl.getBoundingClientRect().width > 0
@@ -737,7 +741,7 @@ function handleTagKeydown(e: KeyboardEvent) {
 	}
 }
 
-function setTab(tab: "editor" | "preview") {
+function setTab(tab: EditorStageTab) {
 	editorState.activeTab = tab;
 }
 
@@ -871,7 +875,9 @@ function jumpToToc(item: { lineIndex: number; text: string }) {
 			return;
 		}
 	}
-	if (editorState.activeTab !== "editor") editorState.activeTab = "editor";
+	/* 分屏态源码与预览同时在：目录跳转一律以源码为准（lineIndex 本身就是源码行号），
+	   保持分屏不变；只有从「纯预览」且没找到对应标题时才退回源码单栏。 */
+	if (editorState.activeTab === "preview") editorState.activeTab = "editor";
 	requestAnimationFrame(() => {
 		const el = editorState.editorEl;
 		if (!el) return;
@@ -1963,8 +1969,10 @@ $effect(() => {
 				</span>
 			{/if}
 			{#if editorState.slug.trim()}
-				<span class="header-doc-path" title={editorState.slug}>
-					/{editorState.slug}
+				<!-- 显示完整公开路径而不是裸 slug：真实路由是 posts/[...slug].astro，
+				     即 /posts/<slug>/。写 /post/ 会指到 404，所以前缀取真实值。 -->
+				<span class="header-doc-path" title={`/posts/${editorState.slug}`}>
+					/posts/{editorState.slug}
 				</span>
 			{/if}
 			<!-- 「导入文章」只在新建态出现 -->
@@ -2240,7 +2248,10 @@ $effect(() => {
 					     行长一致性改由前台的正文列负责，编辑态以「铺满」为准。 */
 						"100%"
 					: editorMaxWidth === null
-						? `${editorConfig.maxPageWidth}px`
+						? /* maxPageWidth 本身就是 CSS 长度（当前配置为 "100%"），
+						     不能再拼 px——拼出来是 "100%px"，非法值会让
+						     max-width 在计算值阶段失效、静默退回 none。 */
+							editorConfig.maxPageWidth
 						: `${editorMaxWidth}px`
 			}; --rail-left: ${railLeftCollapsed ? 0 : railLeft}px; --rail-right: ${
 				railRightCollapsed ? 0 : railRight

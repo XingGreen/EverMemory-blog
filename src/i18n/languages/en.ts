@@ -811,6 +811,9 @@ export const en: Translation = {
 	[Key.postTabEdit]: "Edit",
 	[Key.postTabPreview]: "Preview",
 	[Key.postTabSource]: "Source",
+	[Key.postTabSplit]: "Split",
+	[Key.postTabSplitUnavailable]:
+		"Panel too narrow — widen it to use split view",
 	[Key.postContentPlaceholder]: "Write your Markdown post content here...",
 	[Key.postPreviewEmpty]: "No preview content yet",
 	[Key.postPreviewFailed]: "Render failed",

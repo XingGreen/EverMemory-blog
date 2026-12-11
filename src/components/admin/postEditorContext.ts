@@ -38,9 +38,12 @@ export interface PostEditorFields {
 	tags: string[];
 }
 
+/** 中栏舞台的三种形态：源码、预览、左右分屏 */
+export type EditorStageTab = "editor" | "preview" | "split";
+
 /** 跨栏共享的 UI 状态与 DOM 引用 */
 export interface PostEditorUiState {
-	activeTab: "editor" | "preview";
+	activeTab: EditorStageTab;
 	openGroups: Record<FormGroup, boolean>;
 	renderedHtml: string;
 	visibleTocLines: number[];
@@ -71,7 +74,7 @@ export interface PostEditorActions {
 	addTag: () => void;
 	removeTag: (index: number) => void;
 	handleTagKeydown: (e: KeyboardEvent) => void;
-	setTab: (tab: "editor" | "preview") => void;
+	setTab: (tab: EditorStageTab) => void;
 	insertBold: () => void;
 	insertItalic: () => void;
 	insertStrikethrough: () => void;

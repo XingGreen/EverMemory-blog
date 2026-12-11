@@ -780,6 +780,8 @@ export const zh_CN: Translation = {
 	[Key.postTabEdit]: "编辑",
 	[Key.postTabPreview]: "预览",
 	[Key.postTabSource]: "源码",
+	[Key.postTabSplit]: "分屏",
+	[Key.postTabSplitUnavailable]: "面板太窄，加宽后可用",
 	[Key.postContentPlaceholder]: "在这里编写 Markdown 格式的文章内容...",
 	[Key.postPreviewEmpty]: "暂无内容预览",
 	[Key.postPreviewFailed]: "渲染失败",

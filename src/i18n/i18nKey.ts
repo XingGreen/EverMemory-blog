@@ -809,6 +809,8 @@ enum I18nKey {
 	postTabEdit = "postTabEdit",
 	postTabPreview = "postTabPreview",
 	postTabSource = "postTabSource",
+	postTabSplit = "postTabSplit",
+	postTabSplitUnavailable = "postTabSplitUnavailable",
 	postContentPlaceholder = "postContentPlaceholder",
 	postPreviewEmpty = "postPreviewEmpty",
 	postPreviewFailed = "postPreviewFailed",

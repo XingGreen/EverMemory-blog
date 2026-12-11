@@ -809,6 +809,8 @@ export const ru: Translation = {
 	[Key.postTabEdit]: "Редактировать",
 	[Key.postTabPreview]: "Предпросмотр",
 	[Key.postTabSource]: "Исходник",
+	[Key.postTabSplit]: "Два окна",
+	[Key.postTabSplitUnavailable]: "Панель слишком узкая — раздвиньте её",
 	[Key.postContentPlaceholder]:
 		"Здесь можно писать содержимое статьи в формате Markdown...",
 	[Key.postPreviewEmpty]: "Предпросмотр недоступен",

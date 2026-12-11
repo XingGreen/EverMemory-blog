@@ -803,6 +803,8 @@ export const ja: Translation = {
 	[Key.postTabEdit]: "編集",
 	[Key.postTabPreview]: "プレビュー",
 	[Key.postTabSource]: "ソース",
+	[Key.postTabSplit]: "分割",
+	[Key.postTabSplitUnavailable]: "パネルが狭すぎます。広げると使えます",
 	[Key.postContentPlaceholder]: "ここで Markdown 形式の記事内容を作成します...",
 	[Key.postPreviewEmpty]: "プレビューできる内容がありません",
 	[Key.postPreviewFailed]: "レンダリングに失敗しました",

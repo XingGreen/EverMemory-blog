@@ -10,6 +10,47 @@ import { requirePostEditorContext } from "./postEditorContext";
 
 const { state: editorState, actions } = requirePostEditorContext();
 
+/* ── 分屏可用性 ──
+   分屏把中栏对半切，太窄时两列都只剩两百来像素，写不动也读不清。
+   阈值按**面板内容宽**判断（contentRect，布局像素）：字体尺寸都在布局像素上，
+   用 getBoundingClientRect 会被后台 .admin-content 的 zoom 放大，同一块面板
+   在 1920 下量出 996、实际可用只有 866。
+   800 布局像素 ≈ 每列 400：再窄源码列连 40 个字都放不下。
+   实测（zoom 后视口）：1280→842 可用、1440→1002、1600→640（三栏侧栏挤压，
+   故置灰）、1920→818、2240→1097、2560→1157。 */
+const SPLIT_MIN_WIDTH = 800;
+let panelEl = $state<HTMLDivElement | undefined>();
+let panelWidth = $state(0);
+const splitAvailable = $derived(panelWidth >= SPLIT_MIN_WIDTH);
+
+$effect(() => {
+	const el = panelEl;
+	if (!el || typeof ResizeObserver === "undefined") return;
+	const observer = new ResizeObserver((entries) => {
+		panelWidth = entries[0]?.contentRect.width ?? 0;
+	});
+	observer.observe(el);
+	return () => observer.disconnect();
+});
+
+/* 已经处于分屏时面板被拖窄：自动退回源码单栏，不把用户留在挤扁的两列里。
+   但必须防抖：三栏↔抽屉切换、侧栏收起、窗口拖动都会让 ResizeObserver 先报一次
+   瞬时窄值（甚至 0），若立刻改状态，用户只是路过窄宽度就永久失去分屏。
+   所以要求「持续低于阈值 250ms」才退回；宽度回来就取消。 */
+$effect(() => {
+	const width = panelWidth;
+	/* 0 = 还没测到（首帧）或面板正在重排，不是真实的「很窄」 */
+	if (width === 0) return;
+	if (width >= SPLIT_MIN_WIDTH) return;
+	if (editorState.activeTab !== "split") return;
+	const timer = setTimeout(() => {
+		if (panelWidth < SPLIT_MIN_WIDTH && editorState.activeTab === "split") {
+			actions.setTab("editor");
+		}
+	}, 250);
+	return () => clearTimeout(timer);
+});
+
 /* 正文统计：与前台同一口径（reading-time 词数 + 200 词/分钟） */
 const wordCount = $derived(countWords(editorState.content));
 const minutes = $derived(readingMinutes(wordCount));
@@ -152,8 +193,8 @@ const TOOLS: {
 ];
 </script>
 
-<section class="write-panel">
-	<!-- 舞台两个模式：预览（服务端真实渲染，与前台同一条 MDX 管线）/ 源码（Markdown 文本） -->
+<section class="write-panel" bind:this={panelEl}>
+	<!-- 舞台三种形态：预览（服务端真实渲染，与前台同一条 MDX 管线）/ 分屏 / 源码（Markdown 文本） -->
 	<div class="stage-bar">
 		<div class="tabs stage-tabs">
 			<button
@@ -161,6 +202,18 @@ const TOOLS: {
 				onclick={() => actions.setTab("preview")}
 			>
 				{i18n(I18nKey.postTabPreview)}
+			</button>
+			<!-- 分屏：左源码右预览。面板太窄时置灰并说明原因，
+			     不给一个点了没反应的按钮。 -->
+			<button
+				class:active={editorState.activeTab === "split"}
+				disabled={!splitAvailable}
+				title={splitAvailable
+					? undefined
+					: i18n(I18nKey.postTabSplitUnavailable)}
+				onclick={() => actions.setTab("split")}
+			>
+				{i18n(I18nKey.postTabSplit)}
 			</button>
 			<button
 				class:active={editorState.activeTab === "editor"}
@@ -171,7 +224,9 @@ const TOOLS: {
 		</div>
 	</div>
 
-	{#if editorState.activeTab === "editor"}
+	<!-- 三个区块写成 snippet：单栏两种形态与分屏共用同一份标记，
+	     复制一份会让 textarea 的 bind:value / bind:this 出现两份实现 -->
+	{#snippet mdToolbar()}
 	<div class="md-toolbar" role="toolbar" aria-label={i18n(I18nKey.postMdToolbar)}>
 		{#each TOOLS as tool, i (tool.title)}
 			{#if i === 3 || i === 5 || i === 8 || i === 11 || i === 13}
@@ -222,9 +277,9 @@ const TOOLS: {
 			</button>
 		</div>
 	</div>
-	{/if}
+	{/snippet}
 
-	{#if editorState.activeTab === "editor"}
+	{#snippet sourceField()}
 		<div class="editor-field" class:with-lines={editorState.showLineNumbers}>
 			{#if editorState.showLineNumbers}
 				<div class="editor-gutter" bind:this={gutterEl} aria-hidden="true">
@@ -261,7 +316,9 @@ const TOOLS: {
 				class="content-editor"
 			></textarea>
 		</div>
-	{:else}
+	{/snippet}
+
+	{#snippet previewPane()}
 		<!-- biome-ignore lint/security/noDangerouslySetInnerHtml: 服务端渲染管线产出的可信 HTML -->
 		<div
 			bind:this={editorState.previewEl}
@@ -292,6 +349,26 @@ const TOOLS: {
 			{/if}
 			{@html editorState.renderedHtml}
 		</div>
+	{/snippet}
+
+	{#if editorState.activeTab === "split"}
+		<!-- 分屏：左源码右预览，两列各自滚动，中间一条 1px 分隔线。
+		     预览 HTML 早已在后台渲染好（$effect 盯 content、300ms 防抖），
+		     切到分屏不会多发请求，也不会先闪一块空白。 -->
+		<div class="split-stage">
+			<div class="split-pane">
+				{@render mdToolbar()}
+				{@render sourceField()}
+			</div>
+			<div class="split-pane">
+				{@render previewPane()}
+			</div>
+		</div>
+	{:else if editorState.activeTab === "editor"}
+		{@render mdToolbar()}
+		{@render sourceField()}
+	{:else}
+		{@render previewPane()}
 	{/if}
 </section>
 
@@ -356,6 +433,62 @@ const TOOLS: {
 	.tabs button.active {
 		color: var(--primary);
 		border-bottom-color: var(--primary);
+	}
+
+	/* 分屏在窄面板下不可用：置灰但不隐藏，让「有这个能力」保持可发现 */
+	.tabs button:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.tabs button:disabled:hover {
+		color: var(--content-meta);
+	}
+
+	/* ── 分屏 ──
+	   左源码右预览，对半分。两列各自滚动，中间一条 1px 分隔线。
+	   宽度手柄在分屏时挂在这一层：单栏时它挂在 .editor-field /
+	   .content-preview 上，若分屏仍各挂一份，两列会各自收口，
+	   手柄在很宽的区间里表现为「拖了没反应」。 */
+	.split-stage {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		flex: 1;
+		min-height: 0;
+		width: 100%;
+		max-width: var(--editor-max-page-width, 96rem);
+		margin-inline: auto;
+	}
+
+	.split-pane {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.split-pane + .split-pane {
+		border-left: 1px solid var(--line-color);
+	}
+
+	/* 列内正文不再各自收口，宽度统一由 .split-stage 约束 */
+	.split-stage .editor-field,
+	.split-stage .content-preview {
+		max-width: none;
+		margin-inline: 0;
+	}
+
+	/* 工具栏的负 margin 是为单栏时顶到卡片左右边缘；进了分屏会被列裁掉，
+	   换成普通内边距 */
+	.split-stage .md-toolbar {
+		margin-inline: 0;
+		padding-inline: 0.75rem;
+	}
+
+	/* 分屏里每列只有一半宽，页边距按比例收一档，否则文字被挤在中间 */
+	.split-stage .content-preview {
+		padding-inline: 1.25rem;
 	}
 
 	/* 工具栏：对齐参考实现——淡色横条 + 底部细线，不用灰底圆角块，按钮保持轻量 */
