@@ -6325,10 +6325,22 @@ function formatDate(dateStr: string | null): string {
 		pointer-events: none;
 	}
 
-	.admin-layout[data-admin-bg="on"] .admin-sidebar,
+	/* 壁纸层用 ::before 压在 z-index 0，侧栏与内容要抬到它上面。
+	   但侧栏在 ≤1023 是 fixed 抽屉——这条选择器的特异性（0,3,0）高于
+	   窄屏里的 `.admin-sidebar`（0,1,0），会把 fixed 顶成 relative，
+	   抽屉于是回到 flex 流里：375 视口下 280px 的侧栏挤得内容只剩 52px，
+	   整页横向溢出。所以侧栏只在桌面态抬高；抽屉态自己有 fixed + z-index 120，
+	   本来就盖在壁纸上，不需要这条。 */
 	.admin-layout[data-admin-bg="on"] .admin-main {
 		position: relative;
 		z-index: 1;
+	}
+
+	@media (min-width: 1024px) {
+		.admin-layout[data-admin-bg="on"] .admin-sidebar {
+			position: relative;
+			z-index: 1;
+		}
 	}
 
 	/* 对话框遮罩模糊：各弹窗自带的 4px 由这里的变量统一接管 */

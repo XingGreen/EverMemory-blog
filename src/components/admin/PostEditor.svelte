@@ -115,6 +115,23 @@ let drawer = $state<Drawer>("none");
 let editorShellEl: HTMLDivElement | undefined = $state();
 let threeColumn = $state(false);
 
+/**
+ * 手机（≤768px，与 CSS 媒体查询同值）。抽屉在手机上改为**上拉**：
+ * 从底部升起并限高，右侧抽屉在竖屏里会把正文整条挤到左边。
+ * 这里只用于挑过渡方向，布局由 CSS 负责——两处断点必须一致。
+ */
+let isPhone = $state(false);
+$effect(() => {
+	if (typeof window === "undefined") return;
+	const mq = window.matchMedia("(max-width: 768px)");
+	isPhone = mq.matches;
+	const onChange = (e: MediaQueryListEvent) => {
+		isPhone = e.matches;
+	};
+	mq.addEventListener("change", onChange);
+	return () => mq.removeEventListener("change", onChange);
+});
+
 $effect(() => {
 	const el = editorShellEl;
 	if (!el || typeof ResizeObserver === "undefined") return;
@@ -2476,7 +2493,9 @@ $effect(() => {
 					tabindex="-1"
 					onkeydown={handleDrawerKeydown}
 					transition:fly={{
-						x: prefersReducedMotion.current ? 0 : 24,
+						/* 手机从底部升起，平板仍从右侧滑入 */
+						x: prefersReducedMotion.current || isPhone ? 0 : 24,
+						y: !prefersReducedMotion.current && isPhone ? 32 : 0,
 						duration: prefersReducedMotion.current ? 0 : 180,
 					}}
 				>
@@ -3166,6 +3185,42 @@ $effect(() => {
 		background: var(--card-bg);
 		border-left: 1px solid var(--line-divider);
 		box-shadow: -12px 0 24px rgb(0 0 0 / 0.06);
+	}
+
+	/* ── 手机：上拉抽屉并限高 ──
+	   右侧抽屉在竖屏里把正文整条挤到左边，且满高等于「换了一屏」。
+	   改成从底部升起、最多占七成高：上方留出的三成让人始终看得见
+	   「抽屉外面是什么」，也留出下滑关闭的落点（点遮罩同样能关）。 */
+	@media (max-width: 768px) {
+		.editor-drawer {
+			top: auto;
+			left: 0;
+			width: 100%;
+			max-height: 70%;
+			border-left: none;
+			border-top: 1px solid var(--line-divider);
+			border-radius: var(--radius-large) var(--radius-large) 0 0;
+			box-shadow: 0 -12px 24px rgb(0 0 0 / 0.08);
+		}
+
+		/* 顶部抓手：告诉手指「可以往下滑」，同时把标题压下去一档 */
+		.drawer-head {
+			position: relative;
+			padding-top: 1.25rem;
+		}
+
+		.drawer-head::before {
+			content: "";
+			position: absolute;
+			top: 0.5rem;
+			left: 50%;
+			width: 2.5rem;
+			height: 0.25rem;
+			border-radius: 999px;
+			/* --line-divider 在卡片底上几乎看不见，抓手要能被认出来才起提示作用 */
+			background: color-mix(in oklab, var(--content-meta) 45%, transparent);
+			transform: translateX(-50%);
+		}
 	}
 
 	.drawer-head {

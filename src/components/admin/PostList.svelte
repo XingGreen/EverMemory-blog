@@ -55,6 +55,23 @@ let {
 let moreMenuOpen = $state(false);
 /** 页头筛选弹层（分类 / 标签 / 排序）的开合 */
 let filterMenuOpen = $state(false);
+
+/**
+ * 手机断点（≤768px，与 CSS 里的媒体查询同值）。
+ * 手机上没有悬停，行内动作按钮要藏起来、整行改成点击进编辑器；
+ * 桌面保持原样——桌面点空白处进编辑器会误触（选文字、瞄一眼都会跳走）。
+ */
+let isPhone = $state(false);
+$effect(() => {
+	if (typeof window === "undefined") return;
+	const mq = window.matchMedia("(max-width: 768px)");
+	isPhone = mq.matches;
+	const onChange = (e: MediaQueryListEvent) => {
+		isPhone = e.matches;
+	};
+	mq.addEventListener("change", onChange);
+	return () => mq.removeEventListener("change", onChange);
+});
 /** 生效中的筛选器个数：分类、标签，以及非默认排序 */
 const activeFilterCount = $derived(
 	(categoryFilter ? 1 : 0) +
@@ -878,7 +895,23 @@ function actionLabel(action: string, title: string): string {
 					{/if}
 					{#each group.posts as post (post.id)}
 					{@const rail = railState(post)}
-					<div class="list-item" role="row">
+					<!-- 手机端整行可点直接进编辑器：行内按钮已全部 stopPropagation，
+					     键盘用户用 Enter / 空格等价触发。桌面不挂这个行为。 -->
+					<div
+						class="list-item"
+						class:is-tappable={isPhone}
+						role="row"
+						tabindex={isPhone ? 0 : undefined}
+						onclick={isPhone ? () => onEdit(post, "editor") : undefined}
+						onkeydown={isPhone
+							? (e) => {
+									if (e.key === "Enter" || e.key === " ") {
+										e.preventDefault();
+										onEdit(post, "editor");
+									}
+								}
+							: undefined}
+					>
 						<div class="row-body" role="cell" data-label={i18n(I18nKey.postColTitle)}>
 							<span class="title-line">
 								<span class="title" title={post.title}>{post.title}</span>
@@ -920,6 +953,9 @@ function actionLabel(action: string, title: string): string {
 									{rail.label}
 								</span>
 								<span class="ledger-time" title={absoluteTime(post)}>{timeAgo(post)}</span>
+								<!-- 手机端副标题要「发布时间」，相对时间（3 天前）读不出具体哪天。
+								     两个都渲染，由媒体查询决定显示哪个，不靠 JS 切。 -->
+								<span class="ledger-abs">{absoluteTime(post)}</span>
 							</div>
 							<!-- 悬停动作带文字（样张 .acts 是「查看 / 继续写」两枚文字链）。
 							     两个动作对应编辑器里的「编辑」与「预览」两个模式：
@@ -929,7 +965,11 @@ function actionLabel(action: string, title: string): string {
 							<div class="icon-actions">
 								<button
 									class="icon-action view"
-									onclick={() => onEdit(post, "preview")}
+									onclick={(e) => {
+										/* 手机上行本身可点（进编辑器），动作按钮不能再冒泡 */
+										e.stopPropagation();
+										onEdit(post, "preview");
+									}}
 									aria-label={actionLabel(i18n(I18nKey.postView), post.title)}
 									title={i18n(I18nKey.postView)}
 								>
@@ -953,7 +993,10 @@ function actionLabel(action: string, title: string): string {
 								{/if}
 								<button
 									class="icon-action edit"
-									onclick={() => onEdit(post, "editor")}
+									onclick={(e) => {
+										e.stopPropagation();
+										onEdit(post, "editor");
+									}}
 									aria-label={actionLabel(i18n(I18nKey.postEdit), post.title)}
 									title={i18n(I18nKey.postEdit)}
 								>
@@ -1598,6 +1641,14 @@ function actionLabel(action: string, title: string): string {
 		color: var(--md-ink-3);
 	}
 
+	/* 绝对日期只在手机端出现（副标题要「发布时间」），桌面用相对时间 */
+	.ledger-abs {
+		display: none;
+		font-size: var(--admin-fs-data, 0.71875rem);
+		font-weight: 500;
+		color: var(--md-ink-3);
+	}
+
 	/* 悬停/聚焦时整栏让给动作：账目淡出，三枚按钮在同一个位置浮上来，
 	   行不会因为出现按钮而变宽。 */
 	.list-item:hover .ledger,
@@ -2061,6 +2112,12 @@ function actionLabel(action: string, title: string): string {
 			border-radius: 8px;
 		}
 
+		/* 32px 是图标按钮的尺寸，装不下「下载」两个字——文字会溢出到卡片外。
+		   手机上只留图标，名称由 aria-label / title 承担。 */
+		:global(.icon-action span) {
+			display: none;
+		}
+
 		:global(.icon-action::after) {
 			inset: -6px;
 		}
@@ -2071,6 +2128,40 @@ function actionLabel(action: string, title: string): string {
 
 		.list-footer {
 			padding: 0.875rem 0 0;
+		}
+
+		/* ── 手机端简化：标题 + 一行「发布时间 · 状态」 ──
+		   简介、分类、标签、字数、查看/编辑按钮全部收起：
+		   它们都能在编辑器里再看到（分类、标签、简介在「文章信息」，
+		   正文在书写区），按「只有一处能看到的内容不得隐藏」的规范，
+		   收起的都是重复信息。
+		   唯一留下的是「下载」——它在别处没有入口，删掉等于手机上做不到。
+		   整行改成点一下直接进编辑器，所以按钮让位给行本身。 */
+		.row-meta {
+			display: none;
+		}
+
+		:global(.icon-action.view),
+		:global(.icon-action.edit) {
+			display: none;
+		}
+
+		.ledger-time {
+			display: none;
+		}
+
+		.ledger-abs {
+			display: inline;
+		}
+
+		.list-item.is-tappable {
+			cursor: pointer;
+			/* 触屏没有 hover，用按下反馈替代 */
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		.list-item.is-tappable:active {
+			background: var(--btn-regular-bg);
 		}
 	}
 </style>
