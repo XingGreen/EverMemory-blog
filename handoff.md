@@ -1,6 +1,6 @@
 # 迁移交接：Windows → Linux
 
-> 生成于 2026-12-12，对应 `master` `62ee0ea1`（已推送到 `origin`）。
+> 生成于 2026-12-12，对应 `master` `545070da`（已推送到 `origin`，本地与远端 0/0 同步）。
 > **本文只写「迁移这一刻的状态」**——架构背景、模块职责、API 清单请读 `HANDOVER.md`。
 > 环境重建的完整步骤在 `docs/linux-setup.md`，可直接复制的文件清单在 `migration-files.txt`。
 
@@ -43,9 +43,13 @@
 | §U3 B4「编辑器宽度」 | **已完成**。阻塞点（预览容器上的 `max-w-none!`）早已改成 `max-w-none`，本次补了逐模式实测：单栏预览/源码都收到 640px 且居中，分屏约束落在 `.split-stage`，Tabs 栏不受约束。新增 `scripts/probe-editor-width.mjs`（已提交） |
 | 台账计数修正 | B7 原记「6 条 `[~]`」实测为 5 条，已改正 |
 
-提交：`62ee0ea1 test(scripts): probe the editor width handle in all three stages`
-推送：`50353f82..62ee0ea1 master -> master`（此前积压的 46 个提交一并推送，远端是纯快进，无强推）
-备份分支：`backup/pre-push-20261212`（本地）
+提交（两次）：
+- `62ee0ea1 test(scripts): probe the editor width handle in all three stages`
+- `545070da docs: add the Linux setup guide and the migration handoff`
+
+推送：`50353f82..62ee0ea1` 然后 `62ee0ea1..545070da`，均为 `master -> master`。
+此前积压的 46 个提交一并推送；远端是本地祖先，属纯快进，没有强推、没有改写远端历史。
+备份分支：`backup/pre-push-20261212`（本地）。
 
 ---
 
@@ -142,17 +146,28 @@
 **Windows（Git Bash）**——在仓库根目录执行：
 
 ```bash
-tar -czf ../evermemory-migration.tar.gz -T migration-files.txt \
-  --exclude='.data/persist/admin_touch_*'
+tar -czf /tmp/evermemory-migration.tar.gz \
+  --exclude='.data/persist/admin_touch_*' \
+  -T migration-files.txt
 ```
+
+实测结果：**5.7 MB / 1804 个条目**，11 个草稿在内，787 个限流计数器已排除。
+
+两个必须注意的点（都实测踩过）：
+
+1. **`--exclude` 必须写在 `-T` 前面**。GNU tar 的选项是位置敏感的，写在 `-T` 之后会
+   静默失效并只给一句警告，结果 787 个 `admin_touch_*` 全部进包（实测从 1804 条目变成 2591）。
+2. **输出路径要用 POSIX 写法**（`/tmp/x.tar.gz`），不要用 `$TMPDIR` 或 `C:\...`。
+   Git Bash 下 `$TMPDIR` 展开成 `C:\Users\...\Temp`，GNU tar 会把 `C:` 当成远程主机，
+   报 `Cannot connect to C: resolve failed`。
 
 **Linux（接收端解包，先克隆代码再覆盖本地文件）**：
 
 ```bash
 git clone https://github.com/XingGreen/EverMemory-blog.git
 cd EverMemory-blog
-git checkout 62ee0ea1
-tar -xzf ../evermemory-migration.tar.gz -C .
+git checkout 545070da          # 与迁移包同一提交
+tar -xzf /tmp/evermemory-migration.tar.gz -C .
 ```
 
 **也可以用 rsync 直传**（跨平台更稳，能保留权限）：

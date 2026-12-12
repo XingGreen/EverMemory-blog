@@ -71,7 +71,7 @@ git clone https://github.com/XingGreen/EverMemory-blog.git
 cd EverMemory-blog
 
 # 若迁移包是从某个特定提交打的，对齐到同一提交
-git log --oneline -1          # 应为 62ee0ea1 或更新
+git log --oneline -1          # 应为 545070da 或更新
 ```
 
 然后把 `handoff.md` §5.4 的迁移包解到仓库根目录（会覆盖出 `.env.local`、`.key/`、`.data/`、
