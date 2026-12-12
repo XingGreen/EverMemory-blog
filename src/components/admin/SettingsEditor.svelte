@@ -38,11 +38,13 @@ let {
 } = $props();
 
 /**
- * 可视化预览只对站点配置试点开放。
- * 预览里能点到的区域分属两个文件（品牌名在 site，横幅文字在 wallpaper），
+ * 可视化预览只在「站点配置」和「背景壁纸」两页开放。
+ * 这两页合起来才凑齐首页的可见区域：品牌名与主题色在 site，横幅文字在 wallpaper。
+ * 两边都放预览，是因为跨文件跳转是双向的——从站点配置点横幅标题落到壁纸页后，
+ * 如果那一页没有预览，刚建立的视觉上下文就断了。
  * 同文件内直接定位，跨文件交给父级换页后再定位。
  */
-const PREVIEW_CONFIG_KEY = "site";
+const PREVIEW_CONFIG_KEYS = new Set(["site", "wallpaper"]);
 
 // 本文件内的定位请求；带上 key，切到别的配置文件后自动失效
 let localFocus = $state<{
@@ -178,7 +180,7 @@ $effect(() => {
 			</button>
 		</div>
 		{#if mode === "form" && data && typeof data === "object"}
-			{#if item.key === PREVIEW_CONFIG_KEY}
+			{#if PREVIEW_CONFIG_KEYS.has(item.key)}
 				<SettingsPreview onpick={handlePick} />
 			{/if}
 			<div class="editor-body">
