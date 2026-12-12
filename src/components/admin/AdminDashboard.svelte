@@ -400,6 +400,17 @@ let settingsSource = $state("");
 let settingsMode = $state<"form" | "source">("form");
 // 线上（Serverless）环境：配置仅存于 GitHub 远程仓库，只能源码模式编辑
 let settingsRemote = $state(false);
+/**
+ * 设置页可视化预览跨文件跳转的落点。
+ * 预览里点到的字段可能属于另一个配置文件，先换页、等新文件加载完再定位，
+ * 因此请求要在父级暂存，不能只在 SettingsEditor 内部传递。
+ * 内层 request 单独存一份：它是「一次请求」的身份，必须在多次渲染间保持引用不变，
+ * 否则下游会把每次渲染都当成新的定位请求。
+ */
+let pendingConfigFocus = $state<{
+	configKey: string;
+	request: { path: string };
+} | null>(null);
 // 后台页头：深浅模式切换按钮的当前状态（亮色显示月亮图标，暗色显示太阳）
 let isDark = $state(false);
 
@@ -516,6 +527,13 @@ const viewMode = $derived<ViewMode>(
 
 const settingsSection = $derived(
 	route.page === "settings" ? route.section : undefined,
+);
+
+/** 当前配置文件要落到的字段；跨文件跳转尚未落地时为 null */
+const configFocusRequest = $derived(
+	pendingConfigFocus?.configKey === settingsSection
+		? pendingConfigFocus.request
+		: null,
 );
 
 /**
@@ -1806,11 +1824,22 @@ function goDashboard() {
 }
 
 function goSettings(section?: string) {
+	// 手动换配置文件时丢弃上一个预览落点，避免回到旧页面又闪一次
+	pendingConfigFocus = null;
 	navigate(
 		section
 			? `${DASHBOARD_PATH}settings/${section}/`
 			: `${DASHBOARD_PATH}settings/`,
 	);
+}
+
+/**
+ * 设置页可视化预览跨文件跳转：先切到目标配置文件，再留下字段落点。
+ * 顺序不能反——goSettings() 会清空落点。
+ */
+function jumpToConfigField(configKey: string, path: string) {
+	goSettings(configKey);
+	pendingConfigFocus = { configKey, request: { path } };
 }
 
 function goEnv() {
@@ -3045,9 +3074,11 @@ function formatDate(dateStr: string | null): string {
 									error={settingsError}
 									isLoading={settingsLoading}
 									remote={settingsRemote}
+									focusRequest={configFocusRequest}
 									onUpdate={(v) => (settingsData = v)}
 									onModeChange={(m) => (settingsMode = m)}
 									onSourceChange={(s) => (settingsSource = s)}
+									onjump={jumpToConfigField}
 								/>
 								</div>
 								</div>

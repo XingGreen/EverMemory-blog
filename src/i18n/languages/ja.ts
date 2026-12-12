@@ -837,6 +837,14 @@ export const ja: Translation = {
 	[Key.configNullValue]: "（空値）",
 	[Key.configModeForm]: "フォーム表示",
 	[Key.configModeSource]: "ソース",
+	[Key.configPreviewTitle]: "ホームページプレビュー",
+	[Key.configPreviewHint]:
+		"プレビュー内のタイトルをクリックすると対応する設定に移動します",
+	[Key.configPreviewUnavailable]:
+		"プレビューを読み込めませんでした。下のボタンで移動してください",
+	[Key.configPreviewSiteTitle]: "サイトタイトル",
+	[Key.configPreviewBannerTitle]: "バナータイトル",
+	[Key.configPreviewBannerSubtitle]: "バナーサブタイトル",
 	[Key.configSourceInvalid]: "ソース保存に失敗しました",
 	[Key.configGroupCore]: "コア設定",
 	[Key.configGroupLayout]: "レイアウト設定",

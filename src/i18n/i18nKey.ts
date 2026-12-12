@@ -843,6 +843,13 @@ enum I18nKey {
 	configDeleteItem = "configDeleteItem",
 	configModeForm = "configModeForm",
 	configModeSource = "configModeSource",
+	// 可视化预览（设置页）
+	configPreviewTitle = "configPreviewTitle",
+	configPreviewHint = "configPreviewHint",
+	configPreviewUnavailable = "configPreviewUnavailable",
+	configPreviewSiteTitle = "configPreviewSiteTitle",
+	configPreviewBannerTitle = "configPreviewBannerTitle",
+	configPreviewBannerSubtitle = "configPreviewBannerSubtitle",
 	configSourceInvalid = "configSourceInvalid",
 	configGroupCore = "configGroupCore",
 	configGroupLayout = "configGroupLayout",

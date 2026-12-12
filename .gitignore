@@ -106,3 +106,7 @@ docs/flows/
 docs/metadata/
 docs/index.md
 docs/todo/单管理员博客：初始化、会话与凭据安全设计.md
+
+# ── 本机启动脚本 ──────────────────────────────────────────────────
+# 封装了本机特有的 PATH 与 NODE_EXTRA_CA_CERTS，跨机器不通用，不进仓库
+dev.sh

@@ -17,7 +17,16 @@ import { i18n } from "@/i18n/translation";
 let {
 	data,
 	fileKey = "",
-}: { data: Record<string, JsonValue>; fileKey?: string } = $props();
+	focusRequest = null,
+}: {
+	data: Record<string, JsonValue>;
+	fileKey?: string;
+	/**
+	 * A request to reveal one field, created by the settings preview.
+	 * Object identity is the trigger: the same path can be requested twice.
+	 */
+	focusRequest?: { path: string } | null;
+} = $props();
 
 // 需要以下拉菜单切换的枚举字段（路径 = 从当前配置对象根开始的键路径）
 // navbar 配置单独编辑时根即导航栏本身，故同时收录前缀（navbar.x）与裸键（x）两种路径
@@ -90,6 +99,45 @@ function addItem(arr: JsonValue[]) {
 		arr.push(null as JsonValue);
 	}
 }
+
+// ── Reveal a field requested from the preview ───────────────────────────────
+let root = $state<HTMLDivElement | null>(null);
+// Requests are one-shot: once a row was found and revealed it is not retried,
+// otherwise every keystroke (the config object is mutated in place) would
+// scroll the page back to the field.
+let handled: { path: string } | null = null;
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+function rowFor(path: string): HTMLElement | null {
+	if (!root) return null;
+	for (const el of root.querySelectorAll<HTMLElement>("[data-config-path]")) {
+		if (el.dataset.configPath === path) return el;
+	}
+	return null;
+}
+
+$effect(() => {
+	const req = focusRequest;
+	// Dependency on `data`: a request can arrive before the payload is loaded
+	// (cross-file jump), so retry when the payload reference changes.
+	void data;
+	if (!req || handled === req) return;
+	const row = rowFor(req.path);
+	if (!row) return;
+	handled = req;
+	const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	row.scrollIntoView({
+		block: "center",
+		behavior: reduce ? "auto" : "smooth",
+	});
+	// Keyboard users should land on the control itself, not just near it.
+	row
+		.querySelector<HTMLElement>("input, select, textarea, button")
+		?.focus({ preventScroll: true });
+	row.classList.add("is-picked");
+	clearTimeout(flashTimer);
+	flashTimer = setTimeout(() => row.classList.remove("is-picked"), 1600);
+});
 </script>
 
 {#snippet renderScalar(value: JsonValue, onUpdate: (v: JsonValue) => void, options?: readonly string[])}
@@ -195,7 +243,7 @@ function addItem(arr: JsonValue[]) {
 			{:else if Array.isArray(v)}
 				{#if v.every((item) => !isObject(item) && !Array.isArray(item))}
 					<!-- 纯标量数组（如关键词）：直接以字段呈现，不包外层分组框 -->
-					<div class="field-row">
+					<div class="field-row" data-config-path={keyPath.join(".")}>
 						<div class="field-label" title={key}>{configFieldLabel(key)}</div>
 						<div class="field-control">
 							{@render renderArray(v as JsonValue[], depth + 1, keyPath)}
@@ -209,7 +257,7 @@ function addItem(arr: JsonValue[]) {
 				{/if}
 			{:else}
 				{@const options = (fileKey ? SELECT_OPTIONS[`${fileKey}.${keyPath.join(".")}`] : undefined) ?? SELECT_OPTIONS[keyPath.join(".")]}
-				<div class="field-row">
+				<div class="field-row" data-config-path={keyPath.join(".")}>
 					<div class="field-label" title={key}>{configFieldLabel(key)}</div>
 					<div class="field-control">
 						{@render renderScalar(v, (nv) => setValue(obj, key, nv), options)}
@@ -220,9 +268,15 @@ function addItem(arr: JsonValue[]) {
 	</div>
 {/snippet}
 
-{@render renderObject(data, 0, [])}
+<div class="config-root" bind:this={root}>
+	{@render renderObject(data, 0, [])}
+</div>
 
 <style>
+	/* 定位用的锚点容器：本身不参与排版，只给「定位字段」提供查询范围 */
+	.config-root {
+		display: contents;
+	}
 	.obj-fields {
 		display: flex;
 		flex-direction: column;
@@ -235,6 +289,35 @@ function addItem(arr: JsonValue[]) {
 		align-items: stretch;
 		gap: 0.25rem;
 		padding: 0.375rem 0;
+	}
+
+	/* 预览点击定位后的短暂高亮：只用 box-shadow / background，
+	   不改盒模型尺寸，避免高亮时整页抖动。
+	   `:global` 是必需的：`is-picked` 由脚本在运行时加，Svelte 会把
+	   模板里没出现过的类名当成未使用样式裁掉。 */
+	.field-row:global(.is-picked) {
+		border-radius: 8px;
+		animation: field-pick 1.6s ease-out;
+	}
+
+	@keyframes field-pick {
+		0%,
+		55% {
+			box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+			background: color-mix(in oklab, var(--primary) 10%, transparent);
+		}
+		100% {
+			box-shadow: 0 0 0 2px transparent;
+			background: transparent;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.field-row:global(.is-picked) {
+			animation: none;
+			box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+			background: color-mix(in oklab, var(--primary) 10%, transparent);
+		}
 	}
 
 	.field-label {

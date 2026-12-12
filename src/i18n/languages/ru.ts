@@ -844,6 +844,14 @@ export const ru: Translation = {
 	[Key.configNullValue]: "(пустое значение)",
 	[Key.configModeForm]: "Визуальная форма",
 	[Key.configModeSource]: "Исходный код",
+	[Key.configPreviewTitle]: "Предпросмотр главной",
+	[Key.configPreviewHint]:
+		"Нажмите на заголовок в предпросмотре, чтобы перейти к настройке",
+	[Key.configPreviewUnavailable]:
+		"Не удалось загрузить предпросмотр — используйте кнопки ниже",
+	[Key.configPreviewSiteTitle]: "Название сайта",
+	[Key.configPreviewBannerTitle]: "Заголовок баннера",
+	[Key.configPreviewBannerSubtitle]: "Подзаголовок баннера",
 	[Key.configSourceInvalid]: "Ошибка сохранения исходного кода",
 	[Key.configGroupCore]: "Основные",
 	[Key.configGroupLayout]: "Макет",

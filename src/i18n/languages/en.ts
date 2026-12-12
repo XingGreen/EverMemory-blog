@@ -846,6 +846,14 @@ export const en: Translation = {
 	[Key.configNullValue]: "(null)",
 	[Key.configModeForm]: "Form view",
 	[Key.configModeSource]: "Source",
+	[Key.configPreviewTitle]: "Homepage preview",
+	[Key.configPreviewHint]:
+		"Click a title in the preview to jump to its setting",
+	[Key.configPreviewUnavailable]:
+		"Preview could not load — use the buttons below to jump",
+	[Key.configPreviewSiteTitle]: "Site title",
+	[Key.configPreviewBannerTitle]: "Banner title",
+	[Key.configPreviewBannerSubtitle]: "Banner subtitle",
 	[Key.configSourceInvalid]: "Failed to save source",
 	[Key.configGroupCore]: "Core",
 	[Key.configGroupLayout]: "Layout",

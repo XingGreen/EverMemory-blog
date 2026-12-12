@@ -5,6 +5,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
 import ConfigEditor from "./ConfigEditor.svelte";
+import SettingsPreview from "./SettingsPreview.svelte";
 
 let {
 	item,
@@ -13,9 +14,11 @@ let {
 	isLoading,
 	source = "",
 	remote = false,
+	focusRequest = null,
 	onUpdate,
 	onModeChange,
 	onSourceChange,
+	onjump,
 }: {
 	item: AdminConfigItem;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,10 +28,40 @@ let {
 	source: string;
 	// 线上（Serverless）环境：无本地文件，仅有远程源码，只能源码模式
 	remote: boolean;
+	/** 由父级发起、指向本文件某个字段的定位请求（跨文件跳转落地时用） */
+	focusRequest?: { path: string } | null;
 	onUpdate?: (value: string | Record<string, any>) => void;
 	onModeChange?: (mode: "form" | "source") => void;
 	onSourceChange?: (source: string) => void;
+	/** 预览命中的字段属于另一个配置文件：交给父级换页 */
+	onjump?: (configKey: string, path: string) => void;
 } = $props();
+
+/**
+ * 可视化预览只对站点配置试点开放。
+ * 预览里能点到的区域分属两个文件（品牌名在 site，横幅文字在 wallpaper），
+ * 同文件内直接定位，跨文件交给父级换页后再定位。
+ */
+const PREVIEW_CONFIG_KEY = "site";
+
+// 本文件内的定位请求；带上 key，切到别的配置文件后自动失效
+let localFocus = $state<{
+	key: string;
+	request: { path: string };
+} | null>(null);
+
+// 传下去的对象必须引用稳定，否则 ConfigEditor 的 effect 会反复触发
+const activeFocus = $derived(
+	localFocus?.key === item.key ? localFocus.request : focusRequest,
+);
+
+function handlePick(pick: { configKey: string; path: string }) {
+	if (pick.configKey === item.key) {
+		localFocus = { key: item.key, request: { path: pick.path } };
+		return;
+	}
+	onjump?.(pick.configKey, pick.path);
+}
 
 // html 等原始文本配置的本地编辑副本（受控组件，随 data 刷新）
 let htmlText = $state(
@@ -145,8 +178,15 @@ $effect(() => {
 			</button>
 		</div>
 		{#if mode === "form" && data && typeof data === "object"}
+			{#if item.key === PREVIEW_CONFIG_KEY}
+				<SettingsPreview onpick={handlePick} />
+			{/if}
 			<div class="editor-body">
-				<ConfigEditor data={data} fileKey={item.key} />
+				<ConfigEditor
+					data={data}
+					fileKey={item.key}
+					focusRequest={activeFocus}
+				/>
 			</div>
 		{:else}
 			<div class="editor-body">
