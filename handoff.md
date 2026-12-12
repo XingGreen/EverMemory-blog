@@ -156,7 +156,8 @@
 ```bash
 git clone https://github.com/XingGreen/EverMemory-blog.git
 cd EverMemory-blog
-git checkout 7408c499              # 与迁移包同一提交
+# 直接留在 master 即可。打包时 HEAD 是 7408c499，之后只改了文档，
+# 代码与这个包无关——包里的文件都是 Git 之外的本地文件。
 unzip /path/to/EverMemory-blog-local-20261212.zip -d .
 ls -l .key/*.pem                   # 应为 -rw------- （包内已写入 600）
 ```
