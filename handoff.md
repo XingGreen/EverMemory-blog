@@ -8,8 +8,10 @@
 
 ## 0. 一句话状态
 
-代码与台账已全部提交并推送，远端与本地一致；**本地还有 3 个 owner 手工改的配置文件未提交**（见 §4）；
-除它们之外，所有「不在 Git 里」的东西共约 **9.4 MB**，已按「必迁 / 建议迁 / 不必迁」分类列在 §5。
+代码与台账已全部提交并推送，远端与本地一致；**本地还有 3 个 owner 手工改的配置文件未提交**（见 §4）。
+代码不用打包——Linux 上 `git clone` 就够。需要单独搬的只有「Git 拉不到」的 23 项本地文件，
+共 **6.46 MB / 1758 个文件**，已打成 `EverMemory-blog-local-20261212.zip`（6.13 MB），
+分类与校验结果见 §5。
 
 ---
 
@@ -139,38 +141,38 @@
 | `.workbuddy/tmp/`（13 MB）、`.workbuddy/reviews/`（32 MB）、`.workbuddy/exports/`（1.3 MB） | 46 MB | 临时文件、评审产物、技能包 zip |
 | `.dsh/*.log` | 500 KB | 历史 `astro check` 输出 |
 
-### 5.4 直接可用的打包命令
+### 5.4 打包方式：只打「Git 拉不到」的部分
 
-清单文件 `migration-files.txt` 已经写好（23 行，纯路径，可直接喂给 `tar -T`）。
+**代码不用打包**——已经推到 `origin/master`，Linux 上 `git clone` 即可，历史和文件全都拿得到。
+需要单独搬的只有 §5.1 / §5.2 这 23 项本地文件。
 
-**Windows（Git Bash）**——在仓库根目录执行：
+**已经打好的包**：`EverMemory-blog-local-20261212.zip`（**6.13 MB / 1758 个文件**），
+放在仓库外面（`E:\` 根目录），内容就是 `migration-files.txt` 的 23 项，已排除
+`.data/persist/admin_touch_*`。校验结果：清单 1758 项与包内条目**逐一对上，零缺失零多余**。
 
-```bash
-tar -czf /tmp/evermemory-migration.tar.gz \
-  --exclude='.data/persist/admin_touch_*' \
-  -T migration-files.txt
-```
-
-实测结果：**5.7 MB / 1804 个条目**，11 个草稿在内，787 个限流计数器已排除。
-
-两个必须注意的点（都实测踩过）：
-
-1. **`--exclude` 必须写在 `-T` 前面**。GNU tar 的选项是位置敏感的，写在 `-T` 之后会
-   静默失效并只给一句警告，结果 787 个 `admin_touch_*` 全部进包（实测从 1804 条目变成 2591）。
-2. **输出路径要用 POSIX 写法**（`/tmp/x.tar.gz`），不要用 `$TMPDIR` 或 `C:\...`。
-   Git Bash 下 `$TMPDIR` 展开成 `C:\Users\...\Temp`，GNU tar 会把 `C:` 当成远程主机，
-   报 `Cannot connect to C: resolve failed`。
-
-**Linux（接收端解包，先克隆代码再覆盖本地文件）**：
+**Linux 接收步骤**：
 
 ```bash
 git clone https://github.com/XingGreen/EverMemory-blog.git
 cd EverMemory-blog
-git checkout 545070da          # 与迁移包同一提交
-tar -xzf /tmp/evermemory-migration.tar.gz -C .
+git checkout 7408c499              # 与迁移包同一提交
+unzip /path/to/EverMemory-blog-local-20261212.zip -d .
+ls -l .key/*.pem                   # 应为 -rw------- （包内已写入 600）
 ```
 
-**也可以用 rsync 直传**（跨平台更稳，能保留权限）：
+**若要自己重新打包**，两个坑都必须避开（都实测踩过）：
+
+1. **不要在中文 Windows 上用 `bsdtar` / `Compress-Archive` 打含中文名的包。**
+   两者都把非 ASCII 文件名按本地 ANSI 代码页（GBK）写入，且**不设 UTF-8 标志位**
+   （general purpose bit 11）。实测 `bsdtar 3.8.4` 打出的全量包，69 个中文名条目
+   解压后全部乱码（`E眉毛.png` → `Eüë.png`）。本包是用 Node 手工写的 ZIP，
+   强制设了 bit 11，并写入 Unix 权限位，3 个中文名条目已验证完好。
+2. **`--exclude` 必须写在 `-T` 前面**（GNU tar 的选项是位置敏感的）。
+   写在 `-T` 之后会静默失效，787 个 `admin_touch_*` 全部进包（条目从 1804 变 2591）。
+3. 输出路径用 POSIX 写法（`/tmp/x.zip`）。Git Bash 下 `$TMPDIR` 展开成 `C:\Users\...\Temp`，
+   GNU tar 会把 `C:` 当成远程主机，报 `Cannot connect to C: resolve failed`。
+
+**也可以用 rsync 直传**（跨平台最稳，天然保留权限与时间戳）：
 
 ```bash
 # 在 Linux 目标机上执行，从 Windows 拉
@@ -179,7 +181,8 @@ rsync -av --files-from=migration-files.txt \
   user@windows-host:/path/to/EverMemory-blog/ ./
 ```
 
-> 打包里含**私钥与令牌**。走 U 盘或内网传输，不要过公网网盘；传完确认 `.key/` 权限为 `600`。
+> 包里含**私钥与令牌**。走 U 盘或内网传输，不要过公网网盘。
+> 传输后必须确认 `.key/*.pem` 是 `600`——在 Windows 上解包看不出权限差异，只有 Linux 上才生效。
 
 ---
 
