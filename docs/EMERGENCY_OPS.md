@@ -1,7 +1,7 @@
 # EverMemory 应急操作手册（平台层核按钮）
 
 > 适用：Firefly Blog + Astro + GitHub App + **Vercel** 部署架构
-> 关联计划：`docs/todo/2026-10-13.md`（后台安全管理）· CLI 待办：`docs/todo/2026-10-13-cli.md`
+> 关联计划：后台安全管理计划与 CLI 待办（均为本地过程文档，未入库）
 > 版本：v1.1 · 2026-10-17
 
 ---
@@ -161,7 +161,7 @@ Vercel Dashboard：**Deployments → 最新一次 → ⋯ → Redeploy**。
 
 ---
 
-## 7. 本地 CLI 兜底（可选，见 `docs/todo/2026-10-13-cli.md`）
+## 7. 本地 CLI 兜底（可选）
 
 Vercel 上没有服务器终端，本机 **Vercel CLI + 本地脚本**是唯一的**带外核按钮通道**。
 

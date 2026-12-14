@@ -11,7 +11,7 @@ comment: true
 
 # 后台安全管理计划 · 2026-10-13
 
-来源：对 `docs/todo/单管理员博客：初始化、会话与凭据安全设计.md` 的多轮评估讨论。
+来源：对 `docs/todo/单管理员博客：初始化、会话与凭据安全设计.md`（本地文档，未入库）的多轮评估讨论。
 
 **评估结论**：该文档约七成目标本项目已实现，且会话部分比文档更完整（文档设想"服务端不追踪会话"，本项目的会话表更强）。真正要新增的有三块：**双密码双空间（第二密码 → 控制面）**、**登录层 IP 封禁**、**平台层核按钮**。文档中假设的 Cloudflare Workers / `wrangler` / `admin.json` 与本项目现实不符，全部不采纳。
 
@@ -181,6 +181,6 @@ bbb
 
 ## 5. 参考
 
-- 设计文档（评估对象）：`docs/todo/单管理员博客：初始化、会话与凭据安全设计.md`
-- 既有待办：`docs/todo/2026-10-06.md`
+- 设计文档（评估对象）：`docs/todo/单管理员博客：初始化、会话与凭据安全设计.md`（本地文档，未入库）
+- 既有待办：`docs/todo/2026-10-06.md`（本地文档，未入库）
 - 关键代码：`src/utils/{auth,session-store,login-guard,persist-store,secret-io,setup}.ts`、`src/pages/api/admin/{verify,sessions,secrets,setup,runtime-config,configs,save,delete,sync}.ts`
