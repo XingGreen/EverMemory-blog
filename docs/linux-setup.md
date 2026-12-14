@@ -1,7 +1,8 @@
 # Linux 环境重建指南
 
 > 目标：把 `E:\EverMemory-blog` 搬到 Linux 后，从零把开发环境跑起来。
-> 迁移清单与状态摘要见根目录 `handoff.md`；架构背景见 `HANDOVER.md`。
+> 本文是可复用的重建步骤；迁移当次的状态摘要与文件清单属于本地过程记录，
+> 不进版本库（`handoff.md`、`migration-files.txt`）。架构背景见 `HANDOVER.md`。
 > 文中命令按执行环境标注：**[Linux]** / **[Win]**。带 ⚠️ 的是高风险操作。
 
 ---
@@ -74,8 +75,8 @@ cd EverMemory-blog
 git log --oneline -1          # 应为 545070da 或更新
 ```
 
-然后把 `handoff.md` §5.4 的迁移包解到仓库根目录（会覆盖出 `.env.local`、`.key/`、`.data/`、
-`todo.md` 等不在 Git 里的文件）。
+然后把迁移包（打包时由 `migration-files.txt` 列出的本地文件清单生成）解到仓库根目录
+（会覆盖出 `.env.local`、`.key/`、`.data/`、`todo.md` 等不在 Git 里的文件）。
 
 **换行符配置**（重要）：
 
@@ -112,7 +113,7 @@ pnpm install
 **注意事项**
 
 1. **不要复用 Windows 的 `node_modules`**。`sharp`、`turbo`、`esbuild`、`pagefind` 都按平台下载二进制，
-   混用会报 `Exec format error` 或 `invalid ELF header`。`handoff.md` §5.3 已把它列进「不必迁」。
+   混用会报 `Exec format error` 或 `invalid ELF header`。所以 `node_modules` 从不进迁移包。
 2. `pnpm-workspace.yaml` 里声明了 `supportedArchitectures.libc: [glibc, musl]`，
    所以两套 Linux 二进制都会装，`node_modules` 比预期大，属正常。
 3. 仓库根目录有个旧的 `.pnpm-store/`（19 MB），**不要复制**。`pnpm config get store-dir` 现在是
@@ -306,7 +307,7 @@ pnpm type-check                # tsc --noEmit --isolatedDeclarations
 | 9 | 本地数据 | `ls .data/persist \| head` | 草稿仍在（`admin_draft%3A*` 计数与迁移前一致） |
 | 10 | 私钥权限 | `stat -c '%a %n' .key/*.pem` | `600` |
 | 11 | 换行符 | `git ls-files --eol \| grep -c 'i/crlf'` | `0` |
-| 12 | 工作区干净度 | `git status --short` | 只有迁移带来的 3 个配置改动（见 `handoff.md` §4） |
+| 12 | 工作区干净度 | `git status --short` | 只剩迁移带来的本地配置改动，没有多余未跟踪文件 |
 | 13 | 测试 | `pnpm test:run` | 288 passed |
 | 14 | 构建 | `pnpm build` | 生成 `dist/server/entry.mjs` |
 | 15 | 生产启动 | `node ./dist/server/entry.mjs` | 监听 4321，页面与后台可用 |

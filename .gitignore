@@ -18,6 +18,9 @@ dist/
 # 源码扫描生成的表：改图标请改组件，不要手改这张表
 /src/constants/icons.ts
 /src/constants/admin-config-snapshot.ts
+# 例外：src/constants/lqips.json 与 github-card-data.json 同样是 turbo 产物，
+# 但故意提交——前者省掉 sharp 重算，后者让构建不依赖 GITHUB_TOKEN 与 API 限流。
+# 别照着上面两条把它们也删了。
 
 # 文章历史快照：运行时写 persist-store，本地也算派生数据
 src/content/.revisions/
@@ -51,10 +54,17 @@ bun.lockb
 .wrangler/
 
 # ── 本地过程记录（仅本地保留，不进版本库） ─────────────────────────
+# 台账：待办与已完成记录
 /todo.md
 /todo-done.md
 /.todo
 /HANDOVER.md
+# 迁移交接：一次性状态快照。可复用的环境重建步骤在 docs/linux-setup.md
+/handoff.md
+# 迁移文件清单：逐条列了 .env.local 与 .key/ 私钥路径，只该留在本机
+/migration-files.txt
+# 日期待办台账：与 /todo.md 同类，整目录不进库
+docs/todo/
 
 # ── 编辑器与工具 ───────────────────────────────────────────────────
 .idea
@@ -105,7 +115,6 @@ package/
 docs/flows/
 docs/metadata/
 docs/index.md
-docs/todo/单管理员博客：初始化、会话与凭据安全设计.md
 
 # ── 本机启动脚本 ──────────────────────────────────────────────────
 # 封装了本机特有的 PATH 与 NODE_EXTRA_CA_CERTS，跨机器不通用，不进仓库
