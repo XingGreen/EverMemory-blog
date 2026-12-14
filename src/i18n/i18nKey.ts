@@ -846,10 +846,12 @@ enum I18nKey {
 	// 可视化预览（设置页）
 	configPreviewTitle = "configPreviewTitle",
 	configPreviewHint = "configPreviewHint",
+	configPreviewHintButtons = "configPreviewHintButtons",
 	configPreviewUnavailable = "configPreviewUnavailable",
 	configPreviewSiteTitle = "configPreviewSiteTitle",
 	configPreviewBannerTitle = "configPreviewBannerTitle",
 	configPreviewBannerSubtitle = "configPreviewBannerSubtitle",
+	configPreviewClose = "configPreviewClose",
 	configSourceInvalid = "configSourceInvalid",
 	configGroupCore = "configGroupCore",
 	configGroupLayout = "configGroupLayout",

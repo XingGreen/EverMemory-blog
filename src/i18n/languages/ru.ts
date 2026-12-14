@@ -847,11 +847,14 @@ export const ru: Translation = {
 	[Key.configPreviewTitle]: "Предпросмотр главной",
 	[Key.configPreviewHint]:
 		"Нажмите на заголовок в предпросмотре, чтобы перейти к настройке",
+	[Key.configPreviewHintButtons]:
+		"На холсте нет подходящей области — используйте кнопки ниже",
 	[Key.configPreviewUnavailable]:
 		"Не удалось загрузить предпросмотр — используйте кнопки ниже",
 	[Key.configPreviewSiteTitle]: "Название сайта",
 	[Key.configPreviewBannerTitle]: "Заголовок баннера",
 	[Key.configPreviewBannerSubtitle]: "Подзаголовок баннера",
+	[Key.configPreviewClose]: "Закрыть",
 	[Key.configSourceInvalid]: "Ошибка сохранения исходного кода",
 	[Key.configGroupCore]: "Основные",
 	[Key.configGroupLayout]: "Макет",

@@ -30,6 +30,7 @@ const ZH_LABELS: Record<string, string> = {
 	// —— 站点（SiteConfig）——
 	title: "站点标题",
 	subtitle: "副标题",
+	homeText: "横幅文字",
 	site_url: "站点网址",
 	description: "站点描述",
 	keywords: "关键词",

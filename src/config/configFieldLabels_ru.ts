@@ -11,6 +11,7 @@ export const RUSSIAN_LABELS: Record<string, string> = {
 	// —— Сайт (SiteConfig) ——
 	title: "Заголовок сайта",
 	subtitle: "Подзаголовок",
+	homeText: "Текст баннера",
 	site_url: "URL сайта",
 	description: "Описание",
 	keywords: "Ключевые слова",

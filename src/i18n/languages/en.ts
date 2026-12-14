@@ -849,11 +849,14 @@ export const en: Translation = {
 	[Key.configPreviewTitle]: "Homepage preview",
 	[Key.configPreviewHint]:
 		"Click a title in the preview to jump to its setting",
+	[Key.configPreviewHintButtons]:
+		"No matching region on the canvas — use the buttons below",
 	[Key.configPreviewUnavailable]:
 		"Preview could not load — use the buttons below to jump",
 	[Key.configPreviewSiteTitle]: "Site title",
 	[Key.configPreviewBannerTitle]: "Banner title",
 	[Key.configPreviewBannerSubtitle]: "Banner subtitle",
+	[Key.configPreviewClose]: "Close",
 	[Key.configSourceInvalid]: "Failed to save source",
 	[Key.configGroupCore]: "Core",
 	[Key.configGroupLayout]: "Layout",

@@ -840,11 +840,14 @@ export const ja: Translation = {
 	[Key.configPreviewTitle]: "ホームページプレビュー",
 	[Key.configPreviewHint]:
 		"プレビュー内のタイトルをクリックすると対応する設定に移動します",
+	[Key.configPreviewHintButtons]:
+		"キャンバス上に対応する領域はありません。下のボタンから移動してください",
 	[Key.configPreviewUnavailable]:
 		"プレビューを読み込めませんでした。下のボタンで移動してください",
 	[Key.configPreviewSiteTitle]: "サイトタイトル",
 	[Key.configPreviewBannerTitle]: "バナータイトル",
 	[Key.configPreviewBannerSubtitle]: "バナーサブタイトル",
+	[Key.configPreviewClose]: "閉じる",
 	[Key.configSourceInvalid]: "ソース保存に失敗しました",
 	[Key.configGroupCore]: "コア設定",
 	[Key.configGroupLayout]: "レイアウト設定",

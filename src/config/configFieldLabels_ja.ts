@@ -13,6 +13,7 @@ export const JAPANESE_LABELS: Record<string, string> = {
 	// —— サイト（SiteConfig）——
 	title: "サイトタイトル",
 	subtitle: "サブタイトル",
+	homeText: "バナー文字",
 	site_url: "サイトURL",
 	description: "サイトの説明",
 	keywords: "キーワード",
