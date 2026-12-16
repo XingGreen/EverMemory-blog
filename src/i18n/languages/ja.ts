@@ -848,6 +848,39 @@ export const ja: Translation = {
 	[Key.configPreviewBannerTitle]: "バナータイトル",
 	[Key.configPreviewBannerSubtitle]: "バナーサブタイトル",
 	[Key.configPreviewClose]: "閉じる",
+	[Key.configStudioStructure]: "構造",
+	[Key.configStudioStructureHint]: "オブジェクトを選択、ページを切替",
+	[Key.configStudioObjects]: "サイトオブジェクト",
+	[Key.configStudioInspector]: "プロパティ",
+	[Key.configStudioKindText]: "テキスト",
+	[Key.configStudioKindTheme]: "テーマ",
+	[Key.configStudioKindSwitch]: "スイッチ",
+	[Key.configStudioEmpty]:
+		"キャンバス上の要素をクリックするか、左の構造リストから選択してください",
+	[Key.configStudioEmptyTip1]:
+		"選択したオブジェクトのプロパティだけが表示されます",
+	[Key.configStudioEmptyTip2]:
+		"キャンバス上のツールバーからすばやく操作できます",
+	[Key.configStudioCanvasHint]: "オブジェクトを選んで右で編集",
+	[Key.configStudioMarkSelectable]: "編集可能なオブジェクトを表示",
+	[Key.configStudioText]: "テキスト",
+	[Key.configStudioTitleHint]:
+		"ページタイトルの接尾辞に使用され、ナビゲーションバーに別のタイトルが未設定の場合は左側に表示されます",
+	[Key.configStudioHueHint]:
+		"サイト全体の配色はこの色相から派生し、キャンバスはリアルタイムで更新されます。",
+	[Key.configStudioFixedHint]:
+		"オンにすると訪問者はテーマカラーを切り替えられません",
+	[Key.configStudioPageEnable]: "ページを有効化",
+	[Key.configStudioPageHint]:
+		"オフにするとこのページは 404 を返し、ナビゲーションから非表示になります。",
+	[Key.configStudioEdit]: "編集",
+	[Key.configStudioAdjust]: "調整",
+	[Key.configStudioEnable]: "有効化",
+	[Key.configStudioDisable]: "無効化",
+	[Key.configStudioHide]: "非表示",
+	[Key.configStudioShow]: "表示",
+	[Key.configStudioAdvanced]: "詳細設定",
+	[Key.configStudioAdvancedHint]: "キャンバスに表示されないサイト設定",
 	[Key.configSourceInvalid]: "ソース保存に失敗しました",
 	[Key.configGroupCore]: "コア設定",
 	[Key.configGroupLayout]: "レイアウト設定",

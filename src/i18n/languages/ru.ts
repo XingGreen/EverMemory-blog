@@ -855,6 +855,39 @@ export const ru: Translation = {
 	[Key.configPreviewBannerTitle]: "Заголовок баннера",
 	[Key.configPreviewBannerSubtitle]: "Подзаголовок баннера",
 	[Key.configPreviewClose]: "Закрыть",
+	[Key.configStudioStructure]: "Структура",
+	[Key.configStudioStructureHint]: "Выбор объектов и переключатели страниц",
+	[Key.configStudioObjects]: "Объекты сайта",
+	[Key.configStudioInspector]: "Свойства",
+	[Key.configStudioKindText]: "Текст",
+	[Key.configStudioKindTheme]: "Тема",
+	[Key.configStudioKindSwitch]: "Переключатель",
+	[Key.configStudioEmpty]:
+		"Нажмите на элемент на холсте или выберите его в списке структуры",
+	[Key.configStudioEmptyTip1]:
+		"Здесь показаны только свойства выбранного объекта",
+	[Key.configStudioEmptyTip2]:
+		"Панель инструментов на холсте даёт быстрые действия",
+	[Key.configStudioCanvasHint]: "Выберите объект и измените справа",
+	[Key.configStudioMarkSelectable]: "Показать редактируемые объекты",
+	[Key.configStudioText]: "Текст",
+	[Key.configStudioTitleHint]:
+		"Используется как суффикс заголовка страницы; отображается слева в навигации, если отдельный заголовок не задан",
+	[Key.configStudioHueHint]:
+		"Вся палитра сайта строится от этого оттенка; холст обновляется сразу.",
+	[Key.configStudioFixedHint]:
+		"Если включено, посетители не могут менять цвет темы",
+	[Key.configStudioPageEnable]: "Включить страницу",
+	[Key.configStudioPageHint]:
+		"Если выключено, страница возвращает 404 и скрывается из навигации.",
+	[Key.configStudioEdit]: "Изменить",
+	[Key.configStudioAdjust]: "Настроить",
+	[Key.configStudioEnable]: "Включить",
+	[Key.configStudioDisable]: "Отключить",
+	[Key.configStudioHide]: "Скрыть",
+	[Key.configStudioShow]: "Показать",
+	[Key.configStudioAdvanced]: "Дополнительные настройки",
+	[Key.configStudioAdvancedHint]: "Настройки сайта, не показанные на холсте",
 	[Key.configSourceInvalid]: "Ошибка сохранения исходного кода",
 	[Key.configGroupCore]: "Основные",
 	[Key.configGroupLayout]: "Макет",

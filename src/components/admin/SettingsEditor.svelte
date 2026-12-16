@@ -7,6 +7,7 @@ import { i18n } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
 import ConfigEditor from "./ConfigEditor.svelte";
 import { configImageUrl } from "./previewAssets";
+import SettingsInspector from "./SettingsInspector.svelte";
 import SettingsPreview from "./SettingsPreview.svelte";
 import { PREVIEW_CONFIG_KEYS, PREVIEW_REGIONS } from "./settingsPreviewRegions";
 
@@ -38,11 +39,20 @@ let {
 } = $props();
 
 /**
+ * 方案 F 单页验证：site 配置页改用「结构列表 + 画布 + 选中检查器」，
+ * 完整字段表收进下方「高级设置」，旧预览在该页停用。
+ */
+const usesStudio = $derived(item.key === "site");
+
+/**
  * 可视化预览挂在「首页上有可见区域」的配置页上，映射表见 settingsPreviewRegions。
  * 预览只定位本文件自己的字段——跨文件跳转在改成「每页各自的区域」之后不再需要。
  */
 const hasPreview = $derived(PREVIEW_CONFIG_KEYS.includes(item.key));
 const previewRegions = $derived(PREVIEW_REGIONS[item.key] ?? []);
+
+// 高级设置折叠区（仅 site 工作区使用）
+let advancedOpen = $state(false);
 
 // 本文件内的定位请求；带上 key，切到别的配置文件后自动失效
 let localFocus = $state<{
@@ -231,7 +241,11 @@ $effect(() => {
 });
 
 const showPreview = $derived(
-	hasPreview && mode === "form" && !!data && typeof data === "object",
+	!usesStudio &&
+		hasPreview &&
+		mode === "form" &&
+		!!data &&
+		typeof data === "object",
 );
 </script>
 
@@ -307,11 +321,36 @@ const showPreview = $derived(
 			</div>
 			{#if mode === "form" && data && typeof data === "object"}
 				<div class="editor-body">
-					<ConfigEditor
-						data={data}
-						fileKey={item.key}
-						focusRequest={activeFocus}
-					/>
+					{#if usesStudio}
+						<SettingsInspector data={data} {posts} />
+						<details class="advanced" bind:open={advancedOpen}>
+							<summary>
+								<span class="advanced-icon">
+									<Icon icon="material-symbols:tune" />
+								</span>
+								<span class="advanced-text">
+									<span class="advanced-title">
+										{i18n(I18nKey.configStudioAdvanced)}
+									</span>
+									<span class="advanced-hint">
+										{i18n(I18nKey.configStudioAdvancedHint)}
+									</span>
+								</span>
+								<span class="advanced-chevron">
+									<Icon icon="material-symbols:expand-more-rounded" />
+								</span>
+							</summary>
+							<div class="advanced-body">
+								<ConfigEditor data={data} fileKey={item.key} />
+							</div>
+						</details>
+					{:else}
+						<ConfigEditor
+							data={data}
+							fileKey={item.key}
+							focusRequest={activeFocus}
+						/>
+					{/if}
 				</div>
 			{:else}
 				<div class="editor-body">
@@ -431,6 +470,11 @@ const showPreview = $derived(
 		box-shadow: var(--shadow-card);
 	}
 
+	/* site 工作区在窄工作区内三栏并排，卡片内边距收紧一档把宽度让给画布 */
+	.settings-editor.studio-card {
+		padding: 1rem 1.25rem 1.25rem;
+	}
+
 	.editor-status {
 		padding: 2.5rem 1.5rem;
 		text-align: center;
@@ -508,6 +552,77 @@ const showPreview = $derived(
 
 	.editor-body {
 		padding-top: 0.125rem;
+	}
+
+	/* ── 高级设置折叠区（site 工作区）：默认收起，保留完整字段覆盖 ── */
+	.advanced {
+		margin-top: 0.75rem;
+		border-radius: var(--radius-xl);
+		background: color-mix(in oklab, var(--btn-regular-bg) 55%, transparent);
+	}
+
+	.advanced > summary {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.625rem 0.75rem;
+		list-style: none;
+		cursor: pointer;
+		border-radius: var(--radius-xl);
+	}
+
+	.advanced > summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.advanced > summary:hover {
+		background: color-mix(in oklab, var(--btn-regular-bg) 85%, transparent);
+	}
+
+	.advanced > summary:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	.advanced-icon {
+		display: inline-flex;
+		flex: none;
+		color: var(--content-meta);
+		font-size: 1.125rem;
+	}
+
+	.advanced-text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.0625rem;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.advanced-title {
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+
+	.advanced-hint {
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+	}
+
+	.advanced-chevron {
+		display: inline-flex;
+		flex: none;
+		color: var(--content-meta);
+		transition: transform 0.2s;
+	}
+
+	.advanced[open] .advanced-chevron {
+		transform: rotate(180deg);
+	}
+
+	.advanced-body {
+		padding: 0.25rem 0.75rem 0.75rem;
 	}
 
 	/* 源码编辑器：无边框，底色比卡片暗一档 */

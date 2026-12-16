@@ -857,6 +857,38 @@ export const en: Translation = {
 	[Key.configPreviewBannerTitle]: "Banner title",
 	[Key.configPreviewBannerSubtitle]: "Banner subtitle",
 	[Key.configPreviewClose]: "Close",
+	[Key.configStudioStructure]: "Structure",
+	[Key.configStudioStructureHint]: "Select objects, toggle pages",
+	[Key.configStudioObjects]: "Site objects",
+	[Key.configStudioInspector]: "Properties",
+	[Key.configStudioKindText]: "Text",
+	[Key.configStudioKindTheme]: "Theme",
+	[Key.configStudioKindSwitch]: "Switch",
+	[Key.configStudioEmpty]:
+		"Click an element on the canvas, or select it from the structure list",
+	[Key.configStudioEmptyTip1]:
+		"Only the selected object's properties appear here",
+	[Key.configStudioEmptyTip2]: "The toolbar on the canvas offers quick actions",
+	[Key.configStudioCanvasHint]: "Click an object to edit it on the right",
+	[Key.configStudioMarkSelectable]: "Show editable objects",
+	[Key.configStudioText]: "Text",
+	[Key.configStudioTitleHint]:
+		"Used as the page title suffix; shown at the left of the navbar when no separate navbar title is set",
+	[Key.configStudioHueHint]:
+		"The whole site palette derives from this hue; the canvas updates live.",
+	[Key.configStudioFixedHint]:
+		"When on, visitors cannot switch the theme color",
+	[Key.configStudioPageEnable]: "Enable page",
+	[Key.configStudioPageHint]:
+		"When off, the page returns 404 and is hidden from navigation.",
+	[Key.configStudioEdit]: "Edit",
+	[Key.configStudioAdjust]: "Adjust",
+	[Key.configStudioEnable]: "Enable",
+	[Key.configStudioDisable]: "Disable",
+	[Key.configStudioHide]: "Hide",
+	[Key.configStudioShow]: "Show",
+	[Key.configStudioAdvanced]: "Advanced settings",
+	[Key.configStudioAdvancedHint]: "Site settings not shown on the canvas",
 	[Key.configSourceInvalid]: "Failed to save source",
 	[Key.configGroupCore]: "Core",
 	[Key.configGroupLayout]: "Layout",
