@@ -133,10 +133,14 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 				: spec.titleKey
 					? i18n(spec.titleKey)
 					: "");
+		// 单字段成组（flatten）不会渲染字段行，字段级解释上提到分组标题下
+		const hintKey =
+			spec.hintKey ??
+			(spec.titleField ? hintFor(fileKey, spec.titleField) : undefined);
 		out.push({
 			id: spec.id,
 			title,
-			hint: spec.hintKey ? i18n(spec.hintKey) : "",
+			hint: hintKey ? i18n(hintKey) : "",
 			keys: present,
 			flatten:
 				present.length === 1 &&

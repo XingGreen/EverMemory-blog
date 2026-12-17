@@ -477,6 +477,10 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 // 字段级解释：`文件 key:字段路径` → i18n 文案。
 // 只给容易误解的字段补一句说明，不铺满整页；未登记的字段不显示解释。
 export const FIELD_HINTS: Record<string, I18nKey> = {
+	"site:title": I18nKey.configHintTitle,
+	"site:themeColor.hue": I18nKey.configHintThemeHue,
+	"site:themeColor.fixed": I18nKey.configHintThemeFixed,
+	"site:pages": I18nKey.configHintPages,
 	"site:siteStartDate": I18nKey.configHintSiteStartDate,
 	"site:timezone": I18nKey.configHintTimezone,
 	"site:pageWidth": I18nKey.configHintPageWidth,
