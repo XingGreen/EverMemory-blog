@@ -2956,10 +2956,10 @@ function formatDate(dateStr: string | null): string {
 								: "announcement"}
 					{@const movedItem = getConfigItem(movedKey)}
 					{#if movedItem}
-						<AdminPage>
-							{#snippet header()}
-								<PageHeader title={i18n(getConfigLabelKey(movedKey))} />
-							{/snippet}
+						<AdminPage
+							title={i18n(getConfigLabelKey(movedKey))}
+							intro={i18n(getConfigDescKey(movedKey))}
+						>
 							<SettingsEditor
 								item={movedItem}
 								data={settingsData}

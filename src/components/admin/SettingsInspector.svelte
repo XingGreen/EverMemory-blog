@@ -668,6 +668,8 @@ $effect(() => {
 		container: studio / inline-size;
 	}
 
+	/* 三栏工作台只保留一层细描边外框，结构 / 画布 / 属性之间用分隔线区分；
+	   不再各自铺底色，避免在页面卡片内再叠出第三层「卡片」。 */
 	.studio {
 		--studio-h: clamp(400px, calc(100vh - 460px), 620px);
 		display: grid;
@@ -675,7 +677,9 @@ $effect(() => {
 		height: var(--studio-h);
 		min-height: 0;
 		overflow: hidden;
-		background: color-mix(in oklab, var(--card-bg) 70%, transparent);
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: transparent;
 	}
 
 	/* ── Structure list ── */
@@ -684,7 +688,7 @@ $effect(() => {
 		flex-direction: column;
 		min-height: 0;
 		border-right: 1px solid var(--line-divider);
-		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+		background: transparent;
 	}
 
 	.structure-head {
@@ -1258,7 +1262,7 @@ $effect(() => {
 		flex-direction: column;
 		min-height: 0;
 		border-left: 1px solid var(--line-divider);
-		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+		background: transparent;
 	}
 
 	.insp-head {

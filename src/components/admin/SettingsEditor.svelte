@@ -256,7 +256,7 @@ const showPreview = $derived(
 />
 
 <div class="settings-shell" class:wide bind:this={shellEl}>
-	<div class="card-base settings-editor">
+	<div class="settings-editor">
 		<!-- 生效方式是这一页最容易被误解的地方：保存成功 ≠ 前台已变。
 		     两条文案对应后台的两类配置（CONFIG_ITEMS 的 runtime 标记）：
 		     标了 runtime 的写覆盖层、立刻生效；其余改的是源码，要重新构建才进产物。 -->
@@ -456,23 +456,14 @@ const showPreview = $derived(
 		min-width: 0;
 	}
 
+	/* 编辑器不再自带卡片表面：它始终嵌在页面卡片（设置工作区 / AdminPage）里，
+	   再套一层 card-base 会形成「卡片套卡片」。内边距与背景交给外层页面卡承担，
+	   这里只负责纵向排布。 */
 	.settings-editor {
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
-		/* 卡片内边距 24px，留出呼吸感 */
-		padding: 1.5rem;
-		border: 1px solid transparent;
-		border-radius: var(--radius-large);
-		background: color-mix(in oklab, var(--card-bg) 88%, transparent);
-		-webkit-backdrop-filter: blur(12px);
-		backdrop-filter: blur(12px);
-		box-shadow: var(--shadow-card);
-	}
-
-	/* site 工作区在窄工作区内三栏并排，卡片内边距收紧一档把宽度让给画布 */
-	.settings-editor.studio-card {
-		padding: 1rem 1.25rem 1.25rem;
+		min-width: 0;
 	}
 
 	.editor-status {
