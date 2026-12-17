@@ -2938,7 +2938,6 @@ function formatDate(dateStr: string | null): string {
 						slug={route.slug}
 						revisionId={route.revisionId}
 						filePath={posts.find((p) => p.slug === route.slug)?.filePath ?? ""}
-						immersive={immersiveWorkspace}
 						onLeave={() => navigate(`${DASHBOARD_PATH}posts/edit/${route.slug}/`)}
 					/>
 				{:else if activePage === "links"}
@@ -3002,7 +3001,6 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={editingPost}
 							mode="edit"
-							immersive={immersiveWorkspace}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -3015,7 +3013,6 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={null}
 							mode="create"
-							immersive={immersiveWorkspace}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -6511,26 +6508,40 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	/* ── 沉浸工作区（文章新建 / 编辑 / 历史版本）──
-	   参考 flare-stack-blog 的 admin-editor-layout：不渲染全局侧栏与移动顶栏，
-	   外层容器去掉内距，主内容铺满整个视口。规则放在样式表末尾，
-	   以同权重后置的方式覆盖紧贴模式（data-sidebar-flush）与移动端的高度/边距。 */
+	   只去掉全局侧栏与移动顶栏；内容仍是后台画布上的一张卡片，
+	   与设置页、列表页保持同一套外距、圆角与阴影，不做无卡片的全屏化。
+	   规则放在样式表末尾，覆盖紧贴模式（data-sidebar-flush）里
+	   依赖侧栏存在的边距假设。 */
 	:global(.admin-container:has(.admin-layout[data-workspace="immersive"])) {
-		padding: 0;
-		min-height: 100vh;
-		min-height: 100dvh;
+		padding: 1.5rem;
+		min-height: calc(100vh - 3rem);
+		min-height: calc(100dvh - 3rem);
 	}
 
 	.admin-layout[data-workspace="immersive"] {
-		--admin-viewport-h: calc(100vh / var(--admin-zoom));
-		--admin-viewport-h: calc(100dvh / var(--admin-zoom));
+		--admin-viewport-h: calc((100vh - 3rem) / var(--admin-zoom));
+		--admin-viewport-h: calc((100dvh - 3rem) / var(--admin-zoom));
 		gap: 0;
-		height: 100vh;
-		height: 100dvh;
+		height: calc(100vh - 3rem);
+		height: calc(100dvh - 3rem);
 		min-height: 0;
 	}
 
 	.admin-layout[data-workspace="immersive"] .admin-main {
 		margin: 0;
 		gap: 0;
+	}
+
+	@media (max-width: 1023px) {
+		:global(.admin-container:has(.admin-layout[data-workspace="immersive"])) {
+			padding: 1rem;
+			min-height: calc(100dvh - 2rem);
+		}
+
+		.admin-layout[data-workspace="immersive"] {
+			--admin-viewport-h: 100%;
+			height: calc(100vh - 2rem);
+			height: calc(100dvh - 2rem);
+		}
 	}
 </style>
