@@ -30,12 +30,15 @@ let {
 	slug,
 	revisionId = "",
 	filePath = "",
+	immersive = false,
 	onLeave,
 }: {
 	slug: string;
 	revisionId?: string;
 	/** 文章真实路径，用于让预览按扩展名选择 Markdown / MDX 管线 */
 	filePath?: string;
+	/** 沉浸工作区：占满视口、去掉外层卡片外观（由 AdminDashboard 在无侧栏模式下传入） */
+	immersive?: boolean;
 	/** 回编辑器：由 AdminDashboard 注入 SPA 导航，避免整页重载 */
 	onLeave: () => void;
 } = $props();
@@ -397,7 +400,7 @@ $effect(() => {
 </script>
 
 <!-- 对应参考的 <div className="post-editor-workspace fuwari-card-base"> -->
-<div class="post-editor-workspace post-history-shell">
+<div class="post-editor-workspace post-history-shell" class:immersive>
 	<header class="post-editor-header post-history-header">
 		<button class="post-editor-back" type="button" onclick={onLeave}>
 			<Icon icon="material-symbols:arrow-back" />
@@ -1059,5 +1062,12 @@ $effect(() => {
 			/* 顶栏动作按钮较多，允许换行避免溢出 */
 			flex-wrap: wrap;
 		}
+	}
+
+	/* ── 沉浸工作区：无全局侧栏时占满视口，去掉外层卡片描边与圆角 ── */
+	.post-history-shell.immersive {
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
 	}
 </style>

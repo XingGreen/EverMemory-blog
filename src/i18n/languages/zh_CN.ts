@@ -983,6 +983,8 @@ export const zh_CN: Translation = {
 	[Key.secretsLeaveTitle]: "有未保存的修改",
 	[Key.secretsLeaveDesc]:
 		"当前有 {count} 项未保存的修改，离开后将丢失。确定要离开吗？",
+	[Key.settingsLeaveDesc]:
+		"当前配置有未保存的修改，离开后这些修改会丢失。确定要离开吗？",
 	[Key.secretsLeaveStay]: "留在本页",
 	[Key.secretsLeaveConfirm]: "放弃并离开",
 	[Key.secretsLayoutSwitchToTwoCol]: "切换为新设计（表单样式）",

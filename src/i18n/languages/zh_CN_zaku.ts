@@ -977,6 +977,7 @@ export const zaku: Translation = {
 	[Key.secretsDirtyGoto]: "去这里",
 	[Key.secretsLeaveTitle]: "还有没保存的改动哦",
 	[Key.secretsLeaveDesc]: "现在有 {count} 项没保存，走了就没啦。真的要离开吗？",
+	[Key.settingsLeaveDesc]: "当前配置有未保存的修改，走了就没啦。确定要离开吗？",
 	[Key.secretsLeaveStay]: "留下",
 	[Key.secretsLeaveConfirm]: "不管了，走",
 	[Key.secretsLayoutSwitchToTwoCol]: "换新设计（表单样子）",

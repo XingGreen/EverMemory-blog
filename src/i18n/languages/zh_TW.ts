@@ -985,6 +985,8 @@ export const zh_TW: Translation = {
 	[Key.secretsLeaveTitle]: "有未儲存的修改",
 	[Key.secretsLeaveDesc]:
 		"目前有 {count} 項未儲存的修改，離開後將遺失。確定要離開嗎？",
+	[Key.settingsLeaveDesc]:
+		"目前設定有未儲存的修改，離開後將遺失。確定要離開嗎？",
 	[Key.secretsLeaveStay]: "留在本頁",
 	[Key.secretsLeaveConfirm]: "放棄並離開",
 	[Key.secretsLayoutSwitchToTwoCol]: "切換為新設計（表單樣式）",

@@ -1039,6 +1039,7 @@ enum I18nKey {
 	secretsDirtyGoto = "secretsDirtyGoto",
 	secretsLeaveTitle = "secretsLeaveTitle",
 	secretsLeaveDesc = "secretsLeaveDesc",
+	settingsLeaveDesc = "settingsLeaveDesc",
 	secretsLeaveStay = "secretsLeaveStay",
 	secretsLeaveConfirm = "secretsLeaveConfirm",
 	secretsDiscard = "secretsDiscard",

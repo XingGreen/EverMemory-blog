@@ -1026,6 +1026,8 @@ export const ja: Translation = {
 	[Key.secretsLeaveTitle]: "未保存の変更があります",
 	[Key.secretsLeaveDesc]:
 		"{count} 件の未保存の変更があり、離れると失われます。移動しますか？",
+	[Key.settingsLeaveDesc]:
+		"この設定には未保存の変更があり、離れると失われます。移動しますか？",
 	[Key.secretsLeaveStay]: "このページに留まる",
 	[Key.secretsLeaveConfirm]: "破棄して移動",
 	[Key.secretsLayoutSwitchToTwoCol]: "新しいデザイン（フォーム）に切り替え",

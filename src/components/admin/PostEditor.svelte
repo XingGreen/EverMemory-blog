@@ -37,6 +37,7 @@ import {
 let {
 	post,
 	mode,
+	immersive = false,
 	onSave,
 	onCancel,
 	onError,
@@ -46,6 +47,8 @@ let {
 }: {
 	post: any;
 	mode: "edit" | "create";
+	/** 沉浸工作区：占满视口、去掉外层卡片外观（由 AdminDashboard 在无侧栏模式下传入） */
+	immersive?: boolean;
 	/** 传参时展示后端返回的文案，用于区分「仅本地保存」与「已同步」 */
 	onSave: (message?: string) => void;
 	onCancel: () => void;
@@ -2113,13 +2116,14 @@ $effect(() => {
 	onCancel={() => answerRestore("cancel")}
 />
 
-<div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
+<div class="editor-shell" class:three-column={threeColumn} class:immersive bind:this={editorShellEl}>
 	<header class="editor-header">
 		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
 		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
 		<div class="header-left">
-			<button class="editor-back" onclick={requestExit} aria-label={i18n(I18nKey.postCancel)}>
+			<button class="editor-back" onclick={requestExit} aria-label={i18n(I18nKey.adminPostList)}>
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
+				<span>{i18n(I18nKey.adminPostList)}</span>
 			</button>
 			<!-- 文档标题与属性面板双向绑定；空标题不占位 -->
 			{#if editorState.title.trim()}
@@ -3338,5 +3342,16 @@ $effect(() => {
 			width: 100%;
 			max-width: none;
 		}
+	}
+
+	/* ── 沉浸工作区：无全局侧栏时占满视口，去掉外层卡片描边与圆角 ── */
+	.editor-shell.immersive {
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.editor-shell.immersive .editor-header {
+		border-radius: 0;
 	}
 </style>

@@ -1035,6 +1035,8 @@ export const en: Translation = {
 	[Key.secretsLeaveTitle]: "Unsaved changes",
 	[Key.secretsLeaveDesc]:
 		"You have {count} unsaved change(s) that will be lost. Leave anyway?",
+	[Key.settingsLeaveDesc]:
+		"This configuration has unsaved changes that will be lost if you leave. Leave anyway?",
 	[Key.secretsLeaveStay]: "Stay on this page",
 	[Key.secretsLeaveConfirm]: "Discard and leave",
 	[Key.secretsLayoutSwitchToTwoCol]: "Switch to the new design (form)",

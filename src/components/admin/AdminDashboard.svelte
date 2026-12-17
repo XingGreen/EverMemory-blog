@@ -326,6 +326,8 @@ let dirtyListOpen = $state(false);
 // pendingPath 记录确认后要跳转的目标路径。
 // 注意不要用「函数作 $state」——Svelte 对函数值不会触发重渲染。
 let leaveConfirmOpen = $state(false);
+/** 触发离开确认的来源：环境变量页或设置页，决定弹窗正文 */
+let leaveReason = $state<"env" | "settings">("env");
 /** 会话过期提示（由 auth-expired 的单例闸门保证只弹一次） */
 let authExpiredOpen = $state(false);
 /** 同步面板：所有「同步文章」入口统一打开它，不再直接触发拉取 */
@@ -398,6 +400,9 @@ let settingsSaving = $state(false);
 // 配置文件的磁盘原文（源码模式用）；settingsMode 记录当前编辑模式
 let settingsSource = $state("");
 let settingsMode = $state<"form" | "source">("form");
+// 已加载/已保存时的基准快照：用于判断设置页是否存在未保存改动
+let settingsBaselineData = "";
+let settingsBaselineSource = "";
 // 线上（Serverless）环境：配置仅存于 GitHub 远程仓库，只能源码模式编辑
 let settingsRemote = $state(false);
 // 后台页头：深浅模式切换按钮的当前状态（亮色显示月亮图标，暗色显示太阳）
@@ -513,6 +518,34 @@ const activePage = $derived<Page>(
 const viewMode = $derived<ViewMode>(
 	route.page === "create" ? "create" : route.page === "edit" ? "edit" : "list",
 );
+
+/**
+ * 沉浸工作区：文章新建/编辑与历史版本页不渲染全局侧栏和移动顶栏，
+ * 由页面自身顶栏（含左上角退出键）占满整个视口。
+ * 参考 flare-stack-blog 的 admin-editor-layout 路由分流。
+ */
+const immersiveWorkspace = $derived(
+	(activePage === "posts" && viewMode !== "list") || activePage === "history",
+);
+
+/** 配置草稿的快照序列化；循环引用等异常时退化为字符串比较 */
+function serializeSettings(value: unknown): string {
+	try {
+		return JSON.stringify(value) ?? "";
+	} catch {
+		return String(value);
+	}
+}
+
+/** 设置页是否存在未保存改动（表单模式比数据快照，源码模式比原文） */
+const settingsDirty = $derived.by(() => {
+	if (activePage !== "settings" || settingsLoading) return false;
+	if (settingsMode === "source") {
+		return settingsSource !== settingsBaselineSource;
+	}
+	if (settingsData === null) return false;
+	return serializeSettings(settingsData) !== settingsBaselineData;
+});
 
 const settingsSection = $derived(
 	route.page === "settings" ? route.section : undefined,
@@ -1485,6 +1518,9 @@ async function loadSettings(key: string) {
 			settingsData = json.data as Record<string, any> | string | null;
 			settingsSource = json.source ?? "";
 			settingsRemote = !!json.remote;
+			// 重新加载即视为干净的基准快照
+			settingsBaselineData = serializeSettings(settingsData);
+			settingsBaselineSource = settingsSource;
 			// 线上环境无本地数据时直接进入源码编辑模式；有构建快照则可用表单
 			if (json.remote && json.data === null) settingsMode = "source";
 		} else {
@@ -1517,6 +1553,7 @@ async function saveSettings() {
 				message?: string;
 			} | null;
 			if (json?.success) {
+				settingsBaselineData = serializeSettings(settingsData);
 				showToast(json.message || "已保存并即时生效", "success");
 			} else {
 				showToast(json?.message || "保存失败", "error", 10000);
@@ -1540,6 +1577,11 @@ async function saveSettings() {
 			throw new Error(`服务器返回异常（HTTP ${res.status}）`);
 		}
 		if (json.success) {
+			if (settingsMode === "source") {
+				settingsBaselineSource = settingsSource;
+			} else {
+				settingsBaselineData = serializeSettings(settingsData);
+			}
 			showToast(json.message || "保存成功", "success");
 		} else {
 			showToast(json.message || "保存失败", "error", 10000);
@@ -1785,11 +1827,14 @@ function navigate(path: string) {
 	}
 	// 站内切换页面时若存在未保存改动，先弹确认框（对应参考项目 useBlocker）。
 	// 留在环境变量页内（同 path）不拦，与参考项目 shouldBlockFn 一致。
+	// 设置页同理：切到别的配置项或离开设置页都会丢掉草稿，先确认。
 	const hasDirty = (secretSaveState?.changedCount ?? 0) > 0;
 	const leavingEnv =
 		activePage === "env" && !target.startsWith(`${DASHBOARD_PATH}env`);
-	if (hasDirty && leavingEnv) {
+	const leavingSettings = activePage === "settings" && settingsDirty;
+	if ((hasDirty && leavingEnv) || leavingSettings) {
 		pendingPath = target;
+		leaveReason = leavingSettings ? "settings" : "env";
 		leaveConfirmOpen = true;
 		return;
 	}
@@ -2555,8 +2600,11 @@ function formatDate(dateStr: string | null): string {
 		data-admin-bg={adminBgUrl ? "on" : "off"}
 		data-appearance-strategy={adminAppearanceStrategy}
 		data-sidebar-flush={sidebarFlush ? "on" : "off"}
+		data-workspace={immersiveWorkspace ? "immersive" : "chrome"}
 		style={`--admin-bg-url: ${adminBgUrl ? `url('${adminBgUrl}')` : "none"}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}`}
 	>
+		<!-- 沉浸工作区不渲染全局侧栏与移动顶栏，由页面自带顶栏和退出键接管 -->
+		{#if !immersiveWorkspace}
 		<!-- 移动端侧边栏遮罩 -->
 		{#if isSidebarOpen}
 			<button
@@ -2801,10 +2849,12 @@ function formatDate(dateStr: string | null): string {
 				</button>
 			</div>
 		</aside>
+		{/if}
 
 		<!-- 主内容区 -->
 		<div class="admin-main">
 
+			{#if !immersiveWorkspace}
 			<div class="card-base mobile-topbar">
 				<button class="menu-toggle" onclick={() => (isSidebarOpen = true)} aria-label="打开菜单">
 					<Icon icon="material-symbols:menu-rounded" style="font-size: 28px" />
@@ -2848,6 +2898,7 @@ function formatDate(dateStr: string | null): string {
 					</button>
 				{/if}
 			</div>
+			{/if}
 
 			{#if storageDegraded}
 				<div class="storage-degraded" role="status">
@@ -2887,6 +2938,7 @@ function formatDate(dateStr: string | null): string {
 						slug={route.slug}
 						revisionId={route.revisionId}
 						filePath={posts.find((p) => p.slug === route.slug)?.filePath ?? ""}
+						immersive={immersiveWorkspace}
 						onLeave={() => navigate(`${DASHBOARD_PATH}posts/edit/${route.slug}/`)}
 					/>
 				{:else if activePage === "links"}
@@ -2950,6 +3002,7 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={editingPost}
 							mode="edit"
+							immersive={immersiveWorkspace}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -2962,6 +3015,7 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={null}
 							mode="create"
+							immersive={immersiveWorkspace}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -3422,10 +3476,14 @@ function formatDate(dateStr: string | null): string {
 				</h3>
 			</div>
 			<p class="modal-desc">
-				{i18n(I18nKey.secretsLeaveDesc).replace(
-					"{count}",
-					String(secretSaveState?.changedCount ?? 0),
-				)}
+				{#if leaveReason === "settings"}
+					{i18n(I18nKey.settingsLeaveDesc)}
+				{:else}
+					{i18n(I18nKey.secretsLeaveDesc).replace(
+						"{count}",
+						String(secretSaveState?.changedCount ?? 0),
+					)}
+				{/if}
 			</p>
 			<div class="modal-actions">
 				<button
@@ -6450,5 +6508,29 @@ function formatDate(dateStr: string | null): string {
 			width: 100%;
 			opacity: 0.5;
 		}
+	}
+
+	/* ── 沉浸工作区（文章新建 / 编辑 / 历史版本）──
+	   参考 flare-stack-blog 的 admin-editor-layout：不渲染全局侧栏与移动顶栏，
+	   外层容器去掉内距，主内容铺满整个视口。规则放在样式表末尾，
+	   以同权重后置的方式覆盖紧贴模式（data-sidebar-flush）与移动端的高度/边距。 */
+	:global(.admin-container:has(.admin-layout[data-workspace="immersive"])) {
+		padding: 0;
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
+	.admin-layout[data-workspace="immersive"] {
+		--admin-viewport-h: calc(100vh / var(--admin-zoom));
+		--admin-viewport-h: calc(100dvh / var(--admin-zoom));
+		gap: 0;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+	}
+
+	.admin-layout[data-workspace="immersive"] .admin-main {
+		margin: 0;
+		gap: 0;
 	}
 </style>

@@ -1038,6 +1038,8 @@ export const ru: Translation = {
 	[Key.secretsLeaveTitle]: "Есть несохранённые изменения",
 	[Key.secretsLeaveDesc]:
 		"У вас {count} несохранённых изменений, они будут потеряны. Всё равно уйти?",
+	[Key.settingsLeaveDesc]:
+		"В этой конфигурации есть несохранённые изменения, они будут потеряны при уходе. Всё равно уйти?",
 	[Key.secretsLeaveStay]: "Остаться на странице",
 	[Key.secretsLeaveConfirm]: "Отменить и уйти",
 	[Key.secretsLayoutSwitchToTwoCol]: "Переключить на новый дизайн (форма)",
