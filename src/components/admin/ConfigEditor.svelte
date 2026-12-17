@@ -18,6 +18,7 @@ import { i18n } from "@/i18n/translation";
 import {
 	ENUM_LABELS,
 	SETTINGS_SECTIONS,
+	hintFor,
 	optionsFor,
 	rangeFor,
 	type RangeSpec,
@@ -106,6 +107,8 @@ function itemLabel(item: JsonValue, index: number): string {
 type ResolvedSection = {
 	id: string;
 	title: string;
+	/** 分组说明（显示在标题下方） */
+	hint: string;
 	keys: string[];
 	/** 单字段成组（标题即该字段名）：对象直接展开，避免标题重复出现两次 */
 	flatten: boolean;
@@ -115,7 +118,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	const keys = Object.keys(data);
 	const specs = SETTINGS_SECTIONS[fileKey];
 	if (!specs) {
-		return [{ id: "all", title: "", keys, flatten: false }];
+		return [{ id: "all", title: "", hint: "", keys, flatten: false }];
 	}
 	const seen = new Set<string>();
 	const out: ResolvedSection[] = [];
@@ -133,6 +136,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		out.push({
 			id: spec.id,
 			title,
+			hint: spec.hintKey ? i18n(spec.hintKey) : "",
 			keys: present,
 			flatten:
 				present.length === 1 &&
@@ -145,6 +149,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		out.push({
 			id: "__other",
 			title: i18n(I18nKey.configSecOther),
+			hint: "",
 			keys: rest,
 			flatten: false,
 		});
@@ -359,15 +364,21 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	{@const keyPath = [...path, key]}
 	{@const pathStr = keyPath.join(".")}
 	{@const label = configFieldLabel(key)}
+	{@const hintKey = hintFor(fileKey, pathStr)}
+	{@const hint = hintKey ? i18n(hintKey) : ""}
 	{#if isObject(v)}
 		<div class="subgroup">
 			<div class="subgroup-title" title={key}>{label}</div>
+			{#if hint}<p class="subgroup-hint">{hint}</p>{/if}
 			<div class="subgroup-body">{@render renderObject(v, depth + 1, keyPath)}</div>
 		</div>
 	{:else if Array.isArray(v)}
 		{#if v.every((item) => !isObject(item) && !Array.isArray(item))}
 			<div class="field-row stack" data-config-path={pathStr}>
-				<div class="field-label" title={key}>{label}</div>
+				<div class="field-label" title={key}>
+					<span class="field-label-text">{label}</span>
+					{#if hint}<span class="field-hint">{hint}</span>{/if}
+				</div>
 				<div class="field-control">
 					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 				</div>
@@ -375,6 +386,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		{:else}
 			<div class="subgroup">
 				<div class="subgroup-title" title={key}>{label}</div>
+				{#if hint}<p class="subgroup-hint">{hint}</p>{/if}
 				<div class="subgroup-body">
 					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 				</div>
@@ -383,7 +395,10 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	{:else}
 		{@const wide = typeof v === "string" && (v.length > 60 || v.includes("\n"))}
 		<div class="field-row" class:stack={wide} data-config-path={pathStr}>
-			<div class="field-label" title={key}>{label}</div>
+			<div class="field-label" title={key}>
+				<span class="field-label-text">{label}</span>
+				{#if hint}<span class="field-hint">{hint}</span>{/if}
+			</div>
 			<div class="field-control">
 				{@render renderScalar(v, (nv) => setValue(obj, key, nv), pathStr, label)}
 			</div>
@@ -405,6 +420,9 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 			{#if section.title}
 				<header class="section-head">
 					<h3 class="section-title">{section.title}</h3>
+					{#if section.hint}
+						<p class="section-hint">{section.hint}</p>
+					{/if}
 				</header>
 			{/if}
 			<div class="section-body">
@@ -449,6 +467,13 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		letter-spacing: 0.01em;
 	}
 
+	.section-hint {
+		margin: 0.25rem 0 0;
+		font-size: 0.75rem;
+		line-height: 1.5;
+		color: var(--content-meta);
+	}
+
 	.section-body {
 		display: flex;
 		flex-direction: column;
@@ -479,12 +504,22 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	}
 
 	.field-label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1875rem;
 		min-width: 0;
 		font-size: 0.8125rem;
 		font-weight: 500;
 		color: var(--deep-text);
 		text-align: left;
 		word-break: break-word;
+	}
+
+	.field-hint {
+		font-size: 0.6875rem;
+		font-weight: 400;
+		line-height: 1.45;
+		color: var(--content-meta);
 	}
 
 	.field-control {
@@ -541,6 +576,13 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		border-radius: 2px;
 		background: color-mix(in oklab, var(--primary) 55%, transparent);
 		flex: none;
+	}
+
+	.subgroup-hint {
+		margin: 0.125rem 0 0.25rem 0.75rem;
+		font-size: 0.6875rem;
+		line-height: 1.45;
+		color: var(--content-meta);
 	}
 
 	.subgroup-body {

@@ -24,6 +24,8 @@ export type SectionSpec = {
 	titleField?: string;
 	/** 专有名词标题（Umami / 51LA 等，无需翻译） */
 	title?: string;
+	/** 分组说明（显示在分组标题下方） */
+	hintKey?: I18nKey;
 	keys: string[];
 };
 
@@ -32,6 +34,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
+			hintKey: I18nKey.configSecHintBasics,
 			keys: [
 				"title",
 				"subtitle",
@@ -46,6 +49,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "theme",
 			titleKey: I18nKey.configSecTheme,
+			hintKey: I18nKey.configSecHintTheme,
 			keys: ["themeColor", "pageWidth", "card", "favicon"],
 		},
 		{ id: "navbar", titleField: "navbar", keys: ["navbar"] },
@@ -53,6 +57,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "articles",
 			titleKey: I18nKey.configSecArticles,
+			hintKey: I18nKey.configSecHintArticles,
 			keys: [
 				"categoryBar",
 				"foldArticle",
@@ -64,11 +69,13 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "content",
 			titleKey: I18nKey.configSecContent,
+			hintKey: I18nKey.configSecHintContent,
 			keys: ["imageOptimization", "feed"],
 		},
 		{
 			id: "integration",
 			titleKey: I18nKey.configSecIntegration,
+			hintKey: I18nKey.configSecHintIntegration,
 			keys: ["bangumi", "anime", "music"],
 		},
 	],
@@ -84,6 +91,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
+			hintKey: I18nKey.configSecHintMusic,
 			keys: ["showInNavbar", "mode", "volume", "playMode", "showLyrics"],
 		},
 		{
@@ -138,6 +146,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "display",
 			titleKey: I18nKey.configSecDisplay,
+			hintKey: I18nKey.configSecHintWallpaper,
 			keys: ["mode", "switchable", "playerEnable"],
 		},
 		{
@@ -311,6 +320,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "appearance",
 			titleKey: I18nKey.configSecAdmin,
+			hintKey: I18nKey.configSecHintAdmin,
 			keys: ["appearanceStrategy", "sidebarFlush", "squircleCorners"],
 		},
 		{ id: "transition", titleField: "pageTransition", keys: ["pageTransition"] },
@@ -464,8 +474,31 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	system: I18nKey.systemMode,
 };
 
+// 字段级解释：`文件 key:字段路径` → i18n 文案。
+// 只给容易误解的字段补一句说明，不铺满整页；未登记的字段不显示解释。
+export const FIELD_HINTS: Record<string, I18nKey> = {
+	"site:siteStartDate": I18nKey.configHintSiteStartDate,
+	"site:timezone": I18nKey.configHintTimezone,
+	"site:pageWidth": I18nKey.configHintPageWidth,
+	"site:themeColor.defaultMode": I18nKey.configHintDefaultMode,
+	"site:postListLayout": I18nKey.configHintPostListLayout,
+	"site:imageOptimization.quality": I18nKey.configHintImageQuality,
+	"site:pagination.postsPerPage": I18nKey.configHintPostsPerPage,
+	"site:post.outdatedThreshold": I18nKey.configHintOutdatedThreshold,
+	"wallpaper:mode": I18nKey.configHintWallpaperMode,
+	"wallpaper:common.dimOpacity": I18nKey.configHintDimOpacity,
+	"music:volume": I18nKey.configHintMusicVolume,
+	"admin:pageTransition.duration": I18nKey.configHintPageTransitionDuration,
+	"admin:dialogBlur.radius": I18nKey.configHintDialogBlurRadius,
+	"admin:background.overlay": I18nKey.configHintBackgroundOverlay,
+};
+
 export function rangeFor(fileKey: string, path: string): RangeSpec | undefined {
 	return RANGE_FIELDS[`${fileKey}:${path}`] ?? RANGE_FIELDS[path];
+}
+
+export function hintFor(fileKey: string, path: string): I18nKey | undefined {
+	return FIELD_HINTS[`${fileKey}:${path}`] ?? FIELD_HINTS[path];
 }
 
 export function optionsFor(

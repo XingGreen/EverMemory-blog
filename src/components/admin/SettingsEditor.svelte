@@ -5,6 +5,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
 import ConfigEditor from "./ConfigEditor.svelte";
+import SettingsInspector from "./SettingsInspector.svelte";
 
 let {
 	item,
@@ -13,6 +14,7 @@ let {
 	isLoading,
 	source = "",
 	remote = false,
+	posts = [],
 	onUpdate,
 	onModeChange,
 	onSourceChange,
@@ -25,10 +27,15 @@ let {
 	source: string;
 	// 线上（Serverless）环境：无本地文件，仅有远程源码，只能源码模式
 	remote: boolean;
+	/** 站点配置页可视化画布用的最近文章 */
+	posts?: { title: string; published?: string; category?: string }[];
 	onUpdate?: (value: string | Record<string, any>) => void;
 	onModeChange?: (mode: "form" | "source") => void;
 	onSourceChange?: (source: string) => void;
 } = $props();
+
+/** 站点配置页顶部保留可视化工作台（结构 + 画布 + 属性），完整字段在下方按分组展开。 */
+const usesStudio = $derived(item.key === "site");
 
 // html 等原始文本配置的本地编辑副本（受控组件，随 data 刷新）
 let htmlText = $state(
@@ -146,6 +153,10 @@ $effect(() => {
 		</div>
 		{#if mode === "form" && data && typeof data === "object"}
 			<div class="editor-body">
+				{#if usesStudio}
+					<SettingsInspector data={data} {posts} />
+					<h4 class="settings-subhead">{i18n(I18nKey.configStudioAllSettings)}</h4>
+				{/if}
 				<ConfigEditor data={data} fileKey={item.key} />
 			</div>
 		{:else}
@@ -261,8 +272,19 @@ $effect(() => {
 	}
 
 	.editor-body {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
 		padding-top: 0.125rem;
 		min-width: 0;
+	}
+
+	.settings-subhead {
+		margin: 0.25rem 0 -0.25rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--content-meta);
+		letter-spacing: 0.02em;
 	}
 
 	/* 源码编辑器：无边框，底色比卡片暗一档 */
