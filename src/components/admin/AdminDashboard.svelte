@@ -552,18 +552,6 @@ const settingsSection = $derived(
 );
 
 /**
- * 设置页预览里要展示的最近文章：只取前五篇，字段够画一张卡片即可。
- * 取不到时预览只剩首屏骨架，不会报错。
- */
-const previewPosts = $derived(
-	posts.slice(0, 5).map((post) => ({
-		title: post.title,
-		published: post.published,
-		category: post.category,
-	})),
-);
-
-/**
  * 设置页当前 tab：直接对应具体配置项。
  *
  * 没有「配置概览」这一层——/admin/settings/ 会重定向到第一个配置项，
@@ -3108,7 +3096,6 @@ function formatDate(dateStr: string | null): string {
 									error={settingsError}
 									isLoading={settingsLoading}
 									remote={settingsRemote}
-									posts={previewPosts}
 									onUpdate={(v) => (settingsData = v)}
 									onModeChange={(m) => (settingsMode = m)}
 									onSourceChange={(s) => (settingsSource = s)}

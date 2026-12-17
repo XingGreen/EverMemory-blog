@@ -335,6 +335,7 @@ const CONFIG_DESC_KEYS: Record<string, I18nKey> = {
 	"code-theme": I18nKey.configCodeThemeDesc,
 	"pio-spine": I18nKey.configPioSpineDesc,
 	"pio-live2d": I18nKey.configPioLive2dDesc,
+	admin: I18nKey.configAdminDesc,
 	sidebar: I18nKey.configSidebarDesc,
 };
 
