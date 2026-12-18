@@ -852,7 +852,6 @@ onMount(() => {
 
 	.card :global(.ui-select) {
 		width: 100%;
-		height: 42px;
 	}
 
 	/* ── 管理员解析结果：头像 + 账号 + ID，供用户确认 ── */
@@ -964,8 +963,8 @@ onMount(() => {
 		height: 56px;
 		margin-bottom: 18px;
 		padding: 0 16px;
-		background: var(--input-bg);
-		border: 1px solid var(--input-border);
+		background: var(--card-bg);
+		border: 1px solid var(--line-divider);
 		border-radius: var(--oobe-input-radius);
 	}
 

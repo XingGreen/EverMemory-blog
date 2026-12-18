@@ -85,10 +85,10 @@ let focused = $state(false);
 	.field input,
 	.field textarea {
 		width: 100%;
-		padding: 1rem 0.75rem 0.5rem;
-		border: 1px solid var(--input-border);
-		border-radius: var(--radius-md);
-		font-size: 0.9375rem;
+		padding: 1rem 0.875rem 0.5rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		font-size: 0.875rem;
 		transition: border-color 0.2s;
 		background: var(--card-bg);
 		color: var(--deep-text);
@@ -121,8 +121,6 @@ let focused = $state(false);
 	.field textarea:focus {
 		outline: none;
 		border-color: var(--primary);
-		border-width: 2px;
-		padding: calc(1rem - 1px) calc(0.75rem - 1px) calc(0.5rem - 1px);
 	}
 
 	.field input.mono,
@@ -133,10 +131,10 @@ let focused = $state(false);
 	.field label {
 		position: absolute;
 		/* 无图标：与输入文字起点对齐、贴左 */
-		left: 0.75rem;
+		left: 0.875rem;
 		top: 50%;
 		transform: translateY(-50%);
-		font-size: 0.9375rem;
+		font-size: 0.875rem;
 		color: var(--content-meta);
 		pointer-events: none;
 		transition: all 0.18s ease;

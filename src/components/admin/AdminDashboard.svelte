@@ -4308,9 +4308,14 @@ function formatDate(dateStr: string | null): string {
 		gap: 0.5rem;
 		margin-bottom: 0.75rem;
 		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--input-border);
-		border-radius: 8px;
-		background: var(--input-bg);
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: var(--card-bg);
+		transition: border-color 0.15s;
+	}
+
+	.settings-rail-search:focus-within {
+		border-color: var(--primary);
 	}
 
 	.settings-rail-search :global(.inline-icon) {

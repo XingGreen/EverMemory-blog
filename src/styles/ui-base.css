@@ -6,12 +6,12 @@
  *   - 本文件只用两者同名共享的变量,同一 class 在前后台渲染出同一形状
  * 约定:新增基础控件先查这里,有则复用,没有就补在这里 ——
  *       不允许在组件里另起炉灶再写一套搜索框/输入框/下拉。
- * 规格(与参考项目 flare-stack-blog 对齐):控件高 44px、圆角 10px、
- * 边框 1px line-divider、底 --btn-regular-bg、聚焦主色边框 + 3px 主色 ring。
- * 注:仅后台(PostList / 设置页)的搜索栏另用 flare 的「内嵌搜索槽」外观
- * (page-bg 25% + card-bg),在各自组件里以 scoped 覆盖实现,不动本基类;
- * 前台 AdvancedSearch 页面仍复用本类。导航搜索栏不在此列 —— 它需要贴合
- * 半透明/透明导航栏,故保留自身的半透明样式(见 Search.svelte)。
+ * 规格(统一对齐前台 /anime 输入框):控件高 42px、圆角 12px、
+ * 卡片底 --card-bg、边框 1px line-divider、14px 字号、聚焦主色边框；
+ * 键盘焦点额外保留 2px 主色 outline，鼠标点击只变边框色。
+ * 注:后台(PostList / 设置页)的搜索栏与前台 AdvancedSearch 均复用 .ui-search;
+ * 导航搜索栏不在此列 —— 它需要贴合半透明/透明导航栏,故保留自身的半透明样式
+ * (见 Search.svelte)。
  */
 
 /* ── 搜索栏(容器) ── */
@@ -19,25 +19,22 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	height: 44px;
+	height: 2.625rem;
 	padding: 0 0.625rem 0 0.875rem;
-	background: var(--btn-regular-bg);
+	background: var(--card-bg);
 	border: 1px solid var(--line-divider);
-	border-radius: 10px;
+	border-radius: 0.75rem;
 	transition:
 		border-color 0.15s,
-		box-shadow 0.15s,
 		background-color 0.15s;
 }
 
 .ui-search:hover {
 	border-color: var(--line-color);
-	background: var(--btn-regular-bg-hover);
 }
 
 .ui-search:focus-within {
 	border-color: var(--primary);
-	box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 12%, transparent);
 }
 
 .ui-search:focus-within .ui-search-icon {
@@ -45,7 +42,7 @@
 }
 
 .ui-search-icon {
-	font-size: 1.25rem;
+	font-size: 1.125rem;
 	color: var(--content-meta);
 	flex-shrink: 0;
 	transition: color 0.15s;
@@ -58,7 +55,7 @@
 	background: transparent;
 	padding: 0 0.5rem;
 	font-family: inherit;
-	font-size: 0.9375rem;
+	font-size: 0.875rem;
 	color: var(--deep-text);
 }
 
@@ -67,10 +64,6 @@
    否则键盘用户进到搜索框时什么提示都没有。 */
 .ui-search > input:focus {
 	outline: none;
-}
-
-.ui-search:focus-within {
-	border-color: var(--primary);
 }
 
 .ui-search:has(> input:focus-visible) {
@@ -115,39 +108,32 @@
 }
 
 /* ── 文本输入框 ──
-   底/边框用专用输入 token(--input-bg / --input-border,与 flare --fuwari-input-* 同值:
-   亮色黑 7%/10%、暗色白 5%/10% 的透明叠加),与按钮底区分 */
+   规格与前台 /anime 输入框一致：卡片底 + 分隔线描边 + 12px 圆角 + 42px 高。
+   聚焦时边框变主色；键盘焦点额外画 2px outline，保证深色底上明确可见。 */
 .ui-input {
 	width: 100%;
-	/* 36px = 参考 src/components/ui/input.tsx 的 h-9；此前 44px 偏高，
-	   与同排的自定义下拉（40px，对齐参考 select.tsx 的 h-10）也不协调 */
-	height: 2.25rem;
-	padding: 0 0.75rem;
-	background: var(--input-bg);
-	border: 1px solid var(--input-border);
-	border-radius: 10px;
+	height: 2.625rem;
+	padding: 0 0.875rem;
+	background: var(--card-bg);
+	border: 1px solid var(--line-divider);
+	border-radius: 0.75rem;
 	font-family: inherit;
-	font-size: 0.9375rem;
+	font-size: 0.875rem;
 	color: var(--deep-text);
 	transition:
 		border-color 0.15s,
-		box-shadow 0.15s,
-		background-color 0.15s;
+		background-color 0.15s,
+		color 0.15s;
 }
 
 textarea.ui-input {
 	height: auto;
-	min-height: 2.25rem;
-	padding-block: 0.5rem;
+	min-height: 2.625rem;
+	padding-block: 0.625rem;
 	resize: vertical;
-	line-height: 1.5;
+	line-height: 1.6;
 }
 
-/* 输入框的焦点分成两层，各管一件事：
-   · :focus        —— 边框变主色，鼠标点进来也给即时反馈（不影响可见性）
-   · :focus-visible —— 键盘用户额外画轮廓，保证在深色底上明确可见
-   此前只写了 :focus { outline: none } + 边框变色，键盘用户几乎没有可见提示：
-   实测后台有 36 类控件处于「无任何焦点指示」状态。 */
 .ui-input:focus {
 	border-color: var(--primary);
 }
@@ -176,12 +162,12 @@ textarea.ui-input {
 
 .ui-select {
 	appearance: none;
-	height: 44px;
+	height: 2.625rem;
 	min-width: 130px;
 	padding: 0 2rem 0 0.875rem;
-	background-color: var(--input-bg);
-	border: 1px solid var(--input-border);
-	border-radius: 10px;
+	background-color: var(--card-bg);
+	border: 1px solid var(--line-divider);
+	border-radius: 0.75rem;
 	font-family: inherit;
 	font-size: 0.875rem;
 	color: var(--deep-text);
@@ -195,8 +181,8 @@ textarea.ui-input {
 	background-size: 0.25rem 0.25rem;
 	transition:
 		border-color 0.15s,
-		box-shadow 0.15s,
-		background-color 0.15s;
+		background-color 0.15s,
+		color 0.15s;
 }
 
 .ui-select:focus {

@@ -1339,27 +1339,10 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.search-bar {
-		/* 后台搜索栏对照 flare post-list-search 的「内嵌搜索槽」外观：
-		   底色 page-bg 25% + card-bg。基类 .ui-search 被前台导航搜索栏共用，
-		   故后台外观只在此 scoped 覆盖，不污染基类。 */
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
-		/* 页头里它只是四个元素之一，比原来的 390px 收一档 */
+		/* 外观直接继承 ui-base 的 .ui-search（与前台 /anime 搜索框一致），
+		   这里只控制页头里的占位宽度。 */
 		flex: 0 1 auto;
 		width: min(15rem, 100%);
-	}
-
-	.search-bar:hover {
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
-		border-color: var(--line-color);
-	}
-
-	.search-bar:focus-within {
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
-		box-shadow: 0 0 0 2px var(--btn-regular-bg);
-	}
-
-	.search-bar:focus-within :global(.ui-search-icon) {
-		color: var(--content-meta);
 	}
 
 	.header-sync,

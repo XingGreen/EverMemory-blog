@@ -570,6 +570,7 @@ $effect(() => {
 				<label class="field">
 					<span>名称</span>
 					<input
+						class="ui-input"
 						type="text"
 						bind:value={editing.draft.title}
 						oninput={() => (fieldErrors.title = "")}
@@ -582,6 +583,7 @@ $effect(() => {
 				<label class="field">
 					<span>站点地址</span>
 					<input
+						class="ui-input"
 						type="url"
 						bind:value={editing.draft.siteurl}
 						oninput={() => (fieldErrors.siteurl = "")}
@@ -595,6 +597,7 @@ $effect(() => {
 				<label class="field">
 					<span>头像地址</span>
 					<input
+						class="ui-input"
 						type="url"
 						bind:value={editing.draft.imgurl}
 						oninput={() => (fieldErrors.imgurl = "")}
@@ -603,16 +606,16 @@ $effect(() => {
 				</label>
 				<label class="field">
 					<span>描述</span>
-					<input type="text" bind:value={editing.draft.desc} />
+					<input class="ui-input" type="text" bind:value={editing.draft.desc} />
 				</label>
 				<label class="field">
 					<span>标签（逗号分隔）</span>
-					<input type="text" bind:value={editing.tags} />
+					<input class="ui-input" type="text" bind:value={editing.draft.tags} />
 				</label>
 				<div class="field-row">
 					<label class="field compact">
 						<span>权重</span>
-						<input type="number" bind:value={editing.draft.weight} />
+						<input class="ui-input" type="number" bind:value={editing.draft.weight} />
 					</label>
 					<div class="field toggle-field">
 						<Checkbox
@@ -943,21 +946,6 @@ $effect(() => {
 	.field > span:not(.field-error):not(.field-hint) {
 		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--content-meta);
-	}
-
-	.field input {
-		width: 100%;
-		padding: 0.4375rem 0.625rem;
-		border: 1px solid var(--line-divider);
-		border-radius: 0.375rem;
-		background: var(--float-panel-bg);
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--deep-text);
-	}
-
-	.field input:focus-visible {
-		outline: none;
-		border-color: var(--primary);
 	}
 
 	.field-row {

@@ -374,11 +374,11 @@ let uploadError = $state("");
 		align-items: center;
 		gap: 0.75rem;
 		width: 100%;
-		min-height: 2.25rem;
-		padding: 0 0.75rem;
-		background: var(--input-bg);
-		border: 1px solid var(--input-border);
-		border-radius: 10px;
+		min-height: 2.625rem;
+		padding: 0 0.875rem;
+		background: var(--card-bg);
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
 	}
 
 	.summary .word {
@@ -395,7 +395,7 @@ let uploadError = $state("");
 	.ui-input.keyarea {
 		height: auto;
 		min-height: 6rem;
-		padding: 0.5rem 0.75rem;
+		padding: 0.625rem 0.875rem;
 		resize: vertical;
 		line-height: 1.55;
 	}

@@ -632,7 +632,7 @@ onMount(() => {
 
 						{#if renaming?.path === selected.path}
 							<div class="detail-rename">
-								<input bind:value={renameValue} class="media-input" />
+								<input bind:value={renameValue} class="ui-input" />
 								<button class="media-btn" onclick={() => doRename()}>{i18n(I18nKey.taxonomyConfirm)}</button>
 								<button class="media-btn" onclick={() => (renaming = null)}>{i18n(I18nKey.postCancel)}</button>
 							</div>
@@ -1065,18 +1065,6 @@ onMount(() => {
 		gap: 0.75rem;
 		padding: 4rem 1rem;
 		color: var(--content-meta);
-	}
-
-	.media-input {
-		width: 100%;
-		height: 2.25rem;
-		padding: 0 0.625rem;
-		border: 1px solid var(--line-divider);
-		border-radius: 0.375rem;
-		background: transparent;
-		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--deep-text);
 	}
 
 	/* 两栏：网格 + 右侧详情。has-preview 时右侧让出 330px */

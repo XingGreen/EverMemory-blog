@@ -1520,7 +1520,7 @@ function answerConfirm(ok: boolean) {
 		width: 100%;
 	}
 
-	/* 机器值（仓库地址、ID、密钥）用等宽：字号继承 .ui-input 的 15px，
+	/* 机器值（仓库地址、ID、密钥）用等宽：字号继承 .ui-input 的 14px，
 	   只换字族，不去改尺寸——尺寸归 .ui-input 管。 */
 	.ui-input.mono {
 		font-family: var(--font-mono, ui-monospace, monospace);
@@ -1537,11 +1537,11 @@ function answerConfirm(ok: boolean) {
 		align-items: center;
 		gap: 0.75rem;
 		width: 100%;
-		min-height: 2.25rem;
-		padding: 0 0.75rem;
-		background: var(--input-bg);
-		border: 1px solid var(--input-border);
-		border-radius: 10px;
+		min-height: 2.625rem;
+		padding: 0 0.875rem;
+		background: var(--card-bg);
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
 	}
 
 	.summary .word {
@@ -1558,7 +1558,7 @@ function answerConfirm(ok: boolean) {
 	.ui-input.keyarea {
 		height: auto;
 		min-height: 6rem;
-		padding: 0.5rem 0.75rem;
+		padding: 0.625rem 0.875rem;
 		resize: vertical;
 		line-height: 1.55;
 	}

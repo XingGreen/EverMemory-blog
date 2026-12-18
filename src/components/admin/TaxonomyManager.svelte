@@ -865,6 +865,7 @@ $effect(() => {
 					<label class="modal-field">
 						<span>{i18n(I18nKey.taxonomyNameLabel)}</span>
 						<input
+							class="ui-input"
 							bind:this={dialogInputEl}
 							type="text"
 							bind:value={dialogName}
@@ -1216,11 +1217,11 @@ $effect(() => {
 		min-width: 0;
 		min-height: calc(42 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
-		border: 1px solid var(--tx-rule);
-		border-radius: 9px;
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: var(--card-bg);
 		color: var(--content-meta);
-		transition: border-color 150ms, box-shadow 150ms;
+		transition: border-color 150ms;
 	}
 
 	.taxonomy-post-controls > .taxonomy-search {
@@ -1261,7 +1262,6 @@ $effect(() => {
 
 	.taxonomy-search:focus-within {
 		border-color: var(--primary);
-		box-shadow: 0 0 0 2px var(--btn-regular-bg);
 	}
 
 	.taxonomy-nav-search {
@@ -1592,23 +1592,6 @@ $effect(() => {
 		margin-bottom: 1.25rem;
 		font-size: var(--admin-fs-meta, 0.8125rem);
 		color: var(--deep-text);
-	}
-
-	.modal-field input {
-		width: 100%;
-		min-height: 2.625rem;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--input-border);
-		border-radius: 8px;
-		background: var(--input-bg);
-		color: var(--deep-text);
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-family: inherit;
-	}
-
-	.modal-field input:focus {
-		outline: 2px solid var(--primary);
-		outline-offset: 1px;
 	}
 
 	.modal-error {

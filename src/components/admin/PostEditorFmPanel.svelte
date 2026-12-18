@@ -889,36 +889,8 @@ function answerConfirm(ok: boolean) {
 		grid-column: 1 / -1;
 	}
 
-	/* ── 字段外观对齐参考 EDITOR_FIELD_CLASS ──
-	   h-10 rounded-xl bg-(--fuwari-btn-regular-bg) text-sm,无边框淡底;
-	   只覆盖本面板,不动 ui-base 的全局 .ui-input */
-	.fm-panel .ui-input {
-		height: 2.5rem;
-		padding: 0 0.75rem;
-		background: var(--btn-regular-bg);
-		border: none;
-		border-radius: 0.75rem;
-		font-size: 0.875rem;
-	}
-
-	.fm-panel textarea.ui-input {
-		height: auto;
-		min-height: 2.5rem;
-		padding-block: 0.625rem;
-		resize: none;
-		line-height: 1.6;
-	}
-
-	.fm-panel .ui-input:hover {
-		background: var(--btn-regular-bg-hover);
-	}
-
-	/* 无边框后失去聚焦提示,补一处主色 ring(与 ui-base 的 focus-within ring 同手法) */
-	.fm-panel .ui-input:focus {
-		outline: none;
-		border: none;
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 15%, transparent);
-	}
+	/* 输入框外观统一走 ui-base 的 .ui-input（与前台 /anime 一致），
+	   这里不再覆盖高度/底色/边框/焦点样式。 */
 
 	/* ── slug:前缀 + 生成按钮,参考 /post/ + RefreshCw ── */
 	.slug-field {
@@ -1209,12 +1181,18 @@ function answerConfirm(ok: boolean) {
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.375rem;
-		min-height: 2.5rem;
+		min-height: 2.625rem;
 		width: 100%;
-		padding: 0.375rem 0.5rem;
+		padding: 0.375rem 0.625rem;
+		border: 1px solid var(--line-divider);
 		border-radius: 0.75rem;
-		background: var(--btn-regular-bg);
+		background: var(--card-bg);
 		cursor: text;
+		transition: border-color 0.15s;
+	}
+
+	.tag-selector-box:focus-within {
+		border-color: var(--primary);
 	}
 
 	.tag-chip {
