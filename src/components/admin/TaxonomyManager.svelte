@@ -1279,15 +1279,26 @@ $effect(() => {
 	}
 
 	.taxonomy-sort-trigger {
-		min-height: calc(40 * var(--tx-unit));
-		padding: 0 12px;
-		border: 1px solid var(--tx-rule);
-		border-radius: 9px;
+		min-height: calc(42 * var(--tx-unit));
+		padding: 0 calc(12 * var(--tx-unit));
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
 		color: var(--deep-text);
 		background: var(--card-bg);
 		font-family: inherit;
-		font-size: calc(13 * var(--tx-unit));
+		font-size: calc(14 * var(--tx-unit));
 		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+
+	.taxonomy-sort-trigger:focus {
+		border-color: var(--primary);
+		outline: none;
+	}
+
+	.taxonomy-sort-trigger:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	/* 列表滚动区 */

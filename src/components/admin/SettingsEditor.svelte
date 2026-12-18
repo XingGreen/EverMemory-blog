@@ -265,7 +265,7 @@ $effect(() => {
 		min-width: 0;
 	}
 
-	/* 源码编辑器：无边框，底色比卡片暗一档 */
+	/* 源码编辑器：沿用统一输入框的描边与圆角，字号保留等宽代码规格 */
 	.json-editor {
 		width: 100%;
 		min-height: 18rem;
@@ -274,19 +274,23 @@ $effect(() => {
 		font-size: 0.8125rem;
 		line-height: 1.6;
 		color: var(--deep-text);
-		background: color-mix(in oklab, var(--page-bg) 70%, var(--card-bg));
-		border: 1px solid transparent;
-		border-radius: var(--radius-xl);
+		background: var(--card-bg);
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
 		resize: vertical;
 		box-sizing: border-box;
-		transition: background 0.2s, box-shadow 0.2s;
+		transition: border-color 0.15s;
 		tab-size: 2;
 	}
 
 	.json-editor:focus {
 		outline: none;
-		background: var(--page-bg);
-		box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+		border-color: var(--primary);
+	}
+
+	.json-editor:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	/* 文件位置：去掉虚线分隔，用极低对比度纯文本 */

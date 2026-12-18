@@ -186,22 +186,32 @@ function handleOutside(e: PointerEvent) {
 		width: 100%;
 	}
 
-	/* 触发器：h-10 rounded-xl bg-btn-regular-bg pl-9 pr-3 text-sm */
+	/* 触发器：与 .ui-input 同一规格（42px / 12px / card-bg / line-divider） */
 	.date-trigger {
 		position: relative;
 		display: flex;
 		align-items: center;
 		width: 100%;
-		height: 2.5rem;
-		padding: 0 0.75rem 0 2.25rem;
-		border: none;
+		height: 2.625rem;
+		padding: 0 0.875rem 0 2.25rem;
+		border: 1px solid var(--line-divider);
 		border-radius: 0.75rem;
-		background: var(--btn-regular-bg);
+		background: var(--card-bg);
 		color: var(--deep-text);
 		font-family: inherit;
 		font-size: 0.875rem;
 		text-align: left;
 		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+
+	.date-trigger:focus {
+		border-color: var(--primary);
+	}
+
+	.date-trigger:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	.date-trigger-icon {

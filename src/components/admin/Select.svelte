@@ -261,23 +261,33 @@ function handleOutside(e: PointerEvent) {
 		width: 100%;
 	}
 
-	/* 触发器：与 DatePicker 同高同圆角同底色 */
+	/* 触发器：与 .ui-input / .ui-select 同一规格（42px / 12px / card-bg / line-divider） */
 	.select-trigger {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
 		width: 100%;
-		height: 2.5rem;
-		padding: 0 0.75rem;
-		border: none;
+		height: 2.625rem;
+		padding: 0 0.875rem;
+		border: 1px solid var(--line-divider);
 		border-radius: 0.75rem;
-		background: var(--btn-regular-bg);
+		background: var(--card-bg);
 		color: var(--deep-text);
 		font-family: inherit;
 		font-size: 0.875rem;
 		text-align: left;
 		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+
+	.select-trigger:focus {
+		border-color: var(--primary);
+	}
+
+	.select-trigger:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	.select-trigger:disabled {
