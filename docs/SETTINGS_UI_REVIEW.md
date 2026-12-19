@@ -127,12 +127,11 @@
 
 建议统一吸附：9 → 8，14 → 12 或 16，7 → 8，6 → 8，3 → 4，2 → 4。吸附后整页节奏会更稳，也便于以后换密度。个别必须保留的值写明理由。
 
-**P1-2 低对比度文本（待实测）**
+**P1-2 低对比度文本（2026-12-19 已实测并修复）**
 
-- `SettingsEditor.svelte:364` 文件路径用 `color-mix(--content-meta 55%, transparent)`。`--content-meta` 本身就是最弱的墨色，再叠 55% 透明度，12px 下大概率低于 4.5:1。文件路径是用户可能要复制/核对的机器数据，建议改用 `--content-meta` 原值，必要时加等宽。
-- `ConfigEditor.svelte:1023` 删除按钮用 `opacity: 0.65` 弱化。规则禁止用透明度弱化文字，图标的可用对比度也应 ≥3:1；先实测，再决定是否改为 `--content-meta` 原值 + hover 变 destructive。
-
-`AdminDashboard.svelte:4713` 的 rail 项 78% 墨色与主侧栏 `.nav-item` 同值，属于既有约定，不算新增违规；但应在实现时与侧栏一起实测，避免只改一处。
+- 深色主题实测（取 `getComputedStyle` 的实际 `color` 与首个不透明祖先背景，按 OKLab→sRGB 合成后计算）：`.editor-file` 的 55% 墨色 **3.00:1**，低于 12px 文字的 4.5:1 → 改为 `--content-meta` 原值（**6.82:1**）；`.icon-btn` 因 `opacity: .65` 图标对比度只有 **2.91:1**，低于非文本 3:1 → 去掉 opacity，改由色阶弱化（**5.53:1**），hover 仍转 destructive。
+- 同批实测通过、未改动的项：`.field-hint` 6.82、`.page-header p` 6.82、`.field-breadcrumb` 14.60、侧栏 `.nav-item`（78% 墨色，rail 项同值）9.31、rail 与 chips 的选中态（主色）5.25。
+- 浅色主题：`.editor-file` 与 `.icon-btn` 均落到 `rgba(0,0,0,.7)`，在亮度 ≥0.95 的浅底上约 7.9–8.0:1，同样通过。
 
 **P1-3 rail 是第二套导航样式，没有复用侧栏**
 

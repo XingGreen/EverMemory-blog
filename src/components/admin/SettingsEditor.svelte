@@ -196,12 +196,14 @@ $effect(() => {
 		}
 	}
 
-	/* 文件位置：去掉虚线分隔，用极低对比度纯文本 */
+	/* 文件位置：这是用户可能复制/核对的机器数据，不能弱化到读不清。
+	   深色主题实测 55% 墨色只有 3.00:1（12px 文字要求 4.5:1），
+	   改用 --content-meta 原值（实测 6.82:1），靠等宽字体区分主次。 */
 	.editor-file {
 		margin-top: 0.5rem;
 		padding-top: 0.5rem;
 		font-size: 0.75rem;
-		color: color-mix(in oklab, var(--content-meta) 55%, transparent);
+		color: var(--content-meta);
 		font-family: var(--font-mono, monospace);
 		word-break: break-all;
 	}

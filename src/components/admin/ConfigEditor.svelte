@@ -986,16 +986,15 @@ const sections = $derived(resolveSections(fileKey, data));
 		background: var(--btn-regular-bg);
 		color: var(--content-meta);
 		font-size: 0.875rem;
-		opacity: 0.65;
 		cursor: pointer;
+		/* 不叠 opacity 弱化：深色主题实测图标对比度只有 2.91:1，低于非文本下限 3:1。
+		   改用 --content-meta 原值（5.53:1），主次由色阶承担，hover 变 destructive。 */
 		transition:
-			opacity 0.2s,
 			color 0.2s,
 			background 0.2s;
 	}
 
 	.icon-btn:hover {
-		opacity: 1;
 		color: var(--destructive);
 	}
 
