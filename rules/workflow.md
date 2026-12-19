@@ -41,6 +41,13 @@ really is back to the good state, then restart from a fresh diagnosis. Never
 
 Full decision process: `rules/project-rules.md` §11.
 
+**Boundary: "failed" ≠ "out of scope".** This rule covers a change that does not
+achieve its stated goal. A change that works but sits outside the current task is
+finished work: commit it on a `keep/<name>` branch, note it in `todo.md`, and
+continue the in-scope task. Discarding it — `git checkout --`, `git restore`,
+`git stash drop`, `git reset --hard`, a revert commit — destroys verified work
+and is forbidden regardless of who wrote it.
+
 ## 3. Every change lands on its own branch
 
 Create the feature branch before the first edit, however small the change, and
@@ -52,7 +59,10 @@ uncommitted in the working tree.
 When the branch is complete and verified, squash it into one commit, merge,
 delete the local branch, switch back, and `git pull`. Never push; remote branch
 deletion is also a push and is prohibited. A one-off exception requires explicit
-owner authorization. Do not park a finished branch waiting for a go-ahead.
+owner authorization. Do not park a finished branch waiting for a go-ahead — with
+one exception: work that turns out to be **outside the current task** (see §2) is
+parked on `keep/<name>`, recorded in `todo.md`, and reported, because deleting it
+would destroy verified work.
 
 ## 5. No approval ledger
 

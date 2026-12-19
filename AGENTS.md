@@ -45,6 +45,14 @@ boundaries are not negotiable.
 7. **Admit what you do not know.** "I don't know" is progress; a confident
    guess is a defect.
 8. **Refactor carefully.** Revert a failed change instead of patching over it.
+9. **Never discard finished work.** A change that turns out to be outside the
+   current scope is finished work, not a failure. Park it on a dedicated
+   `keep/<name>` branch, record it in `todo.md`, and resume the in-scope task.
+   Restoring a scope boundary is done by branching, never by discarding:
+   `git checkout -- <path>`, `git restore`, `git stash drop`, `git reset --hard`
+   and revert commits must not be used to "clean up" work that already ran and
+   verified — including your own. Only a change that genuinely does not work is
+   reverted (rule 8), and that is reported before it happens.
 
 ## Execution order
 
@@ -218,7 +226,11 @@ one coherent commit, and confirm the history is clean first. Merge squashed so
 switch back, and `git pull`. Run this normal flow without asking (workflow
 rules: [`rules/workflow.md`](./rules/workflow.md) §3–4). Stop and report before
 destructive Git operations: `reset --hard`, rewriting local history, or deleting
-an unmerged branch. A one-off push exception requires explicit owner
+an unmerged branch. **Never discard work.** Out-of-scope or deferred changes are
+committed on a `keep/<name>` branch and left there until the owner schedules
+them; discarding uncommitted diffs (`git checkout --`, `git restore`) to "restore
+scope" is forbidden — park the work instead, note it in `todo.md`, and say so in
+the report. A one-off push exception requires explicit owner
 authorization, a backup branch, and `--force-with-lease`. Commit messages:
 one short subject line, body at most two lines describing only what changed —
 no narrative, no conversation traces.
