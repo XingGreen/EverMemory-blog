@@ -3277,6 +3277,7 @@ function formatDate(dateStr: string | null): string {
 							title={i18n(getConfigLabelKey(settingsSection))}
 							intro={i18n(getConfigDescKey(settingsSection))}
 							remote={settingsRemote}
+							onJumpToField={scrollToSettingsField}
 							nav={{
 								groups: settingsGroups,
 								tabs: settingsTabs,

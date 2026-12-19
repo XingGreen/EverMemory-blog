@@ -173,7 +173,7 @@
 
 **P2-1 字段级搜索**
 
-rail 搜索现在只匹配配置项名称/说明/key/文件名（`AdminDashboard.svelte:891-909`）。真正难找的是字段（「首页文字副标题在哪一页」）。建议索引扩展到字段标签与 `hints`，选中结果后切到对应配置项并复用现有的 `scrollToSettingsField()` + `flashPath` + `data-config-path` 机制定位。这是设置页收益最高的一项增强，且不需要新依赖。
+rail 搜索现在只匹配配置项名称/说明/key/文件名（`AdminDashboard.svelte:891-909`）。真正难找的是字段（「首页文字副标题在哪一页」）。建议索引扩展到字段标签与 `hints`，选中结果后切到对应配置项并复用现有的 `scrollToSettingsField()` + `flashPath` + `data-config-path` 机制定位。这是设置页收益最高的一项增强，且不需要新依赖。**成本评估见 §9**（结论：跨项搜索需要构建期索引，不是纯前端改动）。
 
 **P2-2 章节导航**
 
@@ -282,6 +282,40 @@ rail 搜索现在只匹配配置项名称/说明/key/文件名（`AdminDashboard
 | `src/components/admin/SettingsEditor.svelte:100-112` | 写死中文的即时 / 需重建提示 |
 | `src/components/admin/SettingsEditor.svelte:287-291` | 模式切换主色实心 |
 | `src/components/admin/SettingsEditor.svelte:359-367` | 文件路径 55% 墨色 |
+
+---
+
+## 9. P2-1 字段级搜索：成本评估（2026-12-19）
+
+结论先行：**rail 搜不到字段，不是因为匹配写得不够，而是字段信息没有中心索引**。
+字段清单属于各配置文件的运行时数据，字段说明属于各文件源码注释，两者都按「当前配置项」加载。
+
+现状证据：
+
+- rail 的匹配对象是 `settingsTabs`（`id` / `labelKey` / `descKey` / `file`），见
+  `AdminDashboard.svelte` 的 `settingsGroups`；
+- 字段路径来自当前配置的 `data`，字段说明来自同一次响应的 `hints`——服务端用
+  `extractConfigHints(source, exportName)`（`src/utils/config-comments.ts`）现场读源码注释；
+- 字段名可翻译（`configFieldLabel`），说明走 `i18nComment`，按中文原句查
+  `CONFIG_COMMENT_TRANSLATIONS`（`src/i18n/translation.ts:56`）。
+
+三条可选路径：
+
+| 方案 | 做法 | 成本 | 代价 |
+| --- | --- | --- | --- |
+| A 构建期索引（全站字段） | 新增构建脚本读 `src/config/*.ts`，用 `extractConfigHints` 产出「配置项 → 字段路径 + 标签」清单，后台 import 该产物 | 新构建产物 + 脚本 + rail 结果分组 + 跳转定位（复用 `scrollToSettingsField` / `flashPath`） | 索引只在构建时更新；说明未翻译时仍是中文，非中文站只能靠标签与路径命中；bundle 增加一份全量字段清单 |
+| B 进页预取（全站字段） | 设置页加载时依次 GET 23 个配置，客户端拼索引 | 无新管线 | 本地尚可，线上每次都要经 GitHub，首屏变慢且易触发限流——不可取 |
+| C 页内搜索（仅当前项） | 用已加载的 `data` + `hints` 过滤字段，结果列在 `.settings-body` 顶部，点击复用 `scrollToSettingsField()` | 只改搜索匹配范围与结果渲染 | 解决不了「副标题在哪一页」，只解决长页内定位；`site`（8 组）、`pio-live2d`（7 组）这类页有收益 |
+
+动手前必须由 owner 定的两件事：
+
+1. **结果放哪**——rail 内追加/替换「字段」小节（与现有导航一致，但 13.5rem 窄列更挤），
+   还是输入时在内容区顶部浮出一条结果列表（不挤压导航）。
+2. **非中文站匹配什么**——说明未翻译时是中文原文，按界面语言匹配会搜不到；
+   建议只匹配「当前语言的字段标签 + 字段路径」，说明仅作中文站的匹配源。
+
+推荐：先做 C（无新管线、当天可完成），确认交互后再决定是否上构建期索引；
+若目标就是「不知道在哪个配置项」的场景，则直接做 A，跳过 C。
 | `src/components/admin/ConfigEditor.svelte:501` | 分组标题 h3 |
 | `src/components/admin/ConfigEditor.svelte:528-608` | 分组卡片、字段行、13px 标签、11px 说明 |
 | `src/components/admin/ConfigEditor.svelte:915-955` | 分段选择 |

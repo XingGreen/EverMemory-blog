@@ -1,8 +1,10 @@
 <script lang="ts">
 import Icon from "@/components/common/Icon.svelte";
+import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18n, i18nComment } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
+import { normalizeConfigPath } from "@/utils/config-comments";
 import AdminPage from "./AdminPage.svelte";
 import ConfigSaveBar, { type ConfigSaveBarProps } from "./ConfigSaveBar.svelte";
 import Select from "./Select.svelte";
@@ -66,6 +68,7 @@ let {
 	savebar,
 	nav,
 	remote = false,
+	onJumpToField,
 }: {
 	title: string;
 	intro?: string;
@@ -74,7 +77,83 @@ let {
 	nav?: SettingsNav;
 	/** 线上（Serverless）环境：表单基于最近一次发布的配置快照 */
 	remote?: boolean;
+	/** 字段搜索结果定位到具体字段（由宿主提供滚动与高亮） */
+	onJumpToField?: (path: string) => void;
 } = $props();
+
+/** 一个可在表单里定位的字段：标签已本地化，说明取自源码注释 */
+type FlatField = { path: string; label: string; hint: string };
+
+function pushField(
+	path: string[],
+	hints: Record<string, string>,
+	out: FlatField[],
+) {
+	if (!path.length) return;
+	const full = path.join(".");
+	const rawHint = hints[normalizeConfigPath(full)] ?? "";
+	out.push({
+		path: full,
+		label: configFieldLabel(path[path.length - 1]),
+		hint: rawHint ? i18nComment(rawHint) : "",
+	});
+}
+
+/**
+ * 把配置对象摊平成「能定位到的字段」，遍历规则与 ConfigEditor 一致：
+ * 对象按键递归，纯标量数组算一个字段行，对象数组与嵌套数组按索引递归。
+ * 两边规则必须一致，否则搜出来的路径点不到对应控件。
+ */
+function flattenFields(
+	value: unknown,
+	path: string[],
+	hints: Record<string, string>,
+	out: FlatField[],
+) {
+	if (Array.isArray(value)) {
+		const nested = value.some(
+			(item) => item !== null && typeof item === "object",
+		);
+		if (!nested) {
+			pushField(path, hints, out);
+			return;
+		}
+		value.forEach((item, index) => {
+			flattenFields(item, [...path, String(index)], hints, out);
+		});
+		return;
+	}
+	if (value !== null && typeof value === "object") {
+		for (const [key, child] of Object.entries(
+			value as Record<string, unknown>,
+		)) {
+			flattenFields(child, [...path, key], hints, out);
+		}
+		return;
+	}
+	pushField(path, hints, out);
+}
+
+/**
+ * 字段搜索结果：只覆盖当前打开的配置项。
+ * 跨配置项的字段搜索需要构建期索引（见 docs/SETTINGS_UI_REVIEW.md §9），
+ * 这里不预取其它配置，避免线上每次进页都要访问 GitHub。
+ */
+const fieldMatches = $derived.by(() => {
+	const query = (nav?.query ?? "").trim().toLowerCase();
+	if (!query) return [];
+	const data = editor.data;
+	if (!data || typeof data !== "object") return [];
+	const fields: FlatField[] = [];
+	flattenFields(data, [], editor.hints, fields);
+	return fields
+		.filter((field) =>
+			`${field.label} ${field.path} ${field.hint}`
+				.toLowerCase()
+				.includes(query),
+		)
+		.slice(0, 12);
+});
 </script>
 
 {#snippet editorPane()}
@@ -166,6 +245,30 @@ let {
 					/>
 				</div>
 				<div class="settings-body">
+					{#if fieldMatches.length > 0}
+						<!-- rail 搜索同时匹配当前配置项的字段：命中即定位并高亮 -->
+						<div class="field-results">
+							<p class="field-results-title">
+								{i18n(I18nKey.configFieldResults).replace(
+									"{count}",
+									String(fieldMatches.length),
+								)}
+							</p>
+							{#each fieldMatches as field (field.path)}
+								<button
+									type="button"
+									class="field-result"
+									onclick={() => onJumpToField?.(field.path)}
+								>
+									<span class="field-result-label">{field.label}</span>
+									<span class="field-result-path">{field.path}</span>
+									{#if field.hint}
+										<span class="field-result-hint">{field.hint}</span>
+									{/if}
+								</button>
+							{/each}
+						</div>
+					{/if}
 					{#if remote}
 						<!-- 线上环境的生效方式与保存栏共用同一份状态（savebar.runtime），
 						     避免「顶部说即时生效、底部说需重建」这种自相矛盾 -->
@@ -452,5 +555,74 @@ let {
 	.settings-remote-banner :global(.icon) {
 		flex-shrink: 0;
 		color: var(--primary);
+	}
+
+	/* ── 字段搜索结果 ──
+	   行结构与脏清单一致（左标签、右路径与说明），保持在同一个视觉语汇里。 */
+	.field-results {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.75rem;
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-large, 0.75rem);
+		background: var(--card-bg);
+	}
+
+	.field-results-title {
+		margin: 0 0 0.25rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+	}
+
+	.field-result {
+		display: grid;
+		grid-template-columns: 11rem minmax(0, 1fr);
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		padding: 0.5rem;
+		border: none;
+		border-radius: 6px;
+		background: transparent;
+		font-family: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 0.15s ease;
+	}
+
+	.field-result:hover {
+		background: var(--btn-plain-bg-hover);
+	}
+
+	.field-result:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: -2px;
+	}
+
+	.field-result-label {
+		font-size: var(--admin-fs-body, 0.875rem);
+		color: var(--deep-text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.field-result-path {
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		letter-spacing: 0.02em;
+		color: var(--content-meta);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.field-result-hint {
+		grid-column: 2;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 </style>

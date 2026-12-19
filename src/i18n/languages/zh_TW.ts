@@ -830,6 +830,7 @@ export const zh_TW: Translation = {
 	[Key.configSearchLabel]: "搜尋設定項",
 	[Key.configHtmlContent]: "設定內容",
 	[Key.configJumpToField]: "跳回該欄位",
+	[Key.configFieldResults]: "本頁符合 {count} 個欄位",
 	[Key.configDiffRemoved]: "移除該行",
 	[Key.configDiffMasked]: "值已替換（不回顯）",
 	[Key.configSecBasics]: "基礎資訊",
