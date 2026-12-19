@@ -181,4 +181,16 @@ let {
 	.dirty-change .new {
 		color: var(--deep-text);
 	}
+
+	/* 窄屏：路径列固定 11rem 会把变更内容压成一条缝，
+	   改成「符号 + 字段名」一行、「变更」另起一行 */
+	@media (max-width: 768px) {
+		.dirty-item {
+			grid-template-columns: 0.75rem minmax(0, 1fr);
+		}
+
+		.dirty-change {
+			grid-column: 2;
+		}
+	}
 </style>

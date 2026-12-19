@@ -755,4 +755,16 @@ function updateActiveSection() {
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+
+	/* 窄屏：与脏清单同一条规则——标签一行，路径与说明另起一行 */
+	@media (max-width: 768px) {
+		.field-result {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.field-result-path,
+		.field-result-hint {
+			grid-column: 1;
+		}
+	}
 </style>

@@ -208,6 +208,22 @@ let {
 		gap: 0.625rem;
 		flex-shrink: 0;
 		margin-left: auto;
+		/* 375px 下「生效方式 + 重载 + 放弃 + 保存」四个块合起来超过一行，
+		   允许换行，不让主按钮被挤出屏幕 */
+		flex-wrap: wrap;
+	}
+
+	/* 窄屏：操作组独占一行，保存按钮占满整行——它是最需要拇指够到的那个 */
+	@media (max-width: 768px) {
+		.savebar-actions {
+			width: 100%;
+			margin-left: 0;
+		}
+
+		.savebar-actions :global(.ui-btn-primary) {
+			flex: 1 1 100%;
+			justify-content: center;
+		}
 	}
 
 	/* 保存栏里的生效方式：常驻状态，不是提示条 */
