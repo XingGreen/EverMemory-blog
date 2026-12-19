@@ -352,6 +352,16 @@ const sections = $derived(resolveSections(fileKey, data));
 		: translatedHint}
 	{@const fieldDirty = isFieldDirty(pathStr)}
 	{@const fieldFlash = isFieldFlash(pathStr)}
+	<!-- 深层嵌套的字段名常是通用词（type / size / title），
+	     出到第二层就补一行「父级 › 祖父级」面包屑，说明它属于哪一块；
+	     数组下标不翻译也不展示，它由数组项标题负责。 -->
+	{@const breadcrumb =
+		depth >= 2
+			? path
+					.filter((segment) => !/^\d+$/.test(segment))
+					.map((segment) => configFieldLabel(segment))
+					.join(" › ")
+			: ""}
 	{#if isObject(v)}
 		{#if depth === 0}
 			<div class="subgroup">
@@ -374,6 +384,9 @@ const sections = $derived(resolveSections(fileKey, data));
 				data-config-path={pathStr}
 			>
 				<div class="field-label" title={key}>
+					{#if breadcrumb}
+						<span class="field-breadcrumb">{breadcrumb}</span>
+					{/if}
 					<span class="field-label-row">
 						<span class="field-label-text">{label}</span>
 						{#if fieldDirty}
@@ -407,6 +420,9 @@ const sections = $derived(resolveSections(fileKey, data));
 			data-config-path={pathStr}
 		>
 			<div class="field-label" title={key}>
+				{#if breadcrumb}
+					<span class="field-breadcrumb">{breadcrumb}</span>
+				{/if}
 				<span class="field-label-row">
 					<span class="field-label-text">{label}</span>
 					{#if fieldDirty}
@@ -542,6 +558,19 @@ const sections = $derived(resolveSections(fileKey, data));
 		font-weight: 400;
 		line-height: 1.45;
 		color: var(--content-meta);
+	}
+
+	/* 深层字段的归属路径：字段名之上的定位行，只做上下文，不与标签争主次。
+	   颜色用 --content-meta 原值，不再叠透明度——11px 文字叠透明度必然低于 4.5:1。 */
+	.field-breadcrumb {
+		font-size: var(--admin-fs-data, 0.6875rem);
+		font-weight: 400;
+		letter-spacing: 0.02em;
+		line-height: 1.4;
+		color: var(--content-meta);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.field-label-row {
