@@ -35,9 +35,10 @@ import {
 } from "@/utils/tab-lock";
 import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import AdminPage from "./AdminPage.svelte";
+import ConfigSaveBar from "./ConfigSaveBar.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DeleteConfirmModal from "./DeleteConfirmModal.svelte";
-import DirtyDiffList, { type DirtyDiffRow } from "./DirtyDiffList.svelte";
+import type { DirtyDiffRow } from "./DirtyDiffList.svelte";
 import LinksPage from "./LinksPage.svelte";
 import MediaLibrary from "./MediaLibrary.svelte";
 import OnboardingTour from "./OnboardingTour.svelte";
@@ -46,12 +47,10 @@ import PostHistoryPage from "./PostHistoryPage.svelte";
 import PostList from "./PostList.svelte";
 import { createPageIntroStore } from "./page-intro.svelte";
 import SecretManager from "./SecretManager.svelte";
-import Select from "./Select.svelte";
 import SessionManager from "./SessionManager.svelte";
-import SettingsEditor from "./SettingsEditor.svelte";
+import SettingsWorkspace from "./SettingsWorkspace.svelte";
 import SyncPage from "./SyncPage.svelte";
 import TaxonomyManager from "./TaxonomyManager.svelte";
-import PageHeader from "./ui/PageHeader.svelte";
 
 /**
  * 已从设置页提到主侧边栏的配置项。
@@ -2441,93 +2440,6 @@ function formatDate(dateStr: string | null): string {
 	}}
 />
 
-
-{#snippet settingsSavebar()}
-	{#if settingsDirty}
-		<!-- 复用环境变量页的未保存提示：点开就是逐字段 diff -->
-		<button
-			class="savebar-notice"
-			type="button"
-			aria-expanded={settingsDirtyListOpen}
-			aria-controls="settings-dirty-list"
-			onclick={() => (settingsDirtyListOpen = !settingsDirtyListOpen)}
-		>
-			<Icon icon="material-symbols:error-outline" />
-			<span
-				>{i18n(I18nKey.secretsUnsavedCount).replace(
-					"{count}",
-					String(settingsDiffRows.length),
-				)}</span
-			>
-			<Icon
-				icon={settingsDirtyListOpen
-					? "material-symbols:keyboard-arrow-up-rounded"
-					: "material-symbols:keyboard-arrow-down-rounded"}
-				class="notice-chevron"
-			/>
-		</button>
-	{/if}
-	<div class="savebar-actions">
-		<!-- 生效方式是这一页最容易被误解的地方：保存成功 ≠ 前台已变。
-		     常驻在保存按钮旁，不再占据字段上方首屏。 -->
-		<span
-			class="savebar-effect"
-			class:runtime={settingsRuntime}
-			title={i18n(
-				settingsRuntime
-					? I18nKey.configEffectRuntime
-					: I18nKey.configEffectRebuild,
-			)}
-		>
-			<Icon
-				icon={settingsRuntime
-					? "material-symbols:bolt"
-					: "material-symbols:schedule"}
-				class="effect-icon"
-			/>
-			<span
-				>{i18n(
-					settingsRuntime
-						? I18nKey.configEffectRuntimeShort
-						: I18nKey.configEffectRebuildShort,
-				)}</span
-			>
-		</span>
-		<button
-			type="button"
-			class="ui-btn ui-btn-ghost"
-			onclick={() => settingsKey && loadSettings(settingsKey)}
-			disabled={settingsLoading || settingsSaving}
-		>
-			<Icon icon="material-symbols:refresh" />
-			<span>{i18n(I18nKey.configReload)}</span>
-		</button>
-		{#if settingsDirty}
-			<button
-				class="ui-btn ui-btn-ghost"
-				type="button"
-				disabled={settingsSaving}
-				onclick={discardSettings}
-			>
-				{i18n(I18nKey.secretsDiscard)}
-			</button>
-		{/if}
-		<button
-			type="submit"
-			class="ui-btn ui-btn-primary"
-			onclick={saveSettings}
-			disabled={settingsSaving || settingsLoading || !settingsDirty}
-		>
-			{#if settingsSaving}
-				<span class="btn-spinner" aria-hidden="true"></span>
-			{:else}
-				<Icon icon="material-symbols:save-outline" />
-			{/if}
-			<span>{settingsSaveLabel}</span>
-		</button>
-	</div>
-{/snippet}
-
 {#snippet placeholder(title: string, desc: string, icon: string)}
 	<div class="card-base placeholder-page">
 		<div class="placeholder-icon">
@@ -3268,8 +3180,8 @@ function formatDate(dateStr: string | null): string {
 					<MediaLibrary onToast={showToast} />
 				{:else if activePage === "gallery" || activePage === "apps" || activePage === "announcement"}
 					<!-- 这三项从设置页提到侧栏，但编辑形态没变：仍是同一套配置表单。
-					     复用 SettingsEditor，只是把 section 固定成对应的配置项 key，
-					     这样它们有独立地址、独立侧栏入口，编辑体验与设置页完全一致。 -->
+					     交给设置工作区（不传 nav，即不带左侧配置项导航），
+					     这样它们有独立地址、独立侧栏入口，编辑与保存体验和设置页完全一致。 -->
 					{@const movedKey =
 						activePage === "gallery"
 							? "gallery"
@@ -3278,36 +3190,37 @@ function formatDate(dateStr: string | null): string {
 								: "announcement"}
 					{@const movedItem = getConfigItem(movedKey)}
 					{#if movedItem}
-						<AdminPage
+						<SettingsWorkspace
 							title={i18n(getConfigLabelKey(movedKey))}
 							intro={i18n(getConfigDescKey(movedKey))}
-						>
-							<SettingsEditor
-								item={movedItem}
-								data={settingsData}
-								error={settingsError}
-								isLoading={settingsLoading}
-								hints={settingsHints}
-								dirtyPaths={settingsDirtyPaths}
-								flashPath={settingsFlashKey}
-								onUpdate={(v) => (settingsData = v)}
-								onRetry={() => loadSettings(movedKey)}
-							/>
-							<!-- 这三页和设置页编辑的是同一份配置，保存栏也必须一样，
-							     否则改了字段却没有保存入口、离开也没有拦截。 -->
-							{#snippet footer()}
-								<footer class="savebar">
-									{@render settingsSavebar()}
-								</footer>
-								{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
-									<DirtyDiffList
-										rows={settingsDiffRows}
-										listId="settings-dirty-list"
-										onJump={scrollToSettingsField}
-									/>
-								{/if}
-							{/snippet}
-						</AdminPage>
+							editor={{
+								item: movedItem,
+								data: settingsData,
+								error: settingsError,
+								isLoading: settingsLoading,
+								hints: settingsHints,
+								dirtyPaths: settingsDirtyPaths,
+								flashPath: settingsFlashKey,
+								onUpdate: (v) => (settingsData = v),
+								onRetry: () => loadSettings(movedKey),
+							}}
+							savebar={{
+								dirty: settingsDirty,
+								count: settingsDiffRows.length,
+								saving: settingsSaving,
+								loading: settingsLoading,
+								saveLabel: settingsSaveLabel,
+								runtime: settingsRuntime,
+								onReload: () => loadSettings(movedKey),
+								onDiscard: discardSettings,
+								onSave: saveSettings,
+								rows: settingsDiffRows,
+								listId: "settings-dirty-list",
+								open: settingsDirtyListOpen,
+								onToggleList: () => (settingsDirtyListOpen = !settingsDirtyListOpen),
+								onJump: scrollToSettingsField,
+							}}
+						/>
 					{/if}
 				{:else if activePage === "dashboard"}
 					{@render dashboardHome()}
@@ -3357,120 +3270,53 @@ function formatDate(dateStr: string | null): string {
 						/>
 					{/if}
 				{:else if activePage === "settings"}
-					<!-- 嵌套结构对齐参考 settings-form-page 的 SettingsSectionFrame：
-					     概览页不套工作区外壳（children 直接渲染），
-					     详情页才包进 SettingsShell（.settings-workspace.fuwari-card-base） -->
+					<!-- 设置详情页：页头 + 配置项 rail + 编辑区 + 保存栏由设置工作区统一提供，
+					     与提到侧栏的三个配置页共用同一套内部结构 -->
 					{#if settingsSection && getConfigItem(settingsSection)}
-						<div class="settings-workspace card-base">
-							<PageHeader
-								title={i18n(getConfigLabelKey(settingsSection))}
-								meta={i18n(getConfigDescKey(settingsSection))}
-							/>
-							<div class="settings-main">
-								<!-- 24 个配置项竖排会占满左侧一列，分组标题给出结构；
-								     窄屏换成一个下拉，避免横向裁切（旧 tab 栏的毛病） -->
-								<nav class="settings-rail" aria-label={i18n(I18nKey.adminSettings)}>
-									<div class="settings-rail-search">
-										<Icon icon="material-symbols:search-rounded" />
-										<input
-											type="search"
-											placeholder={i18n(I18nKey.adminSearch)}
-											aria-label={i18n(I18nKey.configSearchLabel)}
-											bind:value={railQuery}
-										/>
-										{#if railQuery}
-											<button
-												type="button"
-												class="rail-search-clear"
-												aria-label={i18n(I18nKey.postSearchClear)}
-												onclick={() => (railQuery = "")}
-											>
-												<Icon icon="material-symbols:close-rounded" />
-											</button>
-										{/if}
-									</div>
-									{#each settingsGroups as group (group.id)}
-										<p
-											class="settings-rail-group"
-											class:active={activeGroup === group.id}
-										>
-											{i18n(group.labelKey)}
-										</p>
-										{#each group.items as tab (tab.id)}
-											<button
-												type="button"
-												class="settings-rail-item"
-												class:active={settingsTab === tab.id}
-												aria-current={settingsTab === tab.id ? "page" : undefined}
-												tabindex={railTabStopId === tab.id ? 0 : -1}
-												data-rail-item={tab.id}
-												onclick={() => goSettingsTab(tab.id)}
-												onkeydown={(e) => onRailKeydown(e, tab.id)}
-											>
-												<Icon
-													icon={
-														settingsTabIcons[tab.id]?.[
-															settingsTab === tab.id
-																? "solid"
-																: "outline"
-														] ?? "material-symbols:tune"
-													} />
-												{i18n(tab.labelKey)}
-											</button>
-										{/each}
-									{:else}
-										<p class="settings-rail-empty">{i18n(I18nKey.adminNoResults)}</p>
-									{/each}
-								</nav>
-
-								<div class="settings-pane">
-									<div class="settings-picker">
-										<Select
-											value={settingsTab ?? ""}
-											ariaLabel={i18n(I18nKey.adminSettings)}
-											options={settingsTabs.map((tab) => ({
-												value: tab.id,
-												label: i18n(tab.labelKey),
-											}))}
-											onChange={(v) => goSettingsTab(v)}
-										/>
-									</div>
-							<div class="settings-body">
-								{#if settingsRemote}
-									<div class="settings-remote-banner">
-										<Icon icon="material-symbols:cloud-sync" />
-										<span>{i18n(
-											settingsRuntime
-												? I18nKey.configRemoteBannerRuntime
-												: I18nKey.configRemoteBanner,
-										)}</span>
-									</div>
-								{/if}
-								<SettingsEditor
-									item={getConfigItem(settingsSection)!}
-									data={settingsData}
-									error={settingsError}
-									isLoading={settingsLoading}
-									hints={settingsHints}
-									dirtyPaths={settingsDirtyPaths}
-									flashPath={settingsFlashKey}
-									onUpdate={(v) => (settingsData = v)}
-									onRetry={() => settingsKey && loadSettings(settingsKey)}
-								/>
-								</div>
-								</div>
-							</div>
-							<footer class="savebar">
-								{@render settingsSavebar()}
-							</footer>
-							{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
-								<DirtyDiffList
-									rows={settingsDiffRows}
-									listId="settings-dirty-list"
-									onJump={scrollToSettingsField}
-								/>
-							{/if}
-						</div>
+						<SettingsWorkspace
+							title={i18n(getConfigLabelKey(settingsSection))}
+							intro={i18n(getConfigDescKey(settingsSection))}
+							remote={settingsRemote}
+							nav={{
+								groups: settingsGroups,
+								tabs: settingsTabs,
+								active: settingsTab ?? "",
+								activeGroup,
+								tabStop: railTabStopId,
+								icons: settingsTabIcons,
+								query: railQuery,
+								onQuery: (q) => (railQuery = q),
+								onSelect: goSettingsTab,
+								onKeydown: onRailKeydown,
+							}}
+							editor={{
+								item: getConfigItem(settingsSection)!,
+								data: settingsData,
+								error: settingsError,
+								isLoading: settingsLoading,
+								hints: settingsHints,
+								dirtyPaths: settingsDirtyPaths,
+								flashPath: settingsFlashKey,
+								onUpdate: (v) => (settingsData = v),
+								onRetry: () => settingsKey && loadSettings(settingsKey),
+							}}
+							savebar={{
+								dirty: settingsDirty,
+								count: settingsDiffRows.length,
+								saving: settingsSaving,
+								loading: settingsLoading,
+								saveLabel: settingsSaveLabel,
+								runtime: settingsRuntime,
+								onReload: () => settingsKey && loadSettings(settingsKey),
+								onDiscard: discardSettings,
+								onSave: saveSettings,
+								rows: settingsDiffRows,
+								listId: "settings-dirty-list",
+								open: settingsDirtyListOpen,
+								onToggleList: () => (settingsDirtyListOpen = !settingsDirtyListOpen),
+								onJump: scrollToSettingsField,
+							}}
+						/>
 					{:else}
 						{@render placeholder(i18n(I18nKey.adminSettings), i18n(I18nKey.configSectionUnknown), "material-symbols:settings")}
 					{/if}
@@ -3536,70 +3382,25 @@ function formatDate(dateStr: string | null): string {
 				{/if}
 				{#snippet footer()}
 					{#if secretSaveState?.writable}
-						<div class="savebar" role="status">
-							{#if secretSaveState.changedCount > 0}
-								<!-- 点开就是逐行 diff：改了什么、文件里会新增/替换/删掉哪一行 -->
-								<button
-									class="savebar-notice"
-									type="button"
-									aria-expanded={dirtyListOpen}
-									aria-controls="dirty-list"
-									onclick={() => (dirtyListOpen = !dirtyListOpen)}
-								>
-									<Icon icon="material-symbols:error-outline" />
-									<span
-										>{i18n(I18nKey.secretsUnsavedCount).replace(
-											"{count}",
-											String(secretSaveState.changedCount),
-										)}</span
-									>
-									<Icon
-										icon={dirtyListOpen
-											? "material-symbols:keyboard-arrow-up-rounded"
-											: "material-symbols:keyboard-arrow-down-rounded"}
-										class="notice-chevron"
-									/>
-								</button>
-							{/if}
-							<div class="savebar-actions">
-								{#if secretSaveState.changedCount > 0}
-									<button
-										class="ui-btn ui-btn-ghost"
-										type="button"
-										disabled={secretSaveState.saving}
-										onclick={() => secretSaveState?.discard()}
-									>
-										{i18n(I18nKey.secretsDiscard)}
-									</button>
-								{/if}
-								<button
-									class="ui-btn ui-btn-primary"
-									type="button"
-									onclick={() => secretSaveState?.save()}
-									disabled={secretSaveState.saving ||
-										secretSaveState.loading ||
-										secretSaveState.changedCount === 0}
-								>
-									{#if secretSaveState.saving}
-										<span class="btn-spinner" aria-hidden="true"></span>
-									{:else}
-										<Icon icon="material-symbols:save-outline" />
-									{/if}
-									<span
-										>{secretSaveState.saving
-											? i18n(I18nKey.secretsSaving)
-											: i18n(I18nKey.secretsSave)}</span
-									>
-								</button>
-							</div>
-						</div>
-						{#if dirtyListOpen && secretSaveState.changedCount > 0}
-							<DirtyDiffList
-								rows={secretSaveState.diffRows}
-								listId="dirty-list"
-								onJump={secretSaveState.scrollToField}
-							/>
-						{/if}
+						{@const saveState = secretSaveState}
+						<!-- 与环境变量页共用同一个保存栏：未保存计数、逐行 diff、放弃与保存
+						     只有一份实现，改一处不会漏掉另一处 -->
+						<ConfigSaveBar
+							dirty={saveState.changedCount > 0}
+							count={saveState.changedCount}
+							saving={saveState.saving}
+							loading={saveState.loading}
+							saveLabel={saveState.saving
+								? i18n(I18nKey.secretsSaving)
+								: i18n(I18nKey.secretsSave)}
+							onDiscard={saveState.discard}
+							onSave={saveState.save}
+							rows={saveState.diffRows}
+							listId="dirty-list"
+							open={dirtyListOpen}
+							onToggleList={() => (dirtyListOpen = !dirtyListOpen)}
+							onJump={saveState.scrollToField}
+						/>
 					{/if}
 				{/snippet}
 				</AdminPage>
@@ -4535,13 +4336,6 @@ function formatDate(dateStr: string | null): string {
 		outline-offset: -2px;
 	}
 
-	/* ── 设置工作区容器：对齐参考 .settings-workspace ──
-	   卡片外壳（card-base）+ 纵向 flex；标题/标签/内容/保存栏各占一段。
-	   关键：必须有确定高度（height:100% + min-height:0），
-	   否则高度被内容撑开，.settings-body 的 flex:1 拿不到可分配空间，
-	   overflow-y:auto 失效，滚动会落到外层 .admin-content 上。 */
-	/* 设置页工作区：与侧栏等高，滚动交给内部 .settings-body。
-	   保存栏因此能常驻底部而不随内容滚走。 */
 	/* 文章列表页外壳：卡片 + 限高，页头与滚动都由 PostList 自己管。
 	   高度取父容器的 100%（.admin-main 已由 flex 撑满），不再自算视口：
 	   自算视口时它和侧栏用的是两套基准，缩放后必然不齐。 */
@@ -4552,241 +4346,6 @@ function formatDate(dateStr: string | null): string {
 		min-height: 0;
 		overflow: hidden;
 		padding: 0;
-	}
-
-	.settings-workspace {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-		min-height: 0;
-		overflow: hidden;
-		padding: 0;
-	}
-
-	/* 内容区：设置页自己的滚动区域；子项 flex-shrink:0 防压缩。 */
-	.settings-body {
-		flex: 1;
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-gutter: stable;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-		padding: 1.5rem;
-	}
-
-	.settings-body > :global(*) {
-		flex-shrink: 0;
-	}
-
-	/* ── 设置页左侧导航 ──
-	   24 个配置项横排必溢出（旧的 tab 栏被裁掉 9 项且滚动条不可见），改为竖排 + 分组：
-	   左列固定宽度独立滚动，右侧内容区自己滚，保存栏常驻底部。 */
-	.settings-main {
-		display: flex;
-		flex: 1;
-		min-height: 0;
-	}
-
-	.settings-rail {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		width: 13.5rem;
-		flex-shrink: 0;
-		padding: 0.75rem 0.75rem 1rem var(--admin-gutter, 1.5rem);
-		border-right: 1px solid var(--line-divider);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		/* 24 项必然滚出可视区，滚动条必须看得见：覆盖式滚动条在桌面端
-		   等于把「下面还有内容」这件事藏起来（旧 tab 栏失败的原因） */
-		scrollbar-width: thin;
-		scrollbar-color: var(--line-color) transparent;
-		/* 末尾 20px 渐隐：滚动条在部分平台是覆盖式的、抓不到，
-		   这层渐变是「下面还有内容」的兜底提示 */
-		-webkit-mask-image: linear-gradient(
-			to bottom,
-			#000 calc(100% - 20px),
-			transparent 100%
-		);
-		mask-image: linear-gradient(
-			to bottom,
-			#000 calc(100% - 20px),
-			transparent 100%
-		);
-	}
-
-	/* 搜索框：rail 顶部，占满窄列 */
-	.settings-rail-search {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--line-divider);
-		border-radius: 0.75rem;
-		background: var(--card-bg);
-		transition: border-color 0.15s;
-	}
-
-	.settings-rail-search:focus-within {
-		border-color: var(--primary);
-	}
-
-	.settings-rail-search :global(.inline-icon) {
-		font-size: 16px;
-		color: var(--content-meta);
-	}
-
-	.settings-rail-search input {
-		flex: 1;
-		min-width: 0;
-		border: none;
-		background: none;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--deep-text);
-		outline: none;
-		/* 原生清除按钮在部分主题下渲染成渐变色块，隐藏并换成图标库按钮 */
-		-webkit-appearance: none;
-		appearance: none;
-	}
-
-	.settings-rail-search input::-webkit-search-cancel-button {
-		-webkit-appearance: none;
-		appearance: none;
-	}
-
-	.rail-search-clear {
-		display: grid;
-		place-items: center;
-		width: 1.25rem;
-		height: 1.25rem;
-		padding: 0;
-		border: none;
-		background: none;
-		color: var(--content-meta);
-		cursor: pointer;
-	}
-
-	.rail-search-clear :global(.inline-icon) {
-		font-size: 14px;
-	}
-
-	/* 组标题高亮：仅文字变色，不带背景——与可点击的页面项区分开 */
-	.settings-rail-group.active {
-		color: var(--primary);
-	}
-
-	.settings-rail-item :global(.inline-icon) {
-		font-size: 15px;
-		line-height: 1;
-		flex-shrink: 0;
-	}
-
-	.settings-rail-empty {
-		margin: 0.25rem 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--content-meta);
-	}
-
-	.settings-rail::-webkit-scrollbar {
-		width: 8px;
-	}
-
-	.settings-rail::-webkit-scrollbar-thumb {
-		border-radius: 4px;
-		background: var(--line-color);
-	}
-
-	.settings-rail::-webkit-scrollbar-track {
-		background: transparent;
-	}
-
-	/* 组标题：11px 数据级字号，只做结构提示，不参与点击。
-	   24 项在 900px 高下必然滚出可视区，标题吸顶让人始终知道自己在哪一组。 */
-	.settings-rail-group {
-		position: sticky;
-		top: 0;
-		z-index: 1;
-		margin: 0.625rem 0 0.1875rem;
-		padding: 0.25rem 0.5rem;
-		background: var(--card-bg);
-		font-size: var(--admin-fs-data, 0.6875rem);
-		letter-spacing: 0.04em;
-		color: var(--content-meta);
-	}
-
-	.settings-rail-group:first-child {
-		margin-top: 0.25rem;
-	}
-
-	/* 导航项与主侧栏 .nav-item 共用同一组值：同一个「当前在哪一项」，
-	   两套尺寸和两档选中浓度只会让人以为是两种状态。rail 只保留自己拥有的
-	   部分（固定宽度、分组标题、搜索槽）。 */
-	.settings-rail-item {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		width: 100%;
-		padding: 0.375rem 0.5rem;
-		border: none;
-		border-radius: var(--radius-xl);
-		background: none;
-		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
-		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-		transition:
-			background-color 0.15s,
-			color 0.15s;
-	}
-
-	.settings-rail-item:hover {
-		background: var(--btn-regular-bg);
-		color: var(--deep-text);
-	}
-
-	.settings-rail-item.active {
-		background: color-mix(in oklab, var(--primary) 18%, transparent);
-		color: var(--primary);
-		font-weight: 600;
-	}
-
-	.settings-rail-item:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-	}
-
-	.settings-pane {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		min-width: 0;
-		min-height: 0;
-	}
-
-	/* 窄屏：竖排导航收起，换成一个下拉（一行放不下 24 项，也不该横滑找） */
-	.settings-picker {
-		display: none;
-	}
-
-	@media (max-width: 1023px) {
-		.settings-rail {
-			display: none;
-		}
-
-		.settings-picker {
-			display: block;
-			flex-shrink: 0;
-			padding: 0.75rem var(--admin-gutter, 1.5rem) 0;
-		}
-
-		.settings-picker :global(.select-root) {
-			width: 100%;
-		}
 	}
 
 	.search-box {
@@ -4827,84 +4386,6 @@ function formatDate(dateStr: string | null): string {
 		color: var(--warning);
 		font-size: 0.8125rem;
 		line-height: 1.5;
-	}
-
-	/* ── 环境变量页保存栏（渲染在 AdminPage footer，位于滚动容器之外）──
-	   对齐参考项目 .settings-savebar：容器页脚，靠 border-top 与内容分隔。
-	   因为不在滚动容器内，无需 sticky —— 它天然不参与内容滚动。 */
-	.savebar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.25rem;
-		flex-wrap: wrap;
-		padding: 0.75rem 1.5rem;
-		border-top: 1px solid var(--line-divider);
-		background: var(--card-bg);
-	}
-
-	/* 未保存改动：左侧一颗提示按钮，点开就是逐行 diff */
-	/* 未保存改动提示：警告色（琥珀），不是危险色。
-	   这里的语义是「有东西没保存」，需要你处理但没出错；用 --destructive 会读成
-	   「出问题了」。基准与 hover 用同一个色相、只提浓度，避免紫黄混搭。 */
-	.savebar-notice {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin: 0;
-		padding: 0.5rem 0.75rem;
-		border: none;
-		border-radius: 10px;
-		background: color-mix(in srgb, var(--warning) 12%, transparent);
-		color: var(--warning);
-		font-size: var(--admin-fs-meta, 0.75rem);
-		font-family: inherit;
-		font-weight: 500;
-		cursor: pointer;
-		transition: background-color 0.15s ease;
-	}
-
-	.savebar-notice:hover {
-		background: color-mix(in srgb, var(--warning) 20%, transparent);
-	}
-
-	.savebar-notice:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
-	}
-
-	.savebar-notice :global(.inline-icon) {
-		flex-shrink: 0;
-	}
-
-	.notice-chevron {
-		margin-left: 0.125rem;
-	}
-
-	.savebar-actions {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.625rem;
-		flex-shrink: 0;
-		margin-left: auto;
-	}
-
-	/* 保存栏里的生效方式：常驻状态，不是提示条 */
-	.savebar-effect {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--content-meta);
-		white-space: nowrap;
-	}
-
-	.savebar-effect.runtime {
-		color: var(--success);
-	}
-
-	.savebar-effect :global(.effect-icon) {
-		font-size: 1rem;
 	}
 
 	/* ── 未保存确认弹窗 ── */
@@ -6271,14 +5752,6 @@ function formatDate(dateStr: string | null): string {
 			width: 48px;
 			height: 48px;
 		}
-
-		/* 视口高度卡片改为跟随父级 flex 分配：窄屏多了 .mobile-topbar，
-		   若仍用 --admin-viewport-h（按整个视口算）会整整多出顶栏的高度，
-		   底部保存栏/正文被挤出屏幕。 */
-		.settings-workspace {
-			height: 100%;
-			min-height: 0;
-		}
 	}
 
 	/* iOS 会在聚焦字号小于 16px 的输入框时整页放大，且退出聚焦后不一定还原。
@@ -6378,25 +5851,6 @@ function formatDate(dateStr: string | null): string {
 	.secrets-guide {
 		display: flex;
 		flex-direction: column;
-	}
-
-	.settings-remote-banner {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		padding: 0.75rem 1rem;
-		margin-bottom: 1rem;
-		border-radius: 0.75rem;
-		font-size: 0.875rem;
-		line-height: 1.6;
-		color: var(--content-meta);
-		background: color-mix(in oklab, var(--primary) 8%, transparent);
-		border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
-	}
-
-	.settings-remote-banner :global(.icon) {
-		flex-shrink: 0;
-		color: var(--primary);
 	}
 
 	.guide-head {
@@ -6619,28 +6073,6 @@ function formatDate(dateStr: string | null): string {
 		margin-top: 0.75rem;
 		opacity: 0.75;
 	}
-	/* 按钮内转圈：saving 时替代图标，防连点由 disabled 承担 */
-	.btn-spinner {
-		width: 14px;
-		height: 14px;
-		border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
-		border-top-color: currentColor;
-		border-radius: 50%;
-		animation: btn-spin 0.7s linear infinite;
-	}
-
-	@keyframes btn-spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.btn-spinner {
-			animation: none;
-		}
-	}
-
 	/* 导航进度条：页面级 fetch 期间的顶部细条（indeterminate 扫过） */
 	.nav-progress {
 		position: fixed;

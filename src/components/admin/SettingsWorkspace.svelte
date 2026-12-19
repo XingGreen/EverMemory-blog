@@ -1,0 +1,456 @@
+<script lang="ts">
+import Icon from "@/components/common/Icon.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import type { AdminConfigItem } from "@/utils/admin-settings";
+import AdminPage from "./AdminPage.svelte";
+import ConfigSaveBar, { type ConfigSaveBarProps } from "./ConfigSaveBar.svelte";
+import Select from "./Select.svelte";
+import SettingsEditor from "./SettingsEditor.svelte";
+import PageHeader from "./ui/PageHeader.svelte";
+
+/** 交给 SettingsEditor 的配置项与加载状态（两者字段一一对应） */
+type EditorProps = {
+	item: AdminConfigItem;
+	data: Record<string, unknown> | string | null;
+	error: string;
+	isLoading: boolean;
+	/** 从配置源码注释提取出的字段描述（路径 → 中文原文） */
+	hints: Record<string, string>;
+	/** 未保存改动的字段路径（用于行级高亮） */
+	dirtyPaths: Set<string>;
+	/** 从脏清单跳转过来时高亮的字段路径 */
+	flashPath: string;
+	onUpdate: (value: string | Record<string, unknown>) => void;
+	onRetry: () => void;
+};
+
+/** 设置导航（左侧 rail + 窄屏下拉）所需的数据与回调 */
+type SettingsNav = {
+	groups: {
+		id: string;
+		labelKey: I18nKey;
+		items: { id: string; labelKey: I18nKey }[];
+	}[];
+	/** 窄屏下拉的全部选项：不受搜索过滤影响，避免选项凭空消失 */
+	tabs: { id: string; labelKey: I18nKey }[];
+	/** 当前配置项 */
+	active: string;
+	/** 当前配置项所属的分组，组标题跟随高亮 */
+	activeGroup: string;
+	/** rail 唯一的 Tab 停靠点（roving tabindex） */
+	tabStop: string;
+	/** 选中态实心、其余空心的成对图标 */
+	icons: Record<string, { solid: string; outline: string }>;
+	query: string;
+	onQuery: (value: string) => void;
+	onSelect: (id: string) => void;
+	onKeydown: (event: KeyboardEvent, id: string) => void;
+};
+
+/**
+ * 设置工作区：配置项编辑的唯一外壳。
+ *
+ * 两种入口、一套内部结构：
+ *   - 传 `nav`：设置页详情（页头 + 左侧 rail + 编辑区 + 保存栏）；
+ *   - 不传 `nav`：从设置页提到主侧栏的三个配置页（相册 / 软件推荐 / 公告），
+ *     复用 AdminPage 的页头与滚动区，编辑区与保存栏完全一致。
+ *
+ * 保存栏必须落在滚动容器之外，因此两种外壳都把 ConfigSaveBar 放在滚动区之后
+ * （设置页在工作区末尾，另一条走 AdminPage 的 footer 槽位）。
+ */
+let {
+	title,
+	intro = "",
+	editor,
+	savebar,
+	nav,
+	remote = false,
+}: {
+	title: string;
+	intro?: string;
+	editor: EditorProps;
+	savebar: ConfigSaveBarProps;
+	nav?: SettingsNav;
+	/** 线上（Serverless）环境：表单基于最近一次发布的配置快照 */
+	remote?: boolean;
+} = $props();
+</script>
+
+{#snippet editorPane()}
+	<SettingsEditor
+		item={editor.item}
+		data={editor.data}
+		error={editor.error}
+		isLoading={editor.isLoading}
+		hints={editor.hints}
+		dirtyPaths={editor.dirtyPaths}
+		flashPath={editor.flashPath}
+		onUpdate={editor.onUpdate}
+		onRetry={editor.onRetry}
+	/>
+{/snippet}
+
+{#snippet saveBar()}
+	<ConfigSaveBar {...savebar} />
+{/snippet}
+
+{#if nav}
+	{@const railNav = nav}
+	<div class="settings-workspace card-base">
+		<PageHeader {title} meta={intro} />
+		<div class="settings-main">
+			<!-- 20 多个配置项竖排会占满左侧一列，分组标题给出结构；
+			     窄屏换成一个下拉，避免横向裁切（旧 tab 栏的毛病） -->
+			<nav class="settings-rail" aria-label={i18n(I18nKey.adminSettings)}>
+				<div class="settings-rail-search">
+					<Icon icon="material-symbols:search-rounded" />
+					<input
+						type="search"
+						placeholder={i18n(I18nKey.adminSearch)}
+						aria-label={i18n(I18nKey.configSearchLabel)}
+						value={railNav.query}
+						oninput={(e) => railNav.onQuery(e.currentTarget.value)}
+					/>
+					{#if railNav.query}
+						<button
+							type="button"
+							class="rail-search-clear"
+							aria-label={i18n(I18nKey.postSearchClear)}
+							onclick={() => railNav.onQuery("")}
+						>
+							<Icon icon="material-symbols:close-rounded" />
+						</button>
+					{/if}
+				</div>
+				{#each railNav.groups as group (group.id)}
+					<p
+						class="settings-rail-group"
+						class:active={railNav.activeGroup === group.id}
+					>
+						{i18n(group.labelKey)}
+					</p>
+					{#each group.items as tab (tab.id)}
+						<button
+							type="button"
+							class="settings-rail-item"
+							class:active={railNav.active === tab.id}
+							aria-current={railNav.active === tab.id ? "page" : undefined}
+							tabindex={railNav.tabStop === tab.id ? 0 : -1}
+							data-rail-item={tab.id}
+							onclick={() => railNav.onSelect(tab.id)}
+							onkeydown={(e) => railNav.onKeydown(e, tab.id)}
+						>
+							<Icon
+								icon={railNav.icons[tab.id]?.[
+									railNav.active === tab.id ? "solid" : "outline"
+								] ?? "material-symbols:tune"} />
+							{i18n(tab.labelKey)}
+						</button>
+					{/each}
+				{:else}
+					<p class="settings-rail-empty">{i18n(I18nKey.adminNoResults)}</p>
+				{/each}
+			</nav>
+
+			<div class="settings-pane">
+				<div class="settings-picker">
+					<Select
+						value={railNav.active}
+						ariaLabel={i18n(I18nKey.adminSettings)}
+						options={railNav.tabs.map((tab) => ({
+							value: tab.id,
+							label: i18n(tab.labelKey),
+						}))}
+						onChange={(v) => railNav.onSelect(v)}
+					/>
+				</div>
+				<div class="settings-body">
+					{#if remote}
+						<!-- 线上环境的生效方式与保存栏共用同一份状态（savebar.runtime），
+						     避免「顶部说即时生效、底部说需重建」这种自相矛盾 -->
+						<div class="settings-remote-banner">
+							<Icon icon="material-symbols:cloud-sync" />
+							<span>{i18n(
+								savebar.runtime
+									? I18nKey.configRemoteBannerRuntime
+									: I18nKey.configRemoteBanner,
+							)}</span>
+						</div>
+					{/if}
+					{@render editorPane()}
+				</div>
+			</div>
+		</div>
+		{@render saveBar()}
+	</div>
+{:else}
+	<AdminPage {title} {intro}>
+		{@render editorPane()}
+		{#snippet footer()}
+			{@render saveBar()}
+		{/snippet}
+	</AdminPage>
+{/if}
+
+<style>
+	/* ── 工作区容器 ──
+	   卡片外壳（card-base）+ 纵向 flex；标题/导航/内容/保存栏各占一段。
+	   关键：必须有确定高度（height:100% + min-height:0），
+	   否则高度被内容撑开，.settings-body 的 flex:1 拿不到可分配空间，
+	   overflow-y:auto 失效，滚动会落到外层 .admin-content 上。 */
+	.settings-workspace {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 0;
+		overflow: hidden;
+		padding: 0;
+	}
+
+	/* ── 设置页左侧导航 ──
+	   20 多个配置项横排必溢出（旧的 tab 栏被裁掉 9 项且滚动条不可见），改为竖排 + 分组：
+	   左列固定宽度独立滚动，右侧内容区自己滚，保存栏常驻底部。 */
+	.settings-main {
+		display: flex;
+		flex: 1;
+		min-height: 0;
+	}
+
+	/* 内容区：设置页自己的滚动区域；子项 flex-shrink:0 防压缩。 */
+	.settings-body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-gutter: stable;
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		padding: 1.5rem;
+	}
+
+	.settings-body > :global(*) {
+		flex-shrink: 0;
+	}
+
+	.settings-rail {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		width: 13.5rem;
+		flex-shrink: 0;
+		padding: 0.75rem 0.75rem 1rem var(--admin-gutter, 1.5rem);
+		border-right: 1px solid var(--line-divider);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		/* 20 多项必然滚出可视区，滚动条必须看得见：覆盖式滚动条在桌面端
+		   等于把「下面还有内容」这件事藏起来（旧 tab 栏失败的原因） */
+		scrollbar-width: thin;
+		scrollbar-color: var(--line-color) transparent;
+		/* 末尾 20px 渐隐：滚动条在部分平台是覆盖式的、抓不到，
+		   这层渐变是「下面还有内容」的兜底提示 */
+		-webkit-mask-image: linear-gradient(
+			to bottom,
+			#000 calc(100% - 20px),
+			transparent 100%
+		);
+		mask-image: linear-gradient(
+			to bottom,
+			#000 calc(100% - 20px),
+			transparent 100%
+		);
+	}
+
+	/* 搜索框：rail 顶部，占满窄列 */
+	.settings-rail-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+		padding: 0.375rem 0.625rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: var(--card-bg);
+		transition: border-color 0.15s;
+	}
+
+	.settings-rail-search:focus-within {
+		border-color: var(--primary);
+	}
+
+	.settings-rail-search :global(.inline-icon) {
+		font-size: 16px;
+		color: var(--content-meta);
+	}
+
+	.settings-rail-search input {
+		flex: 1;
+		min-width: 0;
+		border: none;
+		background: none;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--deep-text);
+		outline: none;
+		/* 原生清除按钮在部分主题下渲染成渐变色块，隐藏并换成图标库按钮 */
+		-webkit-appearance: none;
+		appearance: none;
+	}
+
+	.settings-rail-search input::-webkit-search-cancel-button {
+		-webkit-appearance: none;
+		appearance: none;
+	}
+
+	.rail-search-clear {
+		display: grid;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--content-meta);
+		cursor: pointer;
+	}
+
+	.rail-search-clear :global(.inline-icon) {
+		font-size: 14px;
+	}
+
+	/* 组标题：数据级字号，只做结构提示，不参与点击。
+	   20 多项在 900px 高下必然滚出可视区，标题吸顶让人始终知道自己在哪一组。 */
+	.settings-rail-group {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin: 0.625rem 0 0.1875rem;
+		padding: 0.25rem 0.5rem;
+		background: var(--card-bg);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		letter-spacing: 0.04em;
+		color: var(--content-meta);
+	}
+
+	/* 组标题高亮：仅文字变色，不带背景——与可点击的页面项区分开 */
+	.settings-rail-group.active {
+		color: var(--primary);
+	}
+
+	.settings-rail-group:first-child {
+		margin-top: 0.25rem;
+	}
+
+	/* 导航项与主侧栏 .nav-item 共用同一组值：同一个「当前在哪一项」，
+	   两套尺寸和两档选中浓度只会让人以为是两种状态。rail 只保留自己拥有的
+	   部分（固定宽度、分组标题、搜索槽）。 */
+	.settings-rail-item {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		width: 100%;
+		padding: 0.375rem 0.5rem;
+		border: none;
+		border-radius: var(--radius-xl);
+		background: none;
+		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
+		font: inherit;
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 500;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
+	}
+
+	.settings-rail-item:hover {
+		background: var(--btn-regular-bg);
+		color: var(--deep-text);
+	}
+
+	.settings-rail-item.active {
+		background: color-mix(in oklab, var(--primary) 18%, transparent);
+		color: var(--primary);
+		font-weight: 600;
+	}
+
+	.settings-rail-item:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: -2px;
+	}
+
+	.settings-rail-item :global(.inline-icon) {
+		font-size: 15px;
+		line-height: 1;
+		flex-shrink: 0;
+	}
+
+	.settings-rail-empty {
+		margin: 0.25rem 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+	}
+
+	.settings-rail::-webkit-scrollbar {
+		width: 8px;
+	}
+
+	.settings-rail::-webkit-scrollbar-thumb {
+		border-radius: 4px;
+		background: var(--line-color);
+	}
+
+	.settings-rail::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	.settings-pane {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	/* 窄屏：竖排导航收起，换成一个下拉（一行放不下 20 多项，也不该横滑找） */
+	.settings-picker {
+		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		.settings-rail {
+			display: none;
+		}
+
+		.settings-picker {
+			display: block;
+			flex-shrink: 0;
+			padding: 0.75rem var(--admin-gutter, 1.5rem) 0;
+		}
+
+		.settings-picker :global(.select-root) {
+			width: 100%;
+		}
+	}
+
+	/* 线上环境提示：说明这里改的是「最近一次发布时的配置」 */
+	.settings-remote-banner {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.75rem 1rem;
+		margin-bottom: 1rem;
+		border-radius: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.6;
+		color: var(--content-meta);
+		background: color-mix(in oklab, var(--primary) 8%, transparent);
+		border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
+	}
+
+	.settings-remote-banner :global(.icon) {
+		flex-shrink: 0;
+		color: var(--primary);
+	}
+</style>
