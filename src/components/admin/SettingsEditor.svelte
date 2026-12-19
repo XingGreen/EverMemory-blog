@@ -41,22 +41,7 @@ $effect(() => {
 </script>
 
 <div class="settings-editor">
-	<!-- 生效方式是这一页最容易被误解的地方：保存成功 ≠ 前台已变。
-	     两条文案对应后台的两类配置（CONFIG_ITEMS 的 runtime 标记）：
-	     标了 runtime 的写覆盖层、立刻生效；其余改的是源码，要重新构建才进产物。 -->
-	{#if !isLoading && !error}
-		{#if item.runtime}
-			<div class="editor-status runtime-tip">
-				<Icon icon="material-symbols:bolt" class="tab-icon" />
-				{i18n(I18nKey.configEffectRuntime)}
-			</div>
-		{:else}
-			<div class="editor-status rebuild-tip">
-				<Icon icon="material-symbols:schedule" class="tab-icon" />
-				{i18n(I18nKey.configEffectRebuild)}
-			</div>
-		{/if}
-	{/if}
+	<!-- 生效方式（即时 / 需重建）常驻在保存栏，不再占用字段上方首屏 -->
 	{#if isLoading}
 		<!-- 骨架屏：占住表单的真实排版高度，加载完成不跳动 -->
 		<div class="editor-skeleton" aria-hidden="true">
@@ -141,29 +126,7 @@ $effect(() => {
 		color: var(--destructive);
 	}
 
-	/* 生效方式提示条：.editor-status 的空状态内边距不适合当横幅，这里收紧成一行 */
-	.editor-status.runtime-tip,
-	.editor-status.rebuild-tip {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem 0.75rem;
-		border-radius: var(--radius-large);
-		text-align: left;
-		font-size: var(--admin-fs-meta, 0.75rem);
-	}
-
-	/* 运行时项用主色：它确实是「保存即完成」，值得一个正向标记 */
-	.editor-status.runtime-tip {
-		color: var(--primary);
-		background: color-mix(in oklab, var(--primary) 12%, transparent);
-	}
-
-	/* 需重建项用中性墨色：这不是需要你处理的事，只是一个事实 */
-	.editor-status.rebuild-tip {
-		color: var(--content-meta);
-		background: var(--btn-regular-bg);
-	}
+	/* 生效方式提示条已移入保存栏，这里只保留加载 / 错误两类状态 */
 
 	/* ── 原始文本编辑（html 配置） ── */
 

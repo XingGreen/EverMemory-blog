@@ -31,13 +31,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Адрес API Бангуми",
 		zh_TW: "Bangumi API 地址",
 	},
-	"Bangumi用户ID": {
+	Bangumi用户ID: {
 		en: "Bangumi user ID",
 		ja: "バングミユーザーID",
 		ru: "Идентификатор пользователя Бангуми",
 		zh_TW: "Bangumi用戶ID",
 	},
-	"Banner模式特有配置": {
+	Banner模式特有配置: {
 		en: "Banner mode specific configuration",
 		ja: "バナーモード固有の設定",
 		ru: "Специальная конфигурация режима баннера",
@@ -95,7 +95,8 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "OpenGraph picture function, please note that it takes a long time to render after being turned on. It is not recommended to turn it on during local debugging.",
 		ja: "OpenGraphピクチャ機能は、ONにするとレンダリングに時間がかかりますのでご注意ください。ローカル デバッグ中にこれをオンにすることはお勧めできません。",
 		ru: "Функция изображения OpenGraph, обратите внимание, что рендеринг после включения занимает много времени. Не рекомендуется включать его во время локальной отладки.",
-		zh_TW: "OpenGraph圖片功能，注意開啟後要渲染很長時間，不建議本地調試的時候開啟",
+		zh_TW:
+			"OpenGraph圖片功能，注意開啟後要渲染很長時間，不建議本地調試的時候開啟",
 	},
 	"PlantUML 服务器地址（不含尾部斜杠也可，会自动归一化）": {
 		en: "PlantUML server address (without the trailing slash, it will be automatically normalized)",
@@ -115,13 +116,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Переключатель вывески позвоночника",
 		zh_TW: "Spine 看板娘開關",
 	},
-	"Spine模型文件路径": {
+	Spine模型文件路径: {
 		en: "Spine model file path",
 		ja: "脊椎モデルのファイルパス",
 		ru: "Путь к файлу модели позвоночника",
 		zh_TW: "Spine模型檔案路徑",
 	},
-	"Spine模型配置": {
+	Spine模型配置: {
 		en: "Spine model configuration",
 		ja: "脊椎モデルの構成",
 		ru: "Конфигурация модели позвоночника",
@@ -163,7 +164,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Настройка статистики Умами",
 		zh_TW: "Umami 統計配置",
 	},
-	"X轴偏移": {
+	X轴偏移: {
 		en: "X-axis offset",
 		ja: "X軸オフセット",
 		ru: "Смещение оси X",
@@ -175,7 +176,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Смещение оси X, диапазон -2~2, положительное значение справа.",
 		zh_TW: "X軸偏移，範圍 -2~2，正值向右",
 	},
-	"Y轴偏移": {
+	Y轴偏移: {
 		en: "Y-axis offset",
 		ja: "Y軸オフセット",
 		ru: "Смещение оси Y",
@@ -193,19 +194,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Адрес API серверной программы artalk",
 		zh_TW: "artalk後端程式 API 位址",
 	},
-	"artalk评论系统配置": {
+	artalk评论系统配置: {
 		en: "artalk comment system configuration",
 		ja: "artalkコメントシステム構成",
 		ru: "настройка системы комментариев artalk",
 		zh_TW: "artalk評論系統配置",
 	},
-	"bangumi配置": {
+	bangumi配置: {
 		en: "bangumi configuration",
 		ja: "バングミ構成",
 		ru: "конфигурация бангуми",
 		zh_TW: "bangumi配置",
 	},
-	"disqus评论系统配置": {
+	disqus评论系统配置: {
 		en: "disqus comment system configuration",
 		ja: "disqus コメントシステム構成",
 		ru: "Конфигурация системы комментариев Disqus",
@@ -227,9 +228,10 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "extract=take the first non-blank line of the text; filename=use the article identifier directly; require=must be filled in manually",
 		ja: "extract=テキストの空白以外の最初の行を取得します。 filename=記事識別子を直接使用します。 require=手動で入力する必要があります",
 		ru: "Extract=взять первую непустую строку текста; filename=используйте идентификатор статьи напрямую; require=должно быть заполнено вручную",
-		zh_TW: "extract=取正文首個非空白行；filename=直接用文章標識；require=必須手填",
+		zh_TW:
+			"extract=取正文首個非空白行；filename=直接用文章標識；require=必須手填",
 	},
-	"giscus评论系统配置": {
+	giscus评论系统配置: {
 		en: "giscus comment system configuration",
 		ja: "giscus コメントシステム構成",
 		ru: "конфигурация системы комментариев giscus",
@@ -247,7 +249,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "слайд-фейд | исчезать | слайд | масштабировать",
 		zh_TW: "slide-fade | fade | slide | zoom",
 	},
-	"twikoo评论系统配置": {
+	twikoo评论系统配置: {
 		en: "twikoo comment system configuration",
 		ja: "twikooコメントシステム構成",
 		ru: "Настройка системы комментариев twikoo",
@@ -259,91 +261,94 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "адрес внутренней службы Валине",
 		zh_TW: "waline 後端服務位址",
 	},
-	"waline评论系统配置": {
+	waline评论系统配置: {
 		en: "waline comment system configuration",
 		ja: "walineコメントシステム構成",
 		ru: "Конфигурация системы комментариев Валина",
 		zh_TW: "waline評論系統配置",
 	},
-	"个人签名": {
+	个人签名: {
 		en: "personal signature",
 		ja: "個人の署名",
 		ru: "личная подпись",
 		zh_TW: "個人簽名",
 	},
-	"为特定域名的图片添加 referrerpolicy=\"no-referrer\" 属性": {
-		en: "Add referrerpolicy=\"no-referrer\" attribute to images of a specific domain",
-		ja: "特定のドメインの画像にreferrerpolicy=\"no-referrer\"属性を追加します",
-		ru: "Добавьте атрибут Referrerpolicy=\"no-referrer\" к изображениям определенного домена.",
-		zh_TW: "為特定網域的圖片新增 referrerpolicy=\"no-referrer\" 屬性",
+	'为特定域名的图片添加 referrerpolicy="no-referrer" 属性': {
+		en: 'Add referrerpolicy="no-referrer" attribute to images of a specific domain',
+		ja: '特定のドメインの画像にreferrerpolicy="no-referrer"属性を追加します',
+		ru: 'Добавьте атрибут Referrerpolicy="no-referrer" к изображениям определенного домена.',
+		zh_TW: '為特定網域的圖片新增 referrerpolicy="no-referrer" 屬性',
 	},
-	"主页横幅主标题": {
+	主页横幅主标题: {
 		en: "Home Page Banner Main Title",
 		ja: "ホームページバナーのメインタイトル",
 		ru: "Главная страница Баннер Основное название",
 		zh_TW: "首頁橫幅首標題",
 	},
-	"主页横幅主标题字体大小": {
+	主页横幅主标题字体大小: {
 		en: "Home banner main title font size",
 		ja: "ホームバナーのメインタイトルのフォントサイズ",
 		ru: "Размер шрифта основного заголовка домашнего баннера",
 		zh_TW: "主頁橫幅主標題字體大小",
 	},
-	"主页横幅副标题": {
+	主页横幅副标题: {
 		en: "Home page banner subtitle",
 		ja: "ホームページのバナーのサブタイトル",
 		ru: "Подзаголовок баннера на главной странице",
 		zh_TW: "首頁橫幅副標題",
 	},
-	"主页横幅副标题字体": {
+	主页横幅副标题字体: {
 		en: "Home banner subtitle font",
 		ja: "ホームバナーのサブタイトルフォント",
 		ru: "Шрифт субтитров домашнего баннера",
 		zh_TW: "首頁橫幅副標題字體",
 	},
-	"主页横幅副标题字体大小": {
+	主页横幅副标题字体大小: {
 		en: "Home banner subtitle font size",
 		ja: "ホームバナーのサブタイトルのフォントサイズ",
 		ru: "Размер шрифта субтитров домашнего баннера",
 		zh_TW: "首頁橫幅副標題字體大小",
 	},
-	"主页横幅文字": {
+	主页横幅文字: {
 		en: "Home page banner text",
 		ja: "ホームページのバナーテキスト",
 		ru: "Текст баннера на главной странице",
 		zh_TW: "首頁橫幅文字",
 	},
-	"主题色": {
+	主题色: {
 		en: "theme color",
 		ja: "テーマカラー",
 		ru: "цвет темы",
 		zh_TW: "主題色",
 	},
-	"主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345": {
-		en: "The default hue of the theme color, ranging from 0 to 360. For example: red: 0, cyan: 200, teal: 250, pink: 345",
-		ja: "テーマカラーのデフォルトの色相。範囲は 0 ～ 360 です。例: 赤: 0、シアン: 200、ティール: 250、ピンク: 345",
-		ru: "Оттенок цвета темы по умолчанию в диапазоне от 0 до 360. Например: красный: 0, голубой: 200, бирюзовый: 250, розовый: 345.",
-		zh_TW: "主題色的預設色相，範圍從 0 到 360。例如：紅色：0，青色：200，藍綠色：250，粉紅色：345",
-	},
+	"主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345":
+		{
+			en: "The default hue of the theme color, ranging from 0 to 360. For example: red: 0, cyan: 200, teal: 250, pink: 345",
+			ja: "テーマカラーのデフォルトの色相。範囲は 0 ～ 360 です。例: 赤: 0、シアン: 200、ティール: 250、ピンク: 345",
+			ru: "Оттенок цвета темы по умолчанию в диапазоне от 0 до 360. Например: красный: 0, голубой: 200, бирюзовый: 250, розовый: 345.",
+			zh_TW:
+				"主題色的預設色相，範圍從 0 到 360。例如：紅色：0，青色：200，藍綠色：250，粉紅色：345",
+		},
 	"主题色，用于菜单、状态条等 UI 元素的背景色，默认 'rgba(96,165,250,0.9)'": {
 		en: "Theme color, used for the background color of menus, status bars and other UI elements, default 'rgba(96,165,250,0.9)'",
 		ja: "テーマカラー。メニュー、ステータスバー、その他の UI 要素の背景色に使用されます。デフォルトは「rgba(96,165,250,0.9)」です。",
 		ru: "Цвет темы, используемый для цвета фона меню, строк состояния и других элементов пользовательского интерфейса, по умолчанию «rgba(96,165,250,0.9)».",
-		zh_TW: "主題色，用於選單、狀態條等 UI 元素的背景色，預設為 'rgba(96,165,250,0.9)'",
+		zh_TW:
+			"主題色，用於選單、狀態條等 UI 元素的背景色，預設為 'rgba(96,165,250,0.9)'",
 	},
-	"事件分析功能": {
+	事件分析功能: {
 		en: "Event analysis function",
 		ja: "イベント解析機能",
 		ru: "Функция анализа событий",
 		zh_TW: "事件分析功能",
 	},
-	"交互功能开关": {
+	交互功能开关: {
 		en: "Interactive function switch",
 		ja: "インタラクティブ機能スイッチ",
 		ru: "Интерактивный переключатель функций",
 		zh_TW: "互動功能開關",
 	},
-	"交互配置": {
+	交互配置: {
 		en: "Interactive configuration",
 		ja: "インタラクティブな設定",
 		ru: "Интерактивная конфигурация",
@@ -367,19 +372,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Шрифт блока кода (для подсветки кода и моноширинных шрифтов)",
 		zh_TW: "程式碼區塊字體（用於程式碼高亮和等寬字體場景）",
 	},
-	"代码块折叠插件配置": {
+	代码块折叠插件配置: {
 		en: "Code block folding plugin configuration",
 		ja: "コードブロック折りたたみプラグインの構成",
 		ru: "Конфигурация плагина сворачивания кодовых блоков",
 		zh_TW: "程式碼塊折疊插件配置",
 	},
-	"会话回放": {
+	会话回放: {
 		en: "Session replay",
 		ja: "セッションのリプレイ",
 		ru: "Повтор сеанса",
 		zh_TW: "會話回放",
 	},
-	"会话回放配置": {
+	会话回放配置: {
 		en: "Session replay configuration",
 		ja: "セッションリプレイの設定",
 		ru: "Конфигурация воспроизведения сеанса",
@@ -391,7 +396,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Смещение позиции (пикселей), настроенное на основе позиции по умолчанию (по центру непосредственно над моделью)",
 		zh_TW: "位置偏移量（px），基於預設位置（模型正上方居中）進行微調",
 	},
-	"位置配置": {
+	位置配置: {
 		en: "location configuration",
 		ja: "場所の構成",
 		ru: "конфигурация местоположения",
@@ -403,30 +408,32 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Ваш UID пользователя Bilibili",
 		zh_TW: "你的 Bilibili 用戶 UID",
 	},
-	"使用方式：\"meting\" 使用 Meting API，\"local\" 使用本地音乐列表": {
-		en: "Usage: \"meting\" uses Meting API, \"local\" uses local music list",
+	'使用方式："meting" 使用 Meting API，"local" 使用本地音乐列表': {
+		en: 'Usage: "meting" uses Meting API, "local" uses local music list',
 		ja: "使用法: 「ミーティング」は Meting API を使用し、「ローカル」はローカルの音楽リストを使用します。",
 		ru: "Использование: «meting» использует Meting API, «local» использует локальный список музыки.",
-		zh_TW: "使用方式：\"meting\" 使用 Meting API，\"local\" 使用本地音樂列表",
+		zh_TW: '使用方式："meting" 使用 Meting API，"local" 使用本地音樂列表',
 	},
-	"侧边栏位置": {
+	侧边栏位置: {
 		en: "sidebar position",
 		ja: "サイドバーの位置",
 		ru: "положение боковой панели",
 		zh_TW: "側邊欄位置",
 	},
-	"侧边栏功能": {
+	侧边栏功能: {
 		en: "Sidebar functionality",
 		ja: "サイドバー機能",
 		ru: "Функциональность боковой панели",
 		zh_TW: "側邊欄功能",
 	},
-	"侧边栏紧贴屏幕左缘（四角直角，内容区保持画布式空隙）；false = 悬浮卡片布局": {
-		en: "The sidebar is close to the left edge of the screen (the four corners are right angles, and the content area maintains a canvas-like gap); false = floating card layout",
-		ja: "サイドバーは画面の左端に近くなります (四隅は直角で、コンテンツ領域はキャンバスのような隙間を維持します)。 false = フローティングカードレイアウト",
-		ru: "Боковая панель расположена близко к левому краю экрана (четыре угла расположены под прямым углом, а область содержимого имеет зазор, похожий на холст); false = плавающий макет карты",
-		zh_TW: "側邊欄緊貼螢幕左緣（四角直角，內容區保持畫布式空隙）；false = 懸浮卡片佈局",
-	},
+	"侧边栏紧贴屏幕左缘（四角直角，内容区保持画布式空隙）；false = 悬浮卡片布局":
+		{
+			en: "The sidebar is close to the left edge of the screen (the four corners are right angles, and the content area maintains a canvas-like gap); false = floating card layout",
+			ja: "サイドバーは画面の左端に近くなります (四隅は直角で、コンテンツ領域はキャンバスのような隙間を維持します)。 false = フローティングカードレイアウト",
+			ru: "Боковая панель расположена близко к левому краю экрана (четыре угла расположены под прямым углом, а область содержимого имеет зазор, похожий на холст); false = плавающий макет карты",
+			zh_TW:
+				"側邊欄緊貼螢幕左緣（四角直角，內容區保持畫布式空隙）；false = 懸浮卡片佈局",
+		},
 	"入场/退场动画时长（ms）": {
 		en: "Entry/exit animation duration (ms)",
 		ja: "入場/退場アニメーション時間 (ミリ秒)",
@@ -445,31 +452,31 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Полноразмерная панель навигации, панель навигации занимает всю ширину экрана.",
 		zh_TW: "全寬導覽欄，導覽列佔滿螢幕寬度",
 	},
-	"全屏壁纸模式特有配置": {
+	全屏壁纸模式特有配置: {
 		en: "Full screen wallpaper mode unique configuration",
 		ja: "全画面壁紙モードの独自構成",
 		ru: "Полноэкранный режим обоев, уникальная конфигурация",
 		zh_TW: "全螢幕壁紙模式特有配置",
 	},
-	"全屏透明覆盖模式特有配置": {
+	全屏透明覆盖模式特有配置: {
 		en: "Full screen transparent coverage mode unique configuration",
 		ja: "全画面透過カバレッジモードの独自構成",
 		ru: "Полноэкранный режим прозрачного покрытия, уникальная конфигурация",
 		zh_TW: "全螢幕透明覆蓋模式特有配置",
 	},
-	"公告内容": {
+	公告内容: {
 		en: "Announcement content",
 		ja: "発表内容",
 		ru: "Содержание объявления",
 		zh_TW: "公告內容",
 	},
-	"公告标题": {
+	公告标题: {
 		en: "Announcement title",
 		ja: "お知らせタイトル",
 		ru: "Название объявления",
 		zh_TW: "公告標題",
 	},
-	"关闭广告": {
+	关闭广告: {
 		en: "Close ads",
 		ja: "広告を閉じる",
 		ru: "Закрыть объявления",
@@ -481,13 +488,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Совместимость с синтаксисом предупреждений в стиле Python-Markdown (синтаксис!!! и ???)",
 		zh_TW: "相容於 Python-Markdown 風格的 admonition 語法（!!!和???語法）",
 	},
-	"内部链接": {
+	内部链接: {
 		en: "internal link",
 		ja: "内部リンク",
 		ru: "внутренняя ссылка",
 		zh_TW: "內部連結",
 	},
-	"分享海报生成功能": {
+	分享海报生成功能: {
 		en: "Share poster generation function",
 		ja: "シェアポスター作成機能",
 		ru: "Поделиться функцией создания плакатов",
@@ -499,13 +506,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Переключатель панели навигации по категориям, отображение быстрой навигации по категориям вверху главной страницы и страницы архива.",
 		zh_TW: "分類導覽列開關，在首頁和歸檔頁頂部顯示分類快速導航",
 	},
-	"分页配置": {
+	分页配置: {
 		en: "Paging configuration",
 		ja: "ページング設定",
 		ru: "Конфигурация пейджинга",
 		zh_TW: "分頁配置",
 	},
-	"初始欢迎消息": {
+	初始欢迎消息: {
 		en: "initial welcome message",
 		ja: "最初のウェルカムメッセージ",
 		ru: "первоначальное приветственное сообщение",
@@ -523,7 +530,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Заголовок по умолчанию для зашифрованных статей (используется, когда установлен пароль, но заголовок остается пустым)",
 		zh_TW: "加密文章的預設標題（設了密碼但標題留空時使用）",
 	},
-	"加载动画": {
+	加载动画: {
 		en: "loading animation",
 		ja: "読み込みアニメーション",
 		ru: "анимация загрузки",
@@ -553,7 +560,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Прозрачность карты, от 0 до 1, чем меньше значение, тем прозрачнее.",
 		zh_TW: "卡片透明度，0-1之間，數值越小越透明",
 	},
-	"友链页面开关": {
+	友链页面开关: {
 		en: "Friend link page switch",
 		ja: "フレンドリンクページ切り替え",
 		ru: "Переключение страницы со ссылкой на друга",
@@ -565,55 +572,57 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Необязательно: Настройте значок лицензии (иконизировать имя значка).",
 		zh_TW: "可選：自訂許可證圖示（iconify 圖示名）",
 	},
-	"右侧边栏组件配置列表": {
+	右侧边栏组件配置列表: {
 		en: "Right sidebar component configuration list",
 		ja: "右サイドバーコンポーネント構成リスト",
 		ru: "Список конфигурации компонентов правой боковой панели",
 		zh_TW: "右側側邊欄組件配置列表",
 	},
-	"各区域独立字体设置（填写上方 fonts 中的 cssVariable，留空则使用全局 selected 字体）": {
-		en: "Independent font settings for each region (fill in the cssVariable in fonts above, leave it blank to use the global selected font)",
-		ja: "各地域の独立したフォント設定 (上記のフォントの cssVariable を入力し、グローバルに選択されたフォントを使用するには空白のままにします)",
-		ru: "Независимые настройки шрифта для каждого региона (заполните cssVariable в шрифтах выше, оставьте его пустым, чтобы использовать глобально выбранный шрифт)",
-		zh_TW: "各區域獨立字體設定（填寫上方 fonts 中的 cssVariable，留空則使用全域 selected 字體）",
-	},
-	"名字": {
+	"各区域独立字体设置（填写上方 fonts 中的 cssVariable，留空则使用全局 selected 字体）":
+		{
+			en: "Independent font settings for each region (fill in the cssVariable in fonts above, leave it blank to use the global selected font)",
+			ja: "各地域の独立したフォント設定 (上記のフォントの cssVariable を入力し、グローバルに選択されたフォントを使用するには空白のままにします)",
+			ru: "Независимые настройки шрифта для каждого региона (заполните cssVariable в шрифтах выше, оставьте его пустым, чтобы использовать глобально выбранный шрифт)",
+			zh_TW:
+				"各區域獨立字體設定（填寫上方 fonts 中的 cssVariable，留空則使用全域 selected 字體）",
+		},
+	名字: {
 		en: "name",
 		ja: "名前",
 		ru: "имя",
 		zh_TW: "名字",
 	},
-	"启用折叠功能": {
+	启用折叠功能: {
 		en: "Enable folding",
 		ja: "折りたたみを有効にする",
 		ru: "Включить складывание",
 		zh_TW: "啟用折疊功能",
 	},
-	"启用链接": {
+	启用链接: {
 		en: "Enable link",
 		ja: "リンクを有効にする",
 		ru: "Включить ссылку",
 		zh_TW: "啟用連結",
 	},
-	"响应式配置": {
+	响应式配置: {
 		en: "Responsive configuration",
 		ja: "レスポンシブ構成",
 		ru: "Адаптивная конфигурация",
 		zh_TW: "響應式配置",
 	},
-	"图像优化及响应式配置": {
+	图像优化及响应式配置: {
 		en: "Image optimization and responsive configuration",
 		ja: "画像の最適化と応答性の高い構成",
 		ru: "Оптимизация изображения и адаптивная конфигурация",
 		zh_TW: "影像優化及響應式配置",
 	},
-	"图标文件路径": {
+	图标文件路径: {
 		en: "Icon file path",
 		ja: "アイコンファイルのパス",
 		ru: "Путь к файлу значка",
 		zh_TW: "圖示檔案路徑",
 	},
-	"图片位置": {
+	图片位置: {
 		en: "Picture location",
 		ja: "写真の場所",
 		ru: "Расположение изображения",
@@ -625,72 +634,74 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Качество сжатия изображения (1–100), чем меньше значение, тем меньше размер, но хуже качество, рекомендуется 70–85.",
 		zh_TW: "圖片壓縮品質 (1-100)，數值越低體積越小但品質越差，建議 70-85",
 	},
-	"在导航栏显示音乐播放器入口": {
+	在导航栏显示音乐播放器入口: {
 		en: "Show music player entry in navigation bar",
 		ja: "ナビゲーション バーに音楽プレーヤーのエントリを表示する",
 		ru: "Показывать запись о музыкальном проигрывателе на панели навигации",
 		zh_TW: "在導覽列顯示音樂播放器入口",
 	},
-	"在文章列表中显示标签": {
+	在文章列表中显示标签: {
 		en: "Show tags in post list",
 		ja: "投稿リストにタグを表示する",
 		ru: "Показать теги в списке сообщений",
 		zh_TW: "在文章清單中顯示標籤",
 	},
-	"在文章详情页底部显示打赏按钮": {
+	在文章详情页底部显示打赏按钮: {
 		en: "Display a reward button at the bottom of the article details page",
 		ja: "記事詳細ページの下部に報酬ボタンを表示します",
 		ru: "Отображение кнопки вознаграждения внизу страницы сведений о статье.",
 		zh_TW: "在文章详情页底部显示打赏按钮",
 	},
-	"在文章详情页显示": {
+	在文章详情页显示: {
 		en: "Displayed on the article details page",
 		ja: "記事詳細ページに表示されます",
 		ru: "Отображается на странице сведений о статье.",
 		zh_TW: "在文章詳情頁顯示",
 	},
-	"在文章详情页显示封面图": {
+	在文章详情页显示封面图: {
 		en: "Display cover image on article details page",
 		ja: "記事詳細ページに表紙画像を表示する",
 		ru: "Отображение обложки на странице сведений о статье",
 		zh_TW: "在文章详情页显示封面图",
 	},
-	"在移动端隐藏": {
+	在移动端隐藏: {
 		en: "Hide on mobile",
 		ja: "モバイルで非表示にする",
 		ru: "Скрыть на мобильном устройстве",
 		zh_TW: "在行動端隱藏",
 	},
-	"在非文章详情页隐藏": {
+	在非文章详情页隐藏: {
 		en: "Hide on non-article details page",
 		ja: "記事以外の詳細ページを非表示にする",
 		ru: "Скрыть на странице сведений, не относящихся к статье",
 		zh_TW: "在非文章详情页隐藏",
 	},
-	"垂直移动": {
+	垂直移动: {
 		en: "vertical movement",
 		ja: "垂直方向の動き",
 		ru: "вертикальное движение",
 		zh_TW: "垂直移動",
 	},
-	"垂直移动速度最大值": {
+	垂直移动速度最大值: {
 		en: "Maximum vertical movement speed",
 		ja: "最大垂直移動速度",
 		ru: "Максимальная скорость вертикального перемещения",
 		zh_TW: "垂直移动速度最大值",
 	},
-	"垂直移动速度最小值": {
+	垂直移动速度最小值: {
 		en: "Minimum vertical movement speed",
 		ja: "最低垂直移動速度",
 		ru: "Минимальная скорость вертикального перемещения",
 		zh_TW: "垂直移动速度最小值",
 	},
-	"壁纸模式：\"banner\" 横幅壁纸，\"fullscreen\" 全屏壁纸，\"overlay\" 全屏透明，\"none\" 纯色背景无壁纸": {
-		en: "Wallpaper mode: \"banner\" banner wallpaper, \"fullscreen\" full screen wallpaper, \"overlay\" full screen transparent, \"none\" solid color background without wallpaper",
-		ja: "壁紙モード: 「バナー」バナー壁紙、「フルスクリーン」全画面壁紙、「オーバーレイ」全画面透明、「なし」壁紙なしの単色の背景",
-		ru: "Режим обоев: баннерные обои «баннер», полноэкранные обои «полноэкранный», прозрачный полноэкранный режим «наложение», сплошной цветной фон без обоев «нет».",
-		zh_TW: "壁紙模式：\"banner\" 橫幅壁紙，\"fullscreen\" 全螢幕壁紙，\"overlay\" 全螢幕透明，\"none\" 純色背景無壁紙",
-	},
+	'壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 全屏透明，"none" 纯色背景无壁纸':
+		{
+			en: 'Wallpaper mode: "banner" banner wallpaper, "fullscreen" full screen wallpaper, "overlay" full screen transparent, "none" solid color background without wallpaper',
+			ja: "壁紙モード: 「バナー」バナー壁紙、「フルスクリーン」全画面壁紙、「オーバーレイ」全画面透明、「なし」壁紙なしの単色の背景",
+			ru: "Режим обоев: баннерные обои «баннер», полноэкранные обои «полноэкранный», прозрачный полноэкранный режим «наложение», сплошной цветной фон без обоев «нет».",
+			zh_TW:
+				'壁紙模式："banner" 橫幅壁紙，"fullscreen" 全螢幕壁紙，"overlay" 全螢幕透明，"none" 純色背景無壁紙',
+		},
 	"壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效": {
 		en: "Wallpaper carousel configuration, banner wallpaper and full-screen wallpaper sharing, only take effect when configuring multiple pictures",
 		ja: "壁紙カルーセル構成、バナー壁紙、全画面壁紙共有は、複数の写真を構成した場合にのみ有効になります。",
@@ -703,7 +714,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Карусель обоев; если он выключен, он будет отображать его случайным образом каждый раз при обновлении.",
 		zh_TW: "壁紙輪播；關閉時保持每次刷新隨機顯示一張",
 	},
-	"壁纸透明度": {
+	壁纸透明度: {
 		en: "wallpaper transparency",
 		ja: "壁紙の透明度",
 		ru: "прозрачность обоев",
@@ -721,7 +732,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Альтернативная конфигурация API (используется при сбое основного API)",
 		zh_TW: "備用 API 配置（當主 API 失敗時使用）",
 	},
-	"外部直连模型": {
+	外部直连模型: {
 		en: "External direct connection model",
 		ja: "外部直結モデル",
 		ru: "Модель внешнего прямого подключения",
@@ -733,13 +744,15 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Идентификатор разделения данных для нескольких статистических идентификаторов. Если оставить пустым, используйте идентификатор.",
 		zh_TW: "多個統計 ID 的資料分離標識，留空則使用 Id",
 	},
-	"多视频播放模式：\"order\" 顺序循环，\"random\" 随机切换（仅当 playerUrl 为数组时生效）": {
-		en: "Multi-video playback mode: \"order\" sequential loop, \"random\" random switching (only valid when playerUrl is an array)",
-		ja: "マルチビデオ再生モード：「order」シーケンシャルループ、「random」ランダムスイッチング（playerUrlが配列の場合のみ有効）",
-		ru: "Режим воспроизведения нескольких видео: последовательный цикл «по порядку», «случайное» случайное переключение (действительно только в том случае, если playerUrl является массивом)",
-		zh_TW: "多視訊播放模式：\"order\" 順序循環，\"random\" 隨機切換（僅當 playerUrl 為陣列時生效）",
-	},
-	"头像": {
+	'多视频播放模式："order" 顺序循环，"random" 随机切换（仅当 playerUrl 为数组时生效）':
+		{
+			en: 'Multi-video playback mode: "order" sequential loop, "random" random switching (only valid when playerUrl is an array)',
+			ja: "マルチビデオ再生モード：「order」シーケンシャルループ、「random」ランダムスイッチング（playerUrlが配列の場合のみ有効）",
+			ru: "Режим воспроизведения нескольких видео: последовательный цикл «по порядку», «случайное» случайное переключение (действительно только в том случае, если playerUrl является массивом)",
+			zh_TW:
+				'多視訊播放模式："order" 順序循環，"random" 隨機切換（僅當 playerUrl 為陣列時生效）',
+		},
+	头像: {
 		en: "avatar",
 		ja: "アバター",
 		ru: "аватар",
@@ -751,25 +764,25 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Время паузы после полного отображения (миллисекунды)",
 		zh_TW: "完全顯示後的暫停時間（毫秒）",
 	},
-	"完全替换默认菜单项": {
+	完全替换默认菜单项: {
 		en: "Completely replace default menu items",
 		ja: "デフォルトのメニュー項目を完全に置き換えます",
 		ru: "Полностью заменить пункты меню по умолчанию",
 		zh_TW: "完全替換預設選單項",
 	},
-	"容器宽度": {
+	容器宽度: {
 		en: "Container width",
 		ja: "コンテナ幅",
 		ru: "Ширина контейнера",
 		zh_TW: "容器寬度",
 	},
-	"容器高度": {
+	容器高度: {
 		en: "container height",
 		ja: "コンテナの高さ",
 		ru: "высота контейнера",
 		zh_TW: "容器高度",
 	},
-	"对访问者隐藏主题色选择器": {
+	对访问者隐藏主题色选择器: {
 		en: "Hide theme color picker from visitors",
 		ja: "テーマカラーピッカーを訪問者から非表示にする",
 		ru: "Скрыть палитру цветов темы от посетителей",
@@ -781,49 +794,52 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Размытие диалога: когда всплывающее окно/ящик открывается, слой маски размывает фон.",
 		zh_TW: "對話方塊模糊：彈跳窗/抽屜打開時，遮罩層做背景模糊",
 	},
-	"导航栏Logo": {
+	导航栏Logo: {
 		en: "Navigation bar logo",
 		ja: "ナビゲーションバーのロゴ",
 		ru: "Логотип панели навигации",
 		zh_TW: "導覽列Logo",
 	},
-	"导航栏固定在顶部并始终可见": {
+	导航栏固定在顶部并始终可见: {
 		en: "Navigation bar is fixed at the top and always visible",
 		ja: "ナビゲーション バーは上部に固定され、常に表示されます。",
 		ru: "Панель навигации зафиксирована вверху и всегда видна.",
 		zh_TW: "導航列固定在頂部並且始終可見",
 	},
-	"导航栏图标和标题跟随主题色": {
+	导航栏图标和标题跟随主题色: {
 		en: "The navigation bar icon and title follow the theme color",
 		ja: "ナビゲーション バーのアイコンとタイトルはテーマの色に従います",
 		ru: "Значок и заголовок панели навигации соответствуют цвету темы.",
 		zh_TW: "導航列圖示和標題跟隨主題色",
 	},
-	"导航栏标题": {
+	导航栏标题: {
 		en: "Navigation bar title",
 		ja: "ナビゲーションバーのタイトル",
 		ru: "Название панели навигации",
 		zh_TW: "導覽列標題",
 	},
-	"导航栏标题字体": {
+	导航栏标题字体: {
 		en: "Navigation bar title font",
 		ja: "ナビゲーションバーのタイトルフォント",
 		ru: "Шрифт заголовка панели навигации",
 		zh_TW: "導覽列標題字體",
 	},
-	"导航栏模式：attached=紧贴模式（导航栏紧贴页面顶部），detached=分离模式（导航栏上部距离边缘有间隔）": {
-		en: "Navigation bar mode: attached=cling mode (the navigation bar is close to the top of the page), detached=detached mode (the upper part of the navigation bar is spaced from the edge)",
-		ja: "ナビゲーション バー モード:attached=密着モード (ナビゲーション バーがページの上部に近い)、detached=分離モード (ナビゲーション バーの上部が端から離れている)",
-		ru: "Режим панели навигации: Attached=режим прилипания (панель навигации расположена близко к верху страницы), detached=отсоединенный режим (верхняя часть панели навигации отстоит от края)",
-		zh_TW: "導覽列模式：attached=緊貼模式（導覽列緊貼頁面頂部），detached=分離模式（導覽列上部距離邊緣有間隔）",
-	},
-	"导航栏透明模式：\"semi\" 半透明，\"full\" 完全透明，\"semifull\" 动态透明": {
-		en: "Navigation bar transparency mode: \"semi\" semi-transparent, \"full\" fully transparent, \"semifull\" dynamic transparency",
+	"导航栏模式：attached=紧贴模式（导航栏紧贴页面顶部），detached=分离模式（导航栏上部距离边缘有间隔）":
+		{
+			en: "Navigation bar mode: attached=cling mode (the navigation bar is close to the top of the page), detached=detached mode (the upper part of the navigation bar is spaced from the edge)",
+			ja: "ナビゲーション バー モード:attached=密着モード (ナビゲーション バーがページの上部に近い)、detached=分離モード (ナビゲーション バーの上部が端から離れている)",
+			ru: "Режим панели навигации: Attached=режим прилипания (панель навигации расположена близко к верху страницы), detached=отсоединенный режим (верхняя часть панели навигации отстоит от края)",
+			zh_TW:
+				"導覽列模式：attached=緊貼模式（導覽列緊貼頁面頂部），detached=分離模式（導覽列上部距離邊緣有間隔）",
+		},
+	'导航栏透明模式："semi" 半透明，"full" 完全透明，"semifull" 动态透明': {
+		en: 'Navigation bar transparency mode: "semi" semi-transparent, "full" fully transparent, "semifull" dynamic transparency',
 		ja: "ナビゲーション バーの透明度モード: 「セミ」半透明、「フル」完全透明、「セミフル」動的透明度",
 		ru: "Режим прозрачности панели навигации: «полу» полупрозрачный, «полный» полностью прозрачный, «полуполная» динамическая прозрачность.",
-		zh_TW: "導覽列透明模式：\"semi\" 半透明，\"full\" 完全透明，\"semifull\" 動態透明",
+		zh_TW:
+			'導覽列透明模式："semi" 半透明，"full" 完全透明，"semifull" 動態透明',
 	},
-	"导航栏配置": {
+	导航栏配置: {
 		en: "Navigation bar configuration",
 		ja: "ナビゲーションバーの構成",
 		ru: "Конфигурация панели навигации",
@@ -835,19 +851,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Выравнивание меню навигации, по левому краю: по левому краю, по центру: по центру",
 		zh_TW: "導覽選單對齊方式，left：左對齊，center：居中",
 	},
-	"封面图API列表": {
+	封面图API列表: {
 		en: "Cover image API list",
 		ja: "表紙画像API一覧",
 		ru: "Список API изображений на обложке",
 		zh_TW: "封面圖API列表",
 	},
-	"尺寸配置": {
+	尺寸配置: {
 		en: "Size configuration",
 		ja: "サイズ構成",
 		ru: "Конфигурация размера",
 		zh_TW: "尺寸配置",
 	},
-	"层级": {
+	层级: {
 		en: "Hierarchy",
 		ja: "階層",
 		ru: "Иерархия",
@@ -865,7 +881,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Уровень, обеспечивающий отображение цветущей вишни на соответствующем уровне.",
 		zh_TW: "層級，確保櫻花在適當的層級顯示",
 	},
-	"左侧边栏组件配置列表": {
+	左侧边栏组件配置列表: {
 		en: "Left sidebar component configuration list",
 		ja: "左側のサイドバーコンポーネント構成リスト",
 		ru: "Список конфигурации компонентов левой боковой панели",
@@ -877,7 +893,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Какая боковая панель отображается в версии для планшета (769–1279 пикселей) вступает в силу только в том случае, если позиция равна обеим",
 		zh_TW: "平板端(769-1279px)顯示哪側側邊欄，僅position為both時生效",
 	},
-	"年度文章热力图": {
+	年度文章热力图: {
 		en: "Annual article heat map",
 		ja: "年次記事ヒートマップ",
 		ru: "Тепловая карта годовой статьи",
@@ -895,7 +911,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "На странице архива сворачиваются статьи не последних лет. Если этот параметр отключен, все годы будут расширены по умолчанию.",
 		zh_TW: "歸檔頁折疊非最新年份文章，停用後預設展開全部年份",
 	},
-	"当代码行数超过15行时显示折叠按钮": {
+	当代码行数超过15行时显示折叠按钮: {
 		en: "Display a collapse button when the number of lines of code exceeds 15",
 		ja: "コード行数が 15 行を超える場合に折りたたみボタンを表示する",
 		ru: "Отображение кнопки свертывания, когда количество строк кода превышает 15.",
@@ -919,19 +935,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Интервал переключения анимации в режиме ожидания (миллисекунды)",
 		zh_TW: "待機動畫切換間隔（毫秒）",
 	},
-	"待机动画列表": {
+	待机动画列表: {
 		en: "Standby animation list",
 		ja: "待機アニメ一覧",
 		ru: "Список анимации в режиме ожидания",
 		zh_TW: "待機動畫列表",
 	},
-	"循环提示内容": {
+	循环提示内容: {
 		en: "Loop prompt content",
 		ja: "プロンプトコンテンツをループする",
 		ru: "Зацикливание содержимого подсказки",
 		zh_TW: "循環提示內容",
 	},
-	"打字机效果": {
+	打字机效果: {
 		en: "typewriter effect",
 		ja: "タイプライター効果",
 		ru: "эффект пишущей машинки",
@@ -943,19 +959,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Скорость набора текста (миллисекунды)",
 		zh_TW: "打字速度（毫秒）",
 	},
-	"打赏方式列表": {
+	打赏方式列表: {
 		en: "List of tipping methods",
 		ja: "チップ方法一覧",
 		ru: "Список методов чаевых",
 		zh_TW: "打賞方式列表",
 	},
-	"打赏用途说明": {
+	打赏用途说明: {
 		en: "Instructions for the purpose of tipping",
 		ja: "チップを渡すための指示",
 		ru: "Инструкция по чаевым",
 		zh_TW: "打賞用途說明",
 	},
-	"打赏者列表": {
+	打赏者列表: {
 		en: "List of tippers",
 		ja: "予想屋一覧",
 		ru: "Список самосвалов",
@@ -967,13 +983,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Список самосвалов (необязательно)",
 		zh_TW: "打賞者清單（可選）",
 	},
-	"打赏页面开关": {
+	打赏页面开关: {
 		en: "Reward page switch",
 		ja: "報酬ページ切り替え",
 		ru: "Переключение страницы вознаграждения",
 		zh_TW: "打賞頁面開關",
 	},
-	"折叠时显示前8行": {
+	折叠时显示前8行: {
 		en: "Show first 8 rows when collapsed",
 		ja: "折りたたんだときに最初の 8 行を表示",
 		ru: "Показывать первые 8 строк в свернутом виде",
@@ -997,7 +1013,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Интервал быстрого переключения пузырьков (мс)",
 		zh_TW: "提示氣泡切換間隔（ms）",
 	},
-	"提示气泡配置": {
+	提示气泡配置: {
 		en: "Prompt bubble configuration",
 		ja: "プロンプトバブル設定",
 		ru: "Быстрая настройка пузырька",
@@ -1021,7 +1037,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Путь к изображению кода платежа (необходимо разместить в общедоступном каталоге)",
 		zh_TW: "收款碼圖片路徑（需放在 public 目錄下）",
 	},
-	"收集浏览器性能指标": {
+	收集浏览器性能指标: {
 		en: "Collect browser performance metrics",
 		ja: "ブラウザのパフォーマンス指標を収集する",
 		ru: "Собирайте показатели производительности браузера",
@@ -1051,13 +1067,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Время отображения текста (миллисекунды)",
 		zh_TW: "文字顯示時間（毫秒）",
 	},
-	"文章内容页配置": {
+	文章内容页配置: {
 		en: "Article content page configuration",
 		ja: "記事コンテンツページの構成",
 		ru: "Конфигурация страницы содержания статьи",
 		zh_TW: "文章內容頁配置",
 	},
-	"文章列表布局配置": {
+	文章列表布局配置: {
 		en: "Article list layout configuration",
 		ja: "記事リストのレイアウト構成",
 		ru: "Настройка макета списка статей",
@@ -1069,13 +1085,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Во введении к статье отображается количество строк. Если установлено значение 0, оно не будет усекаться.",
 		zh_TW: "文章簡介顯示行數，設為 0 則不截斷",
 	},
-	"文章访问量统计功能": {
+	文章访问量统计功能: {
 		en: "Article traffic statistics function",
 		ja: "記事トラフィック統計機能",
 		ru: "Функция статистики трафика статей",
 		zh_TW: "文章訪問量統計功能",
 	},
-	"文章详情页保持双侧栏显示": {
+	文章详情页保持双侧栏显示: {
 		en: "Article details page maintains double sidebar display",
 		ja: "記事詳細ページは二重サイドバー表示を維持します",
 		ru: "Страница сведений о статье поддерживает отображение двойной боковой панели.",
@@ -1087,25 +1103,25 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Скройте боковую панель на странице сведений о статье. Если установлено значение true, оно будет отображаться только на страницах, не являющихся статьями, например на домашней странице.",
 		zh_TW: "文章詳情頁隱藏側邊欄，設為 true 則只在首頁等非文章頁顯示",
 	},
-	"文章过期阈值（天数），超过此天数才显示\"上次编辑\"卡片": {
-		en: "Article expiration threshold (number of days), the \"Last Edited\" card will be displayed only after this number of days",
+	'文章过期阈值（天数），超过此天数才显示"上次编辑"卡片': {
+		en: 'Article expiration threshold (number of days), the "Last Edited" card will be displayed only after this number of days',
 		ja: "記事の有効期限のしきい値 (日数)。「最終編集」カードはこの日数が経過した後にのみ表示されます。",
 		ru: "Порог срока действия статьи (количество дней), карточка «Последнее редактирование» будет отображаться только по истечении этого количества дней.",
-		zh_TW: "文章過期閾值（天數），超過此天數才顯示\"上次編輯\"卡片",
+		zh_TW: '文章過期閾值（天數），超過此天數才顯示"上次編輯"卡片',
 	},
-	"文章页底部的\"上次编辑时间\"卡片开关": {
-		en: "\"Last edited time\" card switch at the bottom of the article page",
+	'文章页底部的"上次编辑时间"卡片开关': {
+		en: '"Last edited time" card switch at the bottom of the article page',
 		ja: "記事ページ下部の「最終編集日時」カードスイッチ",
 		ru: "Переключатель карточки «Время последнего редактирования» внизу страницы статьи.",
-		zh_TW: "文章頁底部的\"上次編輯時間\"卡片開關",
+		zh_TW: '文章頁底部的"上次編輯時間"卡片開關',
 	},
-	"文章顶部许可证信息显示": {
+	文章顶部许可证信息显示: {
 		en: "License information displayed at the top of the article",
 		ja: "記事上部に表示されるライセンス情報",
 		ru: "Информация о лицензии отображается в верхней части статьи.",
 		zh_TW: "文章頂部許可證資訊顯示",
 	},
-	"旋转速度": {
+	旋转速度: {
 		en: "Rotation speed",
 		ja: "回転速度",
 		ru: "Скорость вращения",
@@ -1117,12 +1133,14 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Формат времени: поддерживает заполнитель ГГГГ/ММ/ДД/ЧЧ/мм/сс,",
 		zh_TW: "時間格式：支援 YYYY / MM / DD / HH / mm / ss 佔位符，",
 	},
-	"显示位置 bottom-left，bottom-right，top-left，top-right，注意：在右下角可能会挡住返回顶部按钮": {
-		en: "Display position bottom-left, bottom-right, top-left, top-right, note: the return to top button may be blocked in the lower right corner",
-		ja: "表示位置 左下、右下、左上、右上、注: トップに戻るボタンが右下隅でブロックされている場合があります",
-		ru: "Положение дисплея: слева внизу, справа внизу, слева вверху, справа вверху. Примечание: кнопка возврата наверх может быть заблокирована в правом нижнем углу.",
-		zh_TW: "顯示位置 bottom-left，bottom-right，top-left，top-right，注意：在右下角可能會擋住返回頂部按鈕",
-	},
+	"显示位置 bottom-left，bottom-right，top-left，top-right，注意：在右下角可能会挡住返回顶部按钮":
+		{
+			en: "Display position bottom-left, bottom-right, top-left, top-right, note: the return to top button may be blocked in the lower right corner",
+			ja: "表示位置 左下、右下、左上、右上、注: トップに戻るボタンが右下隅でブロックされている場合があります",
+			ru: "Положение дисплея: слева внизу, справа внизу, слева вверху, справа вверху. Примечание: кнопка возврата наверх может быть заблокирована в правом нижнем углу.",
+			zh_TW:
+				"顯示位置 bottom-left，bottom-right，top-left，top-right，注意：在右下角可能會擋住返回頂部按鈕",
+		},
 	"显示位置：bottom-left 或 bottom-right": {
 		en: "Display position: bottom-left or bottom-right",
 		ja: "表示位置：左下または右下",
@@ -1147,11 +1165,11 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Имя темы, введенное в исходный код PlantUML в темном режиме (соответствует `!theme <name>`)",
 		zh_TW: "暗色模式下注入 PlantUML 原始碼的主題名（對應 `!theme <name>`）",
 	},
-	"未能识别的构建平台回退显示文本,可自定义,默认值为\"Unknown CI\"": {
-		en: "The unrecognized build platform fallback display text can be customized, and the default value is \"Unknown CI\"",
+	'未能识别的构建平台回退显示文本,可自定义,默认值为"Unknown CI"': {
+		en: 'The unrecognized build platform fallback display text can be customized, and the default value is "Unknown CI"',
 		ja: "認識されないビルド プラットフォームのフォールバック表示テキストはカスタマイズでき、デフォルト値は「不明な CI」です。",
 		ru: "Текст отображения резервной версии нераспознанной платформы сборки можно настроить, значение по умолчанию — «Неизвестный CI».",
-		zh_TW: "未能識別的建置平台回退顯示文字,可自訂,預設值為\"Unknown CI\"",
+		zh_TW: '未能識別的建置平台回退顯示文字,可自訂,預設值為"Unknown CI"',
 	},
 	"未能识别的构建平台回退显示文本，可自定义": {
 		en: "Unrecognized build platform fallback display text, which can be customized",
@@ -1189,13 +1207,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Стратегия сокрытия, когда заголовок остается пустым (эффективна при сохранении)",
 		zh_TW: "標題留空時的兜底策略（保存時生效）",
 	},
-	"桌面端水波纹动画效果": {
+	桌面端水波纹动画效果: {
 		en: "Desktop water ripple animation effect",
 		ja: "デスクトップの水の波紋アニメーション効果",
 		ru: "Анимационный эффект ряби воды на рабочем столе",
 		zh_TW: "桌面端水波紋動畫效果",
 	},
-	"桌面端渐变过渡": {
+	桌面端渐变过渡: {
 		en: "Desktop gradient transition",
 		ja: "デスクトップのグラデーショントランジション",
 		ru: "Градиентный переход рабочего стола",
@@ -1207,7 +1225,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Фоновое изображение рабочего стола (поддерживается одно или несколько случайных изображений)",
 		zh_TW: "桌面背景圖片（支援單張或多張隨機）",
 	},
-	"模型缩放比例": {
+	模型缩放比例: {
 		en: "Model scaling",
 		ja: "モデルのスケーリング",
 		ru: "Масштабирование модели",
@@ -1219,61 +1237,61 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Конфигурация модели, поддерживает одну модель или массив (переключение нескольких моделей)",
 		zh_TW: "模型配置，支援單一模型或陣列（多模型切換）",
 	},
-	"横幅壁纸和全屏壁纸共享配置": {
+	横幅壁纸和全屏壁纸共享配置: {
 		en: "Banner wallpaper and full screen wallpaper share configuration",
 		ja: "バナー壁紙と全画面壁紙の共有設定",
 		ru: "Баннерные обои и конфигурация общего доступа к полноэкранным обоям",
 		zh_TW: "橫幅桌布和全螢幕桌布共享配置",
 	},
-	"樱花不透明度": {
+	樱花不透明度: {
 		en: "Sakura Opacity",
 		ja: "桜の不透明度",
 		ru: "Сакура Непрозрачность",
 		zh_TW: "櫻花不透明度",
 	},
-	"樱花尺寸": {
+	樱花尺寸: {
 		en: "Sakura size",
 		ja: "さくらサイズ",
 		ru: "Размер Сакуры",
 		zh_TW: "櫻花尺寸",
 	},
-	"樱花数量": {
+	樱花数量: {
 		en: "Sakura quantity",
 		ja: "さくら 個",
 		ru: "Количество Сакура",
 		zh_TW: "櫻花數量",
 	},
-	"樱花最大不透明度": {
+	樱花最大不透明度: {
 		en: "Sakura maximum opacity",
 		ja: "桜の最大不透明度",
 		ru: "Сакура максимальная непрозрачность",
 		zh_TW: "櫻花最大不透明度",
 	},
-	"樱花最大尺寸倍数": {
+	樱花最大尺寸倍数: {
 		en: "Sakura maximum size multiple",
 		ja: "さくら最大サイズ倍数",
 		ru: "Сакура максимального размера кратна",
 		zh_TW: "櫻花最大尺寸倍數",
 	},
-	"樱花最小不透明度": {
+	樱花最小不透明度: {
 		en: "Sakura minimum opacity",
 		ja: "桜の最小不透明度",
 		ru: "Сакура с минимальной непрозрачностью",
 		zh_TW: "櫻花最小不透明度",
 	},
-	"樱花最小尺寸倍数": {
+	樱花最小尺寸倍数: {
 		en: "Sakura minimum size multiple",
 		ja: "さくら最小サイズ倍数",
 		ru: "Сакура минимальный размер кратный",
 		zh_TW: "櫻花最小尺寸倍數",
 	},
-	"樱花特效": {
+	樱花特效: {
 		en: "Sakura special effects",
 		ja: "桜特撮",
 		ru: "Сакура спецэффекты",
 		zh_TW: "櫻花特效",
 	},
-	"樱花移动速度": {
+	樱花移动速度: {
 		en: "Sakura movement speed",
 		ja: "さくらの移動速度",
 		ru: "Скорость передвижения Сакуры",
@@ -1285,13 +1303,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Сакура пересекает предельное количество раз, -1 — бесконечный цикл.",
 		zh_TW: "櫻花越界限制次數，-1為無限循環",
 	},
-	"歌单/专辑/单曲 ID 或搜索关键词,默认为\"10046455237\"": {
-		en: "Playlist/album/single ID or search keyword, the default is \"10046455237\"",
+	'歌单/专辑/单曲 ID 或搜索关键词,默认为"10046455237"': {
+		en: 'Playlist/album/single ID or search keyword, the default is "10046455237"',
 		ja: "プレイリスト/アルバム/単一IDまたは検索キーワード、デフォルトは「10046455237」",
 		ru: "Список воспроизведения/альбом/отдельный идентификатор или ключевое слово поиска, значение по умолчанию: «10046455237».",
-		zh_TW: "歌單/專輯/單曲 ID 或搜尋關鍵字,預設為\"10046455237\"",
+		zh_TW: '歌單/專輯/單曲 ID 或搜尋關鍵字,預設為"10046455237"',
 	},
-	"歌词": {
+	歌词: {
 		en: "Lyrics",
 		ja: "歌詞",
 		ru: "Тексты песен",
@@ -1303,43 +1321,45 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Положительные значения сдвигаются вправо, отрицательные значения сдвигаются влево.",
 		zh_TW: "正值右移，負值左移",
 	},
-	"每页显示的文章数量": {
+	每页显示的文章数量: {
 		en: "Number of articles displayed per page",
 		ja: "ページごとに表示される記事の数",
 		ru: "Количество статей, отображаемых на странице",
 		zh_TW: "每頁顯示的文章數量",
 	},
-	"毛玻璃模糊度": {
+	毛玻璃模糊度: {
 		en: "Frosted glass haze",
 		ja: "すりガラスの曇り",
 		ru: "Матовая стеклянная дымка",
 		zh_TW: "毛玻璃模糊度",
 	},
-	"毛玻璃模糊效果，开启可能会影响页面性能，如果不开启则是半透明，请根据自己的喜好开启": {
-		en: "Frosted glass blur effect, turning it on may affect page performance. If not turned on, it will be translucent. Please turn it on according to your preference.",
-		ja: "曇りガラスのぼかし効果。オンにすると、ページのパフォーマンスに影響する可能性があります。オンにしない場合は半透明になります。お好みに応じてオンにしてください。",
-		ru: "Эффект размытия матового стекла, включение которого может повлиять на производительность страницы. Если он не включен, он будет полупрозрачным. Пожалуйста, включите его по своему усмотрению.",
-		zh_TW: "毛玻璃模糊效果，開啟可能會影響頁面效能，若不開啟則是半透明，請依照自己的喜好開啟",
-	},
-	"气泡开关": {
+	"毛玻璃模糊效果，开启可能会影响页面性能，如果不开启则是半透明，请根据自己的喜好开启":
+		{
+			en: "Frosted glass blur effect, turning it on may affect page performance. If not turned on, it will be translucent. Please turn it on according to your preference.",
+			ja: "曇りガラスのぼかし効果。オンにすると、ページのパフォーマンスに影響する可能性があります。オンにしない場合は半透明になります。お好みに応じてオンにしてください。",
+			ru: "Эффект размытия матового стекла, включение которого может повлиять на производительность страницы. Если он не включен, он будет полупрозрачным. Пожалуйста, включите его по своему усмотрению.",
+			zh_TW:
+				"毛玻璃模糊效果，開啟可能會影響頁面效能，若不開啟則是半透明，請依照自己的喜好開啟",
+		},
+	气泡开关: {
 		en: "bubble switch",
 		ja: "バブルスイッチ",
 		ru: "пузырьковый переключатель",
 		zh_TW: "氣泡開關",
 	},
-	"水平移动": {
+	水平移动: {
 		en: "horizontal movement",
 		ja: "水平移動",
 		ru: "горизонтальное движение",
 		zh_TW: "水平移動",
 	},
-	"水平移动速度最大值": {
+	水平移动速度最大值: {
 		en: "Maximum horizontal movement speed",
 		ja: "最大水平移動速度",
 		ru: "Максимальная скорость горизонтального перемещения",
 		zh_TW: "水平移動速度最大值",
 	},
-	"水平移动速度最小值": {
+	水平移动速度最小值: {
 		en: "Minimum horizontal movement speed",
 		ja: "最小水平移動速度",
 		ru: "Минимальная скорость горизонтального перемещения",
@@ -1361,9 +1381,10 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Gradient transition effect configuration, automatically enabled when the water ripple is turned off, providing a smooth transition from the bottom of the wallpaper to the background color",
 		ja: "グラデーショントランジションエフェクト構成。水の波紋がオフになると自動的に有効になり、壁紙の下部から背景色へのスムーズなトランジションを提供します。",
 		ru: "Конфигурация эффекта градиентного перехода, автоматически активируемая при отключении водной ряби, обеспечивающая плавный переход от нижней части обоев к цвету фона.",
-		zh_TW: "渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡",
+		zh_TW:
+			"渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡",
 	},
-	"渐变高度": {
+	渐变高度: {
 		en: "gradient height",
 		ja: "勾配の高さ",
 		ru: "высота градиента",
@@ -1381,67 +1402,67 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Минимальная ширина столбца каскадного потока (px), браузер автоматически рассчитывает количество столбцов в зависимости от ширины контейнера, значение по умолчанию — 240.",
 		zh_TW: "瀑布流最小列宽(px)，浏览器根据容器宽度自动计算列数，默认 240",
 	},
-	"点击时随机播放的动画列表": {
+	点击时随机播放的动画列表: {
 		en: "List of animations that play randomly when clicked",
 		ja: "クリックするとランダムに再生されるアニメーションのリスト",
 		ru: "Список анимаций, которые воспроизводятся случайным образом при нажатии",
 		zh_TW: "點擊時隨機播放的動畫列表",
 	},
-	"点击时随机显示的文字消息": {
+	点击时随机显示的文字消息: {
 		en: "A random text message displayed when clicked",
 		ja: "クリックするとランダムなテキストメッセージが表示されます",
 		ru: "Случайное текстовое сообщение, отображаемое при нажатии",
 		zh_TW: "點擊時隨機顯示的文字訊息",
 	},
-	"用户关闭公告": {
+	用户关闭公告: {
 		en: "User closes announcement",
 		ja: "ユーザーがアナウンスを終了しました",
 		ru: "Пользователь закрывает объявление",
 		zh_TW: "用戶關閉公告",
 	},
-	"用户切换布局": {
+	用户切换布局: {
 		en: "User switches layout",
 		ja: "ユーザースイッチのレイアウト",
 		ru: "Расположение пользовательских переключателей",
 		zh_TW: "使用者切換佈局",
 	},
-	"用户在设置中切换": {
+	用户在设置中切换: {
 		en: "User switches in settings",
 		ja: "ユーザー設定での切り替え",
 		ru: "Пользовательские переключатели в настройках",
 		zh_TW: "用戶在設定中切換",
 	},
-	"用户通过导航栏切换壁纸模式": {
+	用户通过导航栏切换壁纸模式: {
 		en: "User switches wallpaper mode through navigation bar",
 		ja: "ユーザーはナビゲーション バーから壁紙モードを切り替えます",
 		ru: "Пользователь переключает режим обоев через панель навигации",
 		zh_TW: "使用者透過導覽列切換壁紙模式",
 	},
-	"用户通过控制面板切换壁纸轮播": {
+	用户通过控制面板切换壁纸轮播: {
 		en: "User switches wallpaper carousel via control panel",
 		ja: "ユーザーはコントロール パネル経由で壁紙カルーセルを切り替えます",
 		ru: "Пользователь переключает карусель обоев через панель управления",
 		zh_TW: "使用者透過控制面板切換壁紙輪播",
 	},
-	"用户通过控制面板切换横幅标题显示": {
+	用户通过控制面板切换横幅标题显示: {
 		en: "User switches banner title display via control panel",
 		ja: "ユーザーはコントロール パネルを介してバナー タイトル表示を切り替えます",
 		ru: "Пользователь переключает отображение заголовка баннера через панель управления",
 		zh_TW: "使用者透過控制面板切換橫幅標題顯示",
 	},
-	"用户通过控制面板切换水波纹动画": {
+	用户通过控制面板切换水波纹动画: {
 		en: "The user switches the water ripple animation through the control panel",
 		ja: "ユーザーはコントロールパネルを通じて水の波紋アニメーションを切り替えます",
 		ru: "Пользователь переключает анимацию водной ряби через панель управления.",
 		zh_TW: "使用者透過控制面板切換水波紋動畫",
 	},
-	"用户通过控制面板切换渐变过渡": {
+	用户通过控制面板切换渐变过渡: {
 		en: "User switches gradient transition via control panel",
 		ja: "ユーザーはコントロールパネル経由でグラデーショントランジションを切り替えます",
 		ru: "Пользователь переключает градиентный переход через панель управления",
 		zh_TW: "使用者透過控制面板切換漸變過渡",
 	},
-	"用户通过控制面板调整全屏透明模式参数": {
+	用户通过控制面板调整全屏透明模式参数: {
 		en: "Users can adjust full-screen transparency mode parameters through the control panel",
 		ja: "ユーザーはコントロール パネルから全画面透明モードのパラメータを調整できます",
 		ru: "Пользователи могут настроить параметры полноэкранного режима прозрачности через панель управления.",
@@ -1465,37 +1486,37 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Переключение страниц плана группы фанатов, включая последующие фильмы, игры, книги и музыку.",
 		zh_TW: "番組計畫頁面開關，含追番、遊戲、書籍和音樂",
 	},
-	"相册列表": {
+	相册列表: {
 		en: "Album list",
 		ja: "アルバムリスト",
 		ru: "Список альбомов",
 		zh_TW: "相簿列表",
 	},
-	"相册页面开关": {
+	相册页面开关: {
 		en: "Album page switch",
 		ja: "アルバムページ切り替え",
 		ru: "Переключение страниц альбома",
 		zh_TW: "相簿頁面開關",
 	},
-	"移动端底部组件配置列表": {
+	移动端底部组件配置列表: {
 		en: "Mobile terminal bottom component configuration list",
 		ja: "モバイル端末下部コンポーネント構成一覧",
 		ru: "Список конфигурации нижнего компонента мобильного терминала",
 		zh_TW: "行動端底部組件配置列表",
 	},
-	"移动端断点": {
+	移动端断点: {
 		en: "Mobile breakpoints",
 		ja: "モバイルブレークポイント",
 		ru: "Мобильные точки останова",
 		zh_TW: "行動端斷點",
 	},
-	"移动端水波纹动画效果": {
+	移动端水波纹动画效果: {
 		en: "Mobile water ripple animation effect",
 		ja: "モバイルの水の波紋アニメーション効果",
 		ru: "Мобильный анимационный эффект водной ряби",
 		zh_TW: "移動端水波紋動畫效果",
 	},
-	"移动端渐变过渡": {
+	移动端渐变过渡: {
 		en: "Mobile gradient transition",
 		ja: "モバイルグラデーショントランジション",
 		ru: "Мобильный градиентный переход",
@@ -1519,13 +1540,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "URL-адрес сайта",
 		zh_TW: "網站 URL",
 	},
-	"站点关键词": {
+	站点关键词: {
 		en: "Site keywords",
 		ja: "サイトのキーワード",
 		ru: "Ключевые слова сайта",
 		zh_TW: "網站關鍵字",
 	},
-	"站点副标题": {
+	站点副标题: {
 		en: "Site subtitle",
 		ja: "サイトのサブタイトル",
 		ru: "Подзаголовок сайта",
@@ -1537,7 +1558,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Дата начала работы сайта. Используется для подсчета рабочих дней.",
 		zh_TW: "站點開始日期，用於統計運行天數",
 	},
-	"站点描述": {
+	站点描述: {
 		en: "site description",
 		ja: "サイトの説明",
 		ru: "описание сайта",
@@ -1547,9 +1568,10 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Site time zone (IANA time zone string), used to format the build date and time in bangumi, rss, etc..",
 		ja: "サイトのタイム ゾーン (IANA タイム ゾーン文字列)。bangumi、rss などでビルド日時をフォーマットするために使用されます。",
 		ru: "Часовой пояс сайта (строка часового пояса IANA), используется для форматирования даты и времени сборки в Bangumi, RSS и т. д.",
-		zh_TW: "站點時區（IANA 時區字串），用於格式化bangumi、rss裡的建置日期時間等等..",
+		zh_TW:
+			"站點時區（IANA 時區字串），用於格式化bangumi、rss裡的建置日期時間等等..",
 	},
-	"站点标题": {
+	站点标题: {
 		en: "site title",
 		ja: "サイトタイトル",
 		ru: "название сайта",
@@ -1565,9 +1587,10 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Type: song=single, playlist=song list, album=album, search=search, artist=artist",
 		ja: "タイプ: 曲 = シングル、プレイリスト = 曲リスト、アルバム = アルバム、検索 = 検索、アーティスト = アーティスト",
 		ru: "Тип: песня=сингл, плейлист=список песен, альбом=альбом, поиск=поиск, исполнитель=исполнитель.",
-		zh_TW: "類型：song=單曲, playlist=歌單, album=專輯, search=搜尋, artist=藝術家",
+		zh_TW:
+			"類型：song=單曲, playlist=歌單, album=專輯, search=搜尋, artist=藝術家",
 	},
-	"组件专属配置": {
+	组件专属配置: {
 		en: "Component specific configuration",
 		ja: "コンポーネント固有の構成",
 		ru: "Конфигурация конкретного компонента",
@@ -1579,19 +1602,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Конфигурация для конкретного компонента (рекламный контент настраивается непосредственно здесь)",
 		zh_TW: "元件專屬配置（廣告內容直接在此配置）",
 	},
-	"组件位置": {
+	组件位置: {
 		en: "Component location",
 		ja: "コンポーネントの位置",
 		ru: "Расположение компонента",
 		zh_TW: "組件位置",
 	},
-	"组件内边距配置": {
+	组件内边距配置: {
 		en: "Component padding configuration",
 		ja: "コンポーネントのパディング設定",
 		ru: "Конфигурация заполнения компонента",
 		zh_TW: "組件內邊距配置",
 	},
-	"组件标题": {
+	组件标题: {
 		en: "Component title",
 		ja: "コンポーネントのタイトル",
 		ru: "Название компонента",
@@ -1621,11 +1644,11 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Идентификатор пользователя музыки NetEase Cloud, используемый для настройки музыкальной страницы, в настоящее время поддерживает только NetEase Cloud.",
 		zh_TW: "網易雲音樂用戶ID,用來給music頁面配置，目前僅支援網易雲",
 	},
-	"网格布局配置，仅在 defaultMode 为 \"grid\" 或允许切换布局时生效": {
-		en: "Grid layout configuration, only effective when defaultMode is \"grid\" or layout switching is allowed",
+	'网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效': {
+		en: 'Grid layout configuration, only effective when defaultMode is "grid" or layout switching is allowed',
 		ja: "グリッド レイアウト構成。defaultMode が「グリッド」であるか、レイアウトの切り替えが許可されている場合にのみ有効です。",
 		ru: "Конфигурация макета сетки эффективна только в том случае, если defaultMode имеет значение «сетка» или разрешено переключение макета.",
-		zh_TW: "網格佈局配置，僅在 defaultMode 為 \"grid\" 或允許切換佈局時生效",
+		zh_TW: '網格佈局配置，僅在 defaultMode 為 "grid" 或允許切換佈局時生效',
 	},
 	"网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数": {
 		en: "Minimum width of grid mode card (px), the browser automatically calculates the number of columns based on the width of the container",
@@ -1633,37 +1656,37 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Минимальная ширина карты режима сетки (px). Браузер автоматически рассчитывает количество столбцов в зависимости от ширины контейнера.",
 		zh_TW: "網格模式卡片最小寬度(px)，瀏覽器根據容器寬度自動計算列數",
 	},
-	"网站Card样式配置": {
+	网站Card样式配置: {
 		en: "Website Card style configuration",
 		ja: "Website Card style configuration",
 		ru: "Конфигурация стиля карточки веб-сайта",
 		zh_TW: "網站Card樣式配置",
 	},
-	"网站录屏功能": {
+	网站录屏功能: {
 		en: "Website screen recording function",
 		ja: "Website screen recording function",
 		ru: "Функция записи экрана веб-сайта",
 		zh_TW: "網站錄影功能",
 	},
-	"背景图": {
+	背景图: {
 		en: "Background image",
 		ja: "背景画像",
 		ru: "Фоновое изображение",
 		zh_TW: "背景圖",
 	},
-	"背景图片配置": {
+	背景图片配置: {
 		en: "Background image configuration",
 		ja: "Background image configuration",
 		ru: "Конфигурация фонового изображения",
 		zh_TW: "背景圖片配置",
 	},
-	"背景模糊度": {
+	背景模糊度: {
 		en: "background blur",
 		ja: "背景ぼかし",
 		ru: "размытие фона",
 		zh_TW: "背景模糊度",
 	},
-	"背景视频播放地址": {
+	背景视频播放地址: {
 		en: "Background video playback address",
 		ja: "Background video playback address",
 		ru: "Адрес фонового воспроизведения видео",
@@ -1681,7 +1704,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Настройте адрес SDK JS, чтобы предотвратить загрязнение DNS. Оставьте это поле пустым, чтобы использовать адрес по умолчанию.",
 		zh_TW: "自訂 SDK JS 位址，防止 DNS 污染，留空使用預設位址",
 	},
-	"自定义字体功能": {
+	自定义字体功能: {
 		en: "Custom font function",
 		ja: "カスタムフォント機能",
 		ru: "Функция пользовательского шрифта",
@@ -1741,13 +1764,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Получить местоположение ввода системы комментариев Giscus",
 		zh_TW: "取得 Giscus 評論系統輸入位置",
 	},
-	"菜单对齐方式": {
+	菜单对齐方式: {
 		en: "Menu alignment",
 		ja: "メニューの配置",
 		ru: "Выравнивание меню",
 		zh_TW: "選單對齊方式",
 	},
-	"菜单配置": {
+	菜单配置: {
 		en: "Menu configuration",
 		ja: "メニュー構成",
 		ru: "Конфигурация меню",
@@ -1759,7 +1782,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Конфигурация подписки (RSS/Atom)",
 		zh_TW: "訂閱 (RSS / Atom) 配置",
 	},
-	"订阅条目内容模式": {
+	订阅条目内容模式: {
 		en: "Subscription item content pattern",
 		ja: "サブスクリプションアイテムのコンテンツパターン",
 		ru: "Шаблон содержимого элемента подписки",
@@ -1771,13 +1794,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Токен аутентификации (необязательно)",
 		zh_TW: "認證 token（可選）",
 	},
-	"让卡片风格跟随主题色相": {
+	让卡片风格跟随主题色相: {
 		en: "Let the card style follow the theme hue",
 		ja: "カードのスタイルをテーマの色合いに沿ったものにする",
 		ru: "Пусть стиль карты соответствует оттенку темы",
 		zh_TW: "讓卡片風格跟隨主題色相",
 	},
-	"许可证名称及链接": {
+	许可证名称及链接: {
 		en: "License name and link",
 		ja: "ライセンス名とリンク",
 		ru: "Название лицензии и ссылка",
@@ -1837,43 +1860,45 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Режим входа в комментарии. Необязательные значения следующие:",
 		zh_TW: "評論登入模式。可選值如下",
 	},
-	"评论系统类型: none, twikoo, waline, giscus, disqus, artalk，默认为none，即不启用评论系统": {
-		en: "Comment system type: none, twikoo, waline, giscus, disqus, artalk. The default is none, which means the comment system is not enabled.",
-		ja: "Comment system type: none, twikoo, waline, giscus, disqus, artalk. The default is none, which means the comment system is not enabled.",
-		ru: "Тип системы комментариев: нет, twikoo, waline, giscus, disqus, artalk. По умолчанию установлено значение «нет», что означает, что система комментариев не включена.",
-		zh_TW: "评论系统类型: none, twikoo, waline, giscus, disqus, artalk，默认为none，即不启用评论系统",
-	},
-	"该组件": {
+	"评论系统类型: none, twikoo, waline, giscus, disqus, artalk，默认为none，即不启用评论系统":
+		{
+			en: "Comment system type: none, twikoo, waline, giscus, disqus, artalk. The default is none, which means the comment system is not enabled.",
+			ja: "Comment system type: none, twikoo, waline, giscus, disqus, artalk. The default is none, which means the comment system is not enabled.",
+			ru: "Тип системы комментариев: нет, twikoo, waline, giscus, disqus, artalk. По умолчанию установлено значение «нет», что означает, что система комментариев не включена.",
+			zh_TW:
+				"评论系统类型: none, twikoo, waline, giscus, disqus, artalk，默认为none，即不启用评论系统",
+		},
+	该组件: {
 		en: "The component",
 		ja: "コンポーネント",
 		ru: "Компонент",
 		zh_TW: "該組件",
 	},
-	"详情页地址": {
+	详情页地址: {
 		en: "Details page address",
 		ja: "詳細ページのアドレス",
 		ru: "Адрес страницы с подробностями",
 		zh_TW: "詳情頁網址",
 	},
-	"语言徽章插件": {
+	语言徽章插件: {
 		en: "Language badge plugin",
 		ja: "言語バッジプラグイン",
 		ru: "Плагин языкового значка",
 		zh_TW: "語言徽章插件",
 	},
-	"语言徽章插件配置": {
+	语言徽章插件配置: {
 		en: "Language badge plugin configuration",
 		ja: "言語バッジプラグインの設定",
 		ru: "Конфигурация плагина языкового значка",
 		zh_TW: "語言徽章插件配置",
 	},
-	"距离下边缘0px": {
+	距离下边缘0px: {
 		en: "0px from bottom edge",
 		ja: "下端から0px",
 		ru: "0 пикселей от нижнего края",
 		zh_TW: "距離下緣0px",
 	},
-	"距离边缘0px": {
+	距离边缘0px: {
 		en: "0px from edge",
 		ja: "端から0px",
 		ru: "0 пикселей от края",
@@ -1885,13 +1910,13 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Интервал переключения карусели (миллисекунды)",
 		zh_TW: "輪播切換間隔（毫秒）",
 	},
-	"软件推荐页面开关": {
+	软件推荐页面开关: {
 		en: "Software recommendation page switch",
 		ja: "ソフトウェア推奨ページ切り替え",
 		ru: "Переключение страницы рекомендаций по программному обеспечению",
 		zh_TW: "軟體推薦頁面開關",
 	},
-	"输出图片格式": {
+	输出图片格式: {
 		en: "Output picture format",
 		ja: "出力画像フォーマット",
 		ru: "Выходной формат изображения",
@@ -1901,13 +1926,15 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Transition effects: 'fade' gradient | 'zoom' zoom | 'slide' slide | 'kenburns' carousel",
 		ja: "トランジション効果: 'フェード' グラデーション | 'ズーム' ズーム | 'スライド' スライド | 「ケンバーンズ」メリーゴーランド",
 		ru: "Эффекты перехода: градиент «затухания» | «зум» зум | слайд «слайд» | карусель «Кенбернс»",
-		zh_TW: "過渡效果: 'fade' 漸層 | 'zoom' 縮放 | 'slide' 滑動 | 'kenburns' 旋轉木馬",
+		zh_TW:
+			"過渡效果: 'fade' 漸層 | 'zoom' 縮放 | 'slide' 滑動 | 'kenburns' 旋轉木馬",
 	},
 	"连续圆角（squircle）：默认关闭——影响性能，且部分环境下会导致渲染失败": {
 		en: "Continuous fillet (squircle): turned off by default - affects performance, and may cause rendering failure in some environments",
 		ja: "連続フィレット (スクイクル): デフォルトではオフになっています - パフォーマンスに影響し、一部の環境ではレンダリング エラーが発生する可能性があります",
 		ru: "Непрерывное скругление (квадрик): по умолчанию отключено — влияет на производительность и может привести к сбою рендеринга в некоторых средах.",
-		zh_TW: "連續圓角（squircle）：預設為關閉－影響效能，且部分環境會導致渲染失敗",
+		zh_TW:
+			"連續圓角（squircle）：預設為關閉－影響效能，且部分環境會導致渲染失敗",
 	},
 	"追番配置（Bilibili + TMDB）": {
 		en: "Zhuifan configuration (Bilibili + TMDB)",
@@ -1915,19 +1942,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Конфигурация Чжуйфан (Билибили + TMDB)",
 		zh_TW: "追番配置（Bilibili + TMDB）",
 	},
-	"追番页面开关": {
+	追番页面开关: {
 		en: "Follow page switch",
 		ja: "ページ切り替えに従う",
 		ru: "Следовать за переключением страниц",
 		zh_TW: "追番頁面開關",
 	},
-	"追踪出站链接": {
+	追踪出站链接: {
 		en: "Track outbound links",
 		ja: "アウトバウンドリンクを追跡する",
 		ru: "Отслеживайте исходящие ссылки",
 		zh_TW: "追蹤出站連結",
 	},
-	"透明度": {
+	透明度: {
 		en: "Transparency",
 		ja: "透明性",
 		ru: "Прозрачность",
@@ -1945,19 +1972,19 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "URL-адрес ссылки",
 		zh_TW: "連結 URL",
 	},
-	"链接文本": {
+	链接文本: {
 		en: "link text",
 		ja: "リンクテキスト",
 		ru: "текст ссылки",
 		zh_TW: "連結文字",
 	},
-	"链接配置": {
+	链接配置: {
 		en: "Link configuration",
 		ja: "リンク構成",
 		ru: "Конфигурация ссылки",
 		zh_TW: "連結配置",
 	},
-	"随机封面图功能开关": {
+	随机封面图功能开关: {
 		en: "Random cover image function switch",
 		ja: "ランダム表紙画像機能スイッチ",
 		ru: "Переключатель функции случайного изображения обложки",
@@ -1969,25 +1996,28 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Конфигурация случайной сортировки, если она включена, будет игнорировать вес и выполнять случайную сортировку во время построения.",
 		zh_TW: "隨機排序配置，如果開啟，就會忽略權重，建構時進行一次隨機排序",
 	},
-	"隐私遮罩级别：\"moderate\" 会遮罩所有输入框；\"strict\" 额外遮罩页面全部文本": {
-		en: "Privacy masking level: \"moderate\" masks all input boxes; \"strict\" additionally masks all text on the page",
+	'隐私遮罩级别："moderate" 会遮罩所有输入框；"strict" 额外遮罩页面全部文本': {
+		en: 'Privacy masking level: "moderate" masks all input boxes; "strict" additionally masks all text on the page',
 		ja: "プライバシー マスキング レベル: 「中」はすべての入力ボックスをマスクします。 「strict」はさらに、ページ上のすべてのテキストをマスクします。",
 		ru: "Уровень маскировки конфиденциальности: «умеренный» маскирует все поля ввода; «строгий» дополнительно маскирует весь текст на странице.",
-		zh_TW: "隱私遮罩等級：\"moderate\" 會遮罩所有輸入框；\"strict\" 額外遮罩頁面全部文字",
+		zh_TW:
+			'隱私遮罩等級："moderate" 會遮罩所有輸入框；"strict" 額外遮罩頁面全部文字',
 	},
-	"需要排除录制的元素 CSS 选择器，例如 \".sensitive-widget\"": {
-		en: "Need to exclude recorded element CSS selectors such as \".sensitive-widget\"",
+	'需要排除录制的元素 CSS 选择器，例如 ".sensitive-widget"': {
+		en: 'Need to exclude recorded element CSS selectors such as ".sensitive-widget"',
 		ja: "「.sensitive-widget」などの記録された要素 CSS セレクターを除外する必要がある",
 		ru: "Необходимо исключить селекторы CSS записанных элементов, такие как «.sensitivity-widget».",
-		zh_TW: "需要排除已錄製的元素 CSS 選擇器，例如 \".sensitive-widget\"",
+		zh_TW: '需要排除已錄製的元素 CSS 選擇器，例如 ".sensitive-widget"',
 	},
-	"音乐平台：netease=网易云音乐, tencent=QQ音乐, kugou=酷狗音乐, xiami=虾米音乐, baidu=百度音乐": {
-		en: "Music platform: netease=Netease Cloud Music, tencent=QQ Music, kugou=Kugou Music, xiami=Xiami Music, baidu=Baidu Music",
-		ja: "音楽プラットフォーム: netease=Netease Cloud Music、tencent=QQ Music、kugou=Kugou Music、xiami=Xiami Music、baidu=Baidu Music",
-		ru: "Музыкальная платформа: netease=Netease Cloud Music, tencent=QQ Music, kugou=Kugou Music, xiami=Xiami Music, baidu=Baidu Music",
-		zh_TW: "音樂平台：netease=網易雲音樂, tencent=QQ音樂, kugou=酷狗音樂, xiami=蝦米音樂, baidu=百度音樂",
-	},
-	"音乐歌单页面开关": {
+	"音乐平台：netease=网易云音乐, tencent=QQ音乐, kugou=酷狗音乐, xiami=虾米音乐, baidu=百度音乐":
+		{
+			en: "Music platform: netease=Netease Cloud Music, tencent=QQ Music, kugou=Kugou Music, xiami=Xiami Music, baidu=Baidu Music",
+			ja: "音楽プラットフォーム: netease=Netease Cloud Music、tencent=QQ Music、kugou=Kugou Music、xiami=Xiami Music、baidu=Baidu Music",
+			ru: "Музыкальная платформа: netease=Netease Cloud Music, tencent=QQ Music, kugou=Kugou Music, xiami=Xiami Music, baidu=Baidu Music",
+			zh_TW:
+				"音樂平台：netease=網易雲音樂, tencent=QQ音樂, kugou=酷狗音樂, xiami=蝦米音樂, baidu=百度音樂",
+		},
+	音乐歌单页面开关: {
 		en: "Music playlist page switch",
 		ja: "音楽プレイリストのページ切り替え",
 		ru: "Переключение страниц музыкального плейлиста",
@@ -2005,12 +2035,14 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Анимация переключения страниц (эффективна при внутреннем переключении страниц в фоновом режиме)",
 		zh_TW: "頁面切換動畫（後台內部切頁時生效）",
 	},
-	"页面开关配置 - 控制特定页面的访问权限，设为false会返回404并自动隐藏对应的导航栏菜单项": {
-		en: "Page switch configuration - control the access permissions of specific pages. If set to false, 404 will be returned and the corresponding navigation bar menu items will be automatically hidden.",
-		ja: "ページ切り替え設定 - 特定のページのアクセス許可を制御します。 false に設定すると、404 が返され、対応するナビゲーション バーのメニュー項目が自動的に非表示になります。",
-		ru: "Конфигурация переключения страниц — контролируйте права доступа к определенным страницам. Если установлено значение false, будет возвращена ошибка 404, и соответствующие элементы меню панели навигации будут автоматически скрыты.",
-		zh_TW: "頁面開關配置 - 控制特定頁面的存取權限，設為false會傳回404並自動隱藏對應的導覽列選單項",
-	},
+	"页面开关配置 - 控制特定页面的访问权限，设为false会返回404并自动隐藏对应的导航栏菜单项":
+		{
+			en: "Page switch configuration - control the access permissions of specific pages. If set to false, 404 will be returned and the corresponding navigation bar menu items will be automatically hidden.",
+			ja: "ページ切り替え設定 - 特定のページのアクセス許可を制御します。 false に設定すると、404 が返され、対応するナビゲーション バーのメニュー項目が自動的に非表示になります。",
+			ru: "Конфигурация переключения страниц — контролируйте права доступа к определенным страницам. Если установлено значение false, будет возвращена ошибка 404, и соответствующие элементы меню панели навигации будут автоматически скрыты.",
+			zh_TW:
+				"頁面開關配置 - 控制特定頁面的存取權限，設為false會傳回404並自動隱藏對應的導覽列選單項",
+		},
 	"页面描述文本，如果留空则使用 i18n 中的翻译": {
 		en: "Page description text, if left blank the translation in i18n is used",
 		ja: "ページ説明テキスト。空白のままにすると、i18n の翻訳が使用されます。",
@@ -2029,23 +2061,24 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Заголовок страницы, если оставить пустым, используется перевод в i18n.",
 		zh_TW: "頁面標題，如果留空則使用 i18n 中的翻譯",
 	},
-	"默认布局模式：\"list\" 列表模式（单列布局），\"grid\" 网格模式（多列布局）": {
-		en: "Default layout mode: \"list\" list mode (single column layout), \"grid\" grid mode (multiple column layout)",
+	'默认布局模式："list" 列表模式（单列布局），"grid" 网格模式（多列布局）': {
+		en: 'Default layout mode: "list" list mode (single column layout), "grid" grid mode (multiple column layout)',
 		ja: "デフォルトのレイアウト モード: 「list」リスト モード (単一列レイアウト)、「grid」グリッド モード (複数列レイアウト)",
 		ru: "Режим макета по умолчанию: режим списка «список» (макет с одним столбцом), режим сетки «сетка» (макет с несколькими столбцами).",
-		zh_TW: "預設佈局模式：\"list\" 清單模式（單列佈局），\"grid\" 網格模式（多列佈局）",
+		zh_TW:
+			'預設佈局模式："list" 清單模式（單列佈局），"grid" 網格模式（多列佈局）',
 	},
-	"默认折叠长代码块": {
+	默认折叠长代码块: {
 		en: "Long code blocks are collapsed by default",
 		ja: "長いコードブロックはデフォルトで折りたたまれます",
 		ru: "Блоки длинного кода по умолчанию свернуты.",
 		zh_TW: "預設折疊長代碼塊",
 	},
-	"默认模式：\"light\" 亮色，\"dark\" 暗色，\"system\" 跟随系统": {
-		en: "Default mode: \"light\" bright color, \"dark\" dark color, \"system\" follow the system",
-		ja: "デフォルトモード: \"light\" 明るい色、\"dark\" 暗い色、\"system\" システムに従う",
+	'默认模式："light" 亮色，"dark" 暗色，"system" 跟随系统': {
+		en: 'Default mode: "light" bright color, "dark" dark color, "system" follow the system',
+		ja: 'デフォルトモード: "light" 明るい色、"dark" 暗い色、"system" システムに従う',
 		ru: "Режим по умолчанию: «светлый» яркий цвет, «темный» темный цвет, «система» следовать за системой.",
-		zh_TW: "預設模式：\"light\" 亮色，\"dark\" 暗色，\"system\" 跟隨系統",
+		zh_TW: '預設模式："light" 亮色，"dark" 暗色，"system" 跟隨系統',
 	},
 	"默认音量 (0-1)": {
 		en: "Default volume (0-1)",

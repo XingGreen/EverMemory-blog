@@ -3,6 +3,7 @@ import { onMount, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { adminConfig } from "@/config/adminConfig";
 import { backgroundWallpaper } from "@/config/backgroundWallpaper";
+import { configFieldLabel } from "@/config/configFieldLabels";
 import { editorConfig } from "@/config/editorConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -36,6 +37,7 @@ import { createZip, readZip, readZipText, textBytes } from "@/utils/zip";
 import AdminPage from "./AdminPage.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import DeleteConfirmModal from "./DeleteConfirmModal.svelte";
+import DirtyDiffList, { type DirtyDiffRow } from "./DirtyDiffList.svelte";
 import LinksPage from "./LinksPage.svelte";
 import MediaLibrary from "./MediaLibrary.svelte";
 import OnboardingTour from "./OnboardingTour.svelte";
@@ -556,14 +558,6 @@ const settingsSaveLabel = $derived(
 	settingsSaving ? i18n(I18nKey.configSaving) : i18n(I18nKey.configSave),
 );
 
-type SettingsDiffRow = {
-	key: string;
-	kind: "add" | "replace" | "remove";
-	from: string;
-	to: string;
-	masked: boolean;
-};
-
 function clipDiffValue(value: string): string {
 	if (!value) return "";
 	return value.length > 40 ? `${value.slice(0, 40)}…` : value;
@@ -614,11 +608,11 @@ function flattenConfigValue(
 function buildTextDiffRows(
 	beforeText: string,
 	afterText: string,
-): SettingsDiffRow[] {
+): DirtyDiffRow[] {
 	if (beforeText === afterText) return [];
 	const beforeLines = beforeText.split(/\r?\n/);
 	const afterLines = afterText.split(/\r?\n/);
-	const rows: SettingsDiffRow[] = [];
+	const rows: DirtyDiffRow[] = [];
 	const max = Math.max(beforeLines.length, afterLines.length);
 	for (let i = 0; i < max && rows.length < 30; i++) {
 		const before = beforeLines[i];
@@ -641,7 +635,7 @@ function buildTextDiffRows(
 }
 
 /** 设置页未保存改动的逐行 diff（表单按字段，html 等文本配置按行） */
-const settingsDiffRows = $derived.by<SettingsDiffRow[]>(() => {
+const settingsDiffRows = $derived.by<DirtyDiffRow[]>(() => {
 	if (!settingsKey || settingsLoading) return [];
 	if (typeof settingsData === "string") {
 		let baseline = "";
@@ -665,19 +659,27 @@ const settingsDiffRows = $derived.by<SettingsDiffRow[]>(() => {
 	const after = new Map<string, string>();
 	flattenConfigValue(baseline, "", before);
 	flattenConfigValue(settingsData, "", after);
-	const rows: SettingsDiffRow[] = [];
+	const rows: DirtyDiffRow[] = [];
 	for (const key of new Set([...before.keys(), ...after.keys()])) {
 		const hasBefore = before.has(key);
 		const hasAfter = after.has(key);
 		const from = before.get(key) ?? "";
 		const to = after.get(key) ?? "";
 		if (hasBefore && hasAfter && from === to) continue;
+		// diff 主文本用字段名（用户认得的名字），路径降为副文本
+		const segment = key.split(".").pop() || key;
+		const groupId = getConfigGroup(settingsKey ?? "");
+		const groupLabelKey =
+			CONFIG_GROUPS.find((group) => group.id === groupId)?.labelKey ??
+			I18nKey.configGroupFeature;
 		rows.push({
 			key,
 			kind: !hasBefore ? "add" : !hasAfter ? "remove" : "replace",
 			from: clipDiffValue(from),
 			to: clipDiffValue(to),
 			masked: false,
+			label: configFieldLabel(segment),
+			path: `${i18n(groupLabelKey)} › ${key}`,
 		});
 	}
 	return rows;
@@ -752,6 +754,11 @@ const settingsKey = $derived.by((): string | null => {
 	if (activePage === "announcement") return "announcement";
 	return null;
 });
+
+/** 当前配置项写运行时覆盖层：保存即生效，不需要重建 */
+const settingsRuntime = $derived(
+	!!(settingsKey && getConfigItem(settingsKey)?.runtime),
+);
 
 /**
  * 设置页当前 tab：直接对应具体配置项。
@@ -2434,42 +2441,6 @@ function formatDate(dateStr: string | null): string {
 	}}
 />
 
-{#snippet dirtyDiffList(rows: SettingsDiffRow[], listId: string, onJump: (key: string) => void)}
-	<div class="dirty-list" id={listId}>
-		{#each rows as row (row.key)}
-			<button
-				class="dirty-item"
-				type="button"
-				title={i18n(I18nKey.configJumpToField)}
-				onclick={() => onJump(row.key)}
-			>
-				<span class="dirty-sign {row.kind}"
-					>{row.kind === "add"
-						? "+"
-						: row.kind === "remove"
-							? "−"
-							: "~"}</span
-				>
-				<span class="dirty-key">{row.key}</span>
-				<span class="dirty-change">
-					{#if row.masked}
-						{row.kind === "remove"
-							? i18n(I18nKey.configDiffRemoved)
-							: i18n(I18nKey.configDiffMasked)}
-					{:else if row.kind === "replace"}
-						<span class="old">{row.from}</span>
-						<span class="arrow">→</span>
-						<span class="new">{row.to}</span>
-					{:else if row.kind === "add"}
-						<span class="new">{row.to}</span>
-					{:else}
-						<span class="new">{i18n(I18nKey.configDiffRemoved)}</span>
-					{/if}
-				</span>
-			</button>
-		{/each}
-	</div>
-{/snippet}
 
 {#snippet settingsSavebar()}
 	{#if settingsDirty}
@@ -2497,6 +2468,31 @@ function formatDate(dateStr: string | null): string {
 		</button>
 	{/if}
 	<div class="savebar-actions">
+		<!-- 生效方式是这一页最容易被误解的地方：保存成功 ≠ 前台已变。
+		     常驻在保存按钮旁，不再占据字段上方首屏。 -->
+		<span
+			class="savebar-effect"
+			class:runtime={settingsRuntime}
+			title={i18n(
+				settingsRuntime
+					? I18nKey.configEffectRuntime
+					: I18nKey.configEffectRebuild,
+			)}
+		>
+			<Icon
+				icon={settingsRuntime
+					? "material-symbols:bolt"
+					: "material-symbols:schedule"}
+				class="effect-icon"
+			/>
+			<span
+				>{i18n(
+					settingsRuntime
+						? I18nKey.configEffectRuntimeShort
+						: I18nKey.configEffectRebuildShort,
+				)}</span
+			>
+		</span>
 		<button
 			type="button"
 			class="ui-btn ui-btn-ghost"
@@ -3304,11 +3300,11 @@ function formatDate(dateStr: string | null): string {
 									{@render settingsSavebar()}
 								</footer>
 								{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
-									{@render dirtyDiffList(
-										settingsDiffRows,
-										"settings-dirty-list",
-										scrollToSettingsField,
-									)}
+									<DirtyDiffList
+										rows={settingsDiffRows}
+										listId="settings-dirty-list"
+										onJump={scrollToSettingsField}
+									/>
 								{/if}
 							{/snippet}
 						</AdminPage>
@@ -3443,7 +3439,11 @@ function formatDate(dateStr: string | null): string {
 								{#if settingsRemote}
 									<div class="settings-remote-banner">
 										<Icon icon="material-symbols:cloud-sync" />
-										<span>{i18n(I18nKey.configRemoteBanner)}</span>
+										<span>{i18n(
+											settingsRuntime
+												? I18nKey.configRemoteBannerRuntime
+												: I18nKey.configRemoteBanner,
+										)}</span>
 									</div>
 								{/if}
 								<SettingsEditor
@@ -3464,11 +3464,11 @@ function formatDate(dateStr: string | null): string {
 								{@render settingsSavebar()}
 							</footer>
 							{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
-								{@render dirtyDiffList(
-									settingsDiffRows,
-									"settings-dirty-list",
-									scrollToSettingsField,
-								)}
+								<DirtyDiffList
+									rows={settingsDiffRows}
+									listId="settings-dirty-list"
+									onJump={scrollToSettingsField}
+								/>
 							{/if}
 						</div>
 					{:else}
@@ -3594,11 +3594,11 @@ function formatDate(dateStr: string | null): string {
 							</div>
 						</div>
 						{#if dirtyListOpen && secretSaveState.changedCount > 0}
-							{@render dirtyDiffList(
-								secretSaveState.diffRows,
-								"dirty-list",
-								secretSaveState.scrollToField,
-							)}
+							<DirtyDiffList
+								rows={secretSaveState.diffRows}
+								listId="dirty-list"
+								onJump={secretSaveState.scrollToField}
+							/>
 						{/if}
 					{/if}
 				{/snippet}
@@ -4881,98 +4881,30 @@ function formatDate(dateStr: string | null): string {
 		margin-left: 0.125rem;
 	}
 
-	/* 逐行 diff：符号 + 变量名 + 变更内容；行本身可点，跳回对应字段 */
-	.dirty-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		max-height: 15rem;
-		overflow-y: auto;
-		padding: 0.5rem 1.5rem 0.75rem;
-		border-top: 1px solid var(--line-divider);
-		background: var(--card-bg);
-	}
-
-	.dirty-item {
-		display: grid;
-		grid-template-columns: 0.75rem 11rem minmax(0, 1fr);
-		gap: 0.75rem;
-		align-items: baseline;
-		padding: 0.5rem;
-		border: none;
-		border-radius: 6px;
-		background: transparent;
-		font-family: inherit;
-		text-align: left;
-		cursor: pointer;
-		transition: background-color 0.15s ease;
-	}
-
-	.dirty-item:hover {
-		background: var(--btn-plain-bg-hover);
-	}
-
-	.dirty-item:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-	}
-
-	.dirty-sign {
-		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 700;
-		line-height: 1.4;
-	}
-
-	.dirty-sign.add {
-		color: var(--success);
-	}
-
-	.dirty-sign.replace {
-		color: var(--primary);
-	}
-
-	.dirty-sign.remove {
-		color: var(--destructive);
-	}
-
-	.dirty-key {
-		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
-		letter-spacing: 0.02em;
-		color: var(--deep-text);
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.dirty-change {
-		min-width: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		line-height: 1.6;
-		color: var(--content-meta);
-		overflow-wrap: anywhere;
-	}
-
-	.dirty-change .old {
-		color: var(--content-meta);
-		text-decoration: line-through;
-	}
-
-	.dirty-change .arrow {
-		margin: 0 0.375rem;
-		color: var(--content-meta);
-	}
-
-	.dirty-change .new {
-		color: var(--deep-text);
-	}
-
 	.savebar-actions {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.625rem;
 		flex-shrink: 0;
 		margin-left: auto;
+	}
+
+	/* 保存栏里的生效方式：常驻状态，不是提示条 */
+	.savebar-effect {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		color: var(--content-meta);
+		white-space: nowrap;
+	}
+
+	.savebar-effect.runtime {
+		color: var(--success);
+	}
+
+	.savebar-effect :global(.effect-icon) {
+		font-size: 1rem;
 	}
 
 	/* ── 未保存确认弹窗 ── */

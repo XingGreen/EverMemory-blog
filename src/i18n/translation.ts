@@ -1,6 +1,6 @@
 import { siteConfig } from "../config";
-import type I18nKey from "./i18nKey";
 import { CONFIG_COMMENT_TRANSLATIONS } from "./configComments";
+import type I18nKey from "./i18nKey";
 import { en } from "./languages/en";
 import { ja } from "./languages/ja";
 import { ru } from "./languages/ru";

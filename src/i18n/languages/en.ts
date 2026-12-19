@@ -851,8 +851,12 @@ export const en: Translation = {
 		"Takes effect as soon as you save — no rebuild needed",
 	[Key.configEffectRebuild]:
 		"Saving changes the source; the site must be rebuilt before the front end updates",
+	[Key.configEffectRuntimeShort]: "Applies immediately",
+	[Key.configEffectRebuildShort]: "Needs a rebuild",
 	[Key.configRemoteBanner]:
 		"Online: this shows the configuration from the last deployment. Saving commits to the repository and republishes the site automatically.",
+	[Key.configRemoteBannerRuntime]:
+		"Online: this shows the configuration from the last deployment. Saving applies immediately.",
 	[Key.configSaved]: "Saved",
 	[Key.configSavedRuntime]: "Saved and applied",
 	[Key.configSaveFailed]: "Save failed",

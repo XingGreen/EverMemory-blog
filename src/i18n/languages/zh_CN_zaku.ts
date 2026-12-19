@@ -812,8 +812,12 @@ export const zaku: Translation = {
 	[Key.configNullValue]: "（空值）",
 	[Key.configEffectRuntime]: "保存后立刻生效，不用重建啦",
 	[Key.configEffectRebuild]: "保存会改源码，要重新构建站点才会在前台生效哦",
+	[Key.configEffectRuntimeShort]: "立刻生效",
+	[Key.configEffectRebuildShort]: "要重新构建",
 	[Key.configRemoteBanner]:
 		"线上环境：这里是最近一次发布时的配置，保存后会提交到仓库并自动重新发布。",
+	[Key.configRemoteBannerRuntime]:
+		"线上环境：这里是最近一次发布时的配置，保存后立刻生效。",
 	[Key.configSaved]: "保存成功",
 	[Key.configSavedRuntime]: "已保存并即时生效",
 	[Key.configSaveFailed]: "保存失败",

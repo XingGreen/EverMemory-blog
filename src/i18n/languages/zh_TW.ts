@@ -817,8 +817,12 @@ export const zh_TW: Translation = {
 	[Key.configNullValue]: "（空值）",
 	[Key.configEffectRuntime]: "儲存後立即生效，無需重新建置",
 	[Key.configEffectRebuild]: "儲存會改原始碼，需要重新建置網站後才會在前台生效",
+	[Key.configEffectRuntimeShort]: "即時生效",
+	[Key.configEffectRebuildShort]: "需重新建置",
 	[Key.configRemoteBanner]:
 		"線上環境：這裡顯示的是最近一次發佈時的設定，儲存後會提交到儲存庫並自動重新發佈。",
+	[Key.configRemoteBannerRuntime]:
+		"線上環境：這裡顯示的是最近一次發佈時的設定，儲存後立即生效。",
 	[Key.configSaved]: "儲存成功",
 	[Key.configSavedRuntime]: "已儲存並即時生效",
 	[Key.configSaveFailed]: "儲存失敗",

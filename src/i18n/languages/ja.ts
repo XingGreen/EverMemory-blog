@@ -841,8 +841,12 @@ export const ja: Translation = {
 	[Key.configEffectRuntime]: "保存するとすぐに反映されます。再ビルドは不要です",
 	[Key.configEffectRebuild]:
 		"保存するとソースが変更されます。サイトを再ビルドするとフロントエンドに反映されます",
+	[Key.configEffectRuntimeShort]: "すぐに反映",
+	[Key.configEffectRebuildShort]: "再ビルドが必要",
 	[Key.configRemoteBanner]:
 		"オンライン環境: 最後に公開したときの設定を表示しています。保存するとリポジトリにコミットされ、自動で再公開されます。",
+	[Key.configRemoteBannerRuntime]:
+		"オンライン環境: 最後に公開したときの設定を表示しています。保存するとすぐに反映されます。",
 	[Key.configSaved]: "保存しました",
 	[Key.configSavedRuntime]: "保存して即時反映しました",
 	[Key.configSaveFailed]: "保存に失敗しました",
