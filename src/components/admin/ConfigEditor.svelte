@@ -454,7 +454,7 @@ const sections = $derived(resolveSections(fileKey, data));
 					<h2 class="section-title">{section.title}</h2>
 				</header>
 			{/if}
-			<div class="section-card">
+			<div class="section-card card-base">
 				<div class="section-body">
 					{#each section.keys as key (key)}
 						{#if section.prefix && isObject(data[section.prefix])}
@@ -505,10 +505,10 @@ const sections = $derived(resolveSections(fileKey, data));
 		letter-spacing: 0.01em;
 	}
 
+	/* 分组即卡片：底色用前台的 --card-bg（card-base 提供），层级靠底色与页面底区分；
+	   描边与阴影由前台的 card.border 开关统一控制（html.enable-card-border .card-base），
+	   这里不再自己写 border——否则关掉开关后台仍然有描边。 */
 	.section-card {
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
 		min-width: 0;
 	}
 
@@ -934,17 +934,13 @@ const sections = $derived(resolveSections(fileKey, data));
 		min-width: 0;
 	}
 
-	/* 数组项不再套第三层卡片表面：页面卡 → 分组卡已经两层，再叠一层底色会削弱分组辨识度。
-	   改成「标题行 + 分隔线」的行组，底色沿用所在分组卡，分隔线复用字段行的同一档墨线。 */
+	/* 数组项是卡片内部的次级表面：用前台已有的 --btn-regular-bg（卡片内的块级底），
+	   不再靠描边或分隔线成立——card.border 关掉时它依然是一个可辨认的块。 */
 	.array-card {
-		padding: 0.5rem 0 0.625rem;
-		border-top: 1px solid color-mix(in oklab, var(--line-divider) 55%, transparent);
+		padding: 0.5rem 0.75rem 0.625rem;
+		border-radius: 0.625rem;
+		background: var(--btn-regular-bg);
 		min-width: 0;
-	}
-
-	.array-card:first-child {
-		border-top: none;
-		padding-top: 0.25rem;
 	}
 
 	.array-card-head {
