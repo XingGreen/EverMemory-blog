@@ -864,6 +864,7 @@ export const ru: Translation = {
 	[Key.configHtmlContent]: "Содержимое",
 	[Key.configJumpToField]: "Перейти к полю",
 	[Key.configFieldResults]: "Совпадающих полей: {count}",
+	[Key.configSectionNav]: "Разделы страницы",
 	[Key.configDiffRemoved]: "Строка удалена",
 	[Key.configDiffMasked]: "Значение заменено (скрыто)",
 	[Key.configSecBasics]: "Основная информация",

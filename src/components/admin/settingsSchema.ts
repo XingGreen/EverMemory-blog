@@ -5,7 +5,9 @@
 //    未列出的字段会兜底进「其他」，保证任何配置项都不会从界面上消失。
 // 2. RANGE_FIELDS / ENUM_OPTIONS：把数字与枚举字段升级成可视化控件
 //    （拖拽条 / 分段选择），而不是一律铺输入框与下拉框。
+import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 
 export type RangeSpec = {
 	min: number;
@@ -247,14 +249,7 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "effects",
 			titleKey: I18nKey.configSecEffects,
-			keys: [
-				"sakuraNum",
-				"limitTimes",
-				"size",
-				"opacity",
-				"speed",
-				"zIndex",
-			],
+			keys: ["sakuraNum", "limitTimes", "size", "opacity", "speed", "zIndex"],
 		},
 	],
 	plantuml: [
@@ -369,7 +364,11 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 			titleKey: I18nKey.configSecAdmin,
 			keys: ["appearanceStrategy", "sidebarFlush", "squircleCorners"],
 		},
-		{ id: "transition", titleField: "pageTransition", keys: ["pageTransition"] },
+		{
+			id: "transition",
+			titleField: "pageTransition",
+			keys: ["pageTransition"],
+		},
 		{ id: "dialog", titleField: "dialogBlur", keys: ["dialogBlur"] },
 		{ id: "background", titleField: "background", keys: ["background"] },
 	],
@@ -381,7 +380,12 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	"site:themeColor.hue": { min: 0, max: 360, step: 1, unit: "°", hue: true },
 	"site:pageWidth": { min: 60, max: 160, step: 1, unit: "rem" },
 	"site:postListLayout.descriptionLines": { min: 1, max: 6, step: 1 },
-	"site:postListLayout.grid.columnWidth": { min: 180, max: 480, step: 10, unit: "px" },
+	"site:postListLayout.grid.columnWidth": {
+		min: 180,
+		max: 480,
+		step: 10,
+		unit: "px",
+	},
 	"site:post.outdatedThreshold": { min: 7, max: 365, step: 1, unit: "天" },
 	"site:post.titleFallback.maxLength": { min: 4, max: 60, step: 1 },
 	"site:pagination.postsPerPage": { min: 1, max: 30, step: 1 },
@@ -390,11 +394,31 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	"music:volume": { min: 0, max: 1, step: 0.05 },
 	// wallpaper
 	"wallpaper:common.dimOpacity": { min: 0, max: 1, step: 0.01 },
-	"wallpaper:common.homeText.typewriter.speed": { min: 10, max: 300, step: 5, unit: "ms" },
-	"wallpaper:common.homeText.typewriter.deleteSpeed": { min: 10, max: 300, step: 5, unit: "ms" },
-	"wallpaper:common.homeText.typewriter.pauseTime": { min: 0, max: 10000, step: 100, unit: "ms" },
+	"wallpaper:common.homeText.typewriter.speed": {
+		min: 10,
+		max: 300,
+		step: 5,
+		unit: "ms",
+	},
+	"wallpaper:common.homeText.typewriter.deleteSpeed": {
+		min: 10,
+		max: 300,
+		step: 5,
+		unit: "ms",
+	},
+	"wallpaper:common.homeText.typewriter.pauseTime": {
+		min: 0,
+		max: 10000,
+		step: 100,
+		unit: "ms",
+	},
 	"wallpaper:common.navbar.blur": { min: 0, max: 30, step: 1, unit: "px" },
-	"wallpaper:common.carousel.interval": { min: 1000, max: 20000, step: 500, unit: "ms" },
+	"wallpaper:common.carousel.interval": {
+		min: 1000,
+		max: 20000,
+		step: 500,
+		unit: "ms",
+	},
 	"wallpaper:overlay.zIndex": { min: -10, max: 100, step: 1 },
 	"wallpaper:overlay.opacity": { min: 0, max: 1, step: 0.01 },
 	"wallpaper:overlay.blur": { min: 0, max: 40, step: 1, unit: "px" },
@@ -421,9 +445,24 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	"pio-spine:position.offsetY": { min: -1000, max: 1000, step: 1, unit: "px" },
 	"pio-spine:size.width": { min: 50, max: 800, step: 5, unit: "px" },
 	"pio-spine:size.height": { min: 50, max: 800, step: 5, unit: "px" },
-	"pio-spine:interactive.messageDisplayTime": { min: 500, max: 15000, step: 100, unit: "ms" },
-	"pio-spine:interactive.idleInterval": { min: 1000, max: 60000, step: 500, unit: "ms" },
-	"pio-spine:responsive.mobileBreakpoint": { min: 320, max: 1440, step: 10, unit: "px" },
+	"pio-spine:interactive.messageDisplayTime": {
+		min: 500,
+		max: 15000,
+		step: 100,
+		unit: "ms",
+	},
+	"pio-spine:interactive.idleInterval": {
+		min: 1000,
+		max: 60000,
+		step: 500,
+		unit: "ms",
+	},
+	"pio-spine:responsive.mobileBreakpoint": {
+		min: 320,
+		max: 1440,
+		step: 10,
+		unit: "px",
+	},
 	"pio-spine:zIndex": { min: -10, max: 2000, step: 10 },
 	"pio-spine:opacity": { min: 0, max: 1, step: 0.05 },
 	// pio-live2d
@@ -438,14 +477,24 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	"pio-live2d:tips.interval": { min: 500, max: 60000, step: 500, unit: "ms" },
 	"pio-live2d:tips.offset.x": { min: -1000, max: 1000, step: 1, unit: "px" },
 	"pio-live2d:tips.offset.y": { min: -1000, max: 1000, step: 1, unit: "px" },
-	"pio-live2d:responsive.mobileBreakpoint": { min: 320, max: 1440, step: 10, unit: "px" },
+	"pio-live2d:responsive.mobileBreakpoint": {
+		min: 320,
+		max: 1440,
+		step: 10,
+		unit: "px",
+	},
 	// admin
 	"admin:pageTransition.duration": { min: 0, max: 1500, step: 10, unit: "ms" },
 	"admin:dialogBlur.radius": { min: 0, max: 40, step: 1, unit: "px" },
 	"admin:background.overlay": { min: 0, max: 1, step: 0.01 },
 	// analytics
 	"analytics:umamiAnalytics.replays.sampleRate": { min: 0, max: 1, step: 0.05 },
-	"analytics:umamiAnalytics.replays.maxDuration": { min: 1000, max: 1800000, step: 1000, unit: "ms" },
+	"analytics:umamiAnalytics.replays.maxDuration": {
+		min: 1000,
+		max: 1800000,
+		step: 1000,
+		unit: "ms",
+	},
 	// gallery
 	"gallery:columnWidth": { min: 120, max: 480, step: 10, unit: "px" },
 	// code-theme
@@ -461,7 +510,12 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"site:postListLayout.defaultMode": ["list", "grid"],
 	"site:postListLayout.mobileDefaultMode": ["list", "grid"],
 	"site:post.titleFallback.mode": ["extract", "filename", "require"],
-	"site:post.rehypeCallouts.theme": ["github", "obsidian", "vitepress", "docusaurus"],
+	"site:post.rehypeCallouts.theme": [
+		"github",
+		"obsidian",
+		"vitepress",
+		"docusaurus",
+	],
 	"site:bangumi.mode": ["static", "dynamic"],
 	"site:music.mode": ["static", "dynamic"],
 	"site:imageOptimization.formats": ["avif", "webp", "both"],
@@ -469,7 +523,12 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"themeColor.defaultMode": ["light", "dark", "system"],
 	"postListLayout.defaultMode": ["list", "grid"],
 	"postListLayout.mobileDefaultMode": ["list", "grid"],
-	"post.rehypeCallouts.theme": ["github", "obsidian", "vitepress", "docusaurus"],
+	"post.rehypeCallouts.theme": [
+		"github",
+		"obsidian",
+		"vitepress",
+		"docusaurus",
+	],
 	"bangumi.mode": ["static", "dynamic"],
 	"music.mode": ["static", "dynamic"],
 	"imageOptimization.formats": ["avif", "webp", "both"],
@@ -494,7 +553,12 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"wallpaper:mode": ["banner", "fullscreen", "overlay", "none"],
 	"wallpaper:common.playerMode": ["order", "random"],
 	"wallpaper:common.navbar.transparentMode": ["semi", "semifull", "full"],
-	"wallpaper:common.carousel.transitionEffect": ["fade", "zoom", "slide", "kenburns"],
+	"wallpaper:common.carousel.transitionEffect": [
+		"fade",
+		"zoom",
+		"slide",
+		"kenburns",
+	],
 	"wallpaper.mode": ["banner", "fullscreen", "overlay", "none"],
 	// music
 	"music:mode": ["meting", "local"],
@@ -507,7 +571,12 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"sidebar:position": ["left", "right", "both"],
 	"sidebar:tabletSidebar": ["left", "right"],
 	// pio
-	"pio-spine:position.corner": ["bottom-left", "bottom-right", "top-left", "top-right"],
+	"pio-spine:position.corner": [
+		"bottom-left",
+		"bottom-right",
+		"top-left",
+		"top-right",
+	],
 	"pio-live2d:position": ["bottom-left", "bottom-right"],
 	"pio-live2d:transitionType": ["slide", "fade"],
 	"pio-live2d:menus.align": ["left", "right"],
@@ -529,4 +598,85 @@ export function optionsFor(
 	path: string,
 ): readonly string[] | undefined {
 	return ENUM_OPTIONS[`${fileKey}:${path}`] ?? ENUM_OPTIONS[path];
+}
+
+/** 解析后的分组：表单渲染与章节导航共用同一份结果 */
+export type ResolvedSection = {
+	id: string;
+	title: string;
+	keys: string[];
+	/** 单字段成组（标题即该字段名）：对象直接展开，避免标题重复出现两次 */
+	flatten: boolean;
+	/** 复合配置的分组前缀（如 friends 的 `page`） */
+	prefix?: string;
+};
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * 按 `data` 里实际存在的字段解析分组：声明里列了但数据中不存在的 key 不出现，
+ * 未列出的字段兜底进「其他」。
+ *
+ * 表单（ConfigEditor）与章节导航（SettingsWorkspace）都必须用这份结果，
+ * 否则 chips 会指向不存在的分组，或漏掉「其他」。
+ */
+export function resolveSections(
+	fileKey: string,
+	data: Record<string, unknown>,
+): ResolvedSection[] {
+	const keys = Object.keys(data);
+	const specs = SETTINGS_SECTIONS[fileKey];
+	if (!specs) {
+		return [{ id: "all", title: "", keys, flatten: false }];
+	}
+	const seen = new Set<string>();
+	const out: ResolvedSection[] = [];
+	for (const spec of specs) {
+		const prefix = spec.prefix;
+		const scope = prefix
+			? isPlainObject(data[prefix])
+				? (data[prefix] as Record<string, unknown>)
+				: undefined
+			: data;
+		if (!scope) continue;
+		const present = spec.keys.filter((key) => {
+			const full = prefix ? `${prefix}.${key}` : key;
+			return key in scope && !seen.has(full);
+		});
+		if (!present.length) continue;
+		for (const key of present) {
+			seen.add(prefix ? `${prefix}.${key}` : key);
+		}
+		if (prefix) seen.add(prefix);
+		const title =
+			spec.title ??
+			(spec.titleField
+				? configFieldLabel(spec.titleField)
+				: spec.titleKey
+					? i18n(spec.titleKey)
+					: "");
+		out.push({
+			id: spec.id,
+			title,
+			keys: present,
+			flatten:
+				!prefix &&
+				present.length === 1 &&
+				!!spec.titleField &&
+				spec.titleField === present[0],
+			prefix,
+		});
+	}
+	const rest = keys.filter((key) => !seen.has(key));
+	if (rest.length) {
+		out.push({
+			id: "__other",
+			title: i18n(I18nKey.configSecOther),
+			keys: rest,
+			flatten: false,
+		});
+	}
+	return out;
 }

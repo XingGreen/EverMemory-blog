@@ -865,6 +865,7 @@ export const en: Translation = {
 	[Key.configHtmlContent]: "Content",
 	[Key.configJumpToField]: "Jump to this field",
 	[Key.configFieldResults]: "Matching fields: {count}",
+	[Key.configSectionNav]: "Sections on this page",
 	[Key.configDiffRemoved]: "Line removed",
 	[Key.configDiffMasked]: "Value replaced (hidden)",
 	[Key.configSecBasics]: "Basic info",

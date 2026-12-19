@@ -9,6 +9,7 @@ import AdminPage from "./AdminPage.svelte";
 import ConfigSaveBar, { type ConfigSaveBarProps } from "./ConfigSaveBar.svelte";
 import Select from "./Select.svelte";
 import SettingsEditor from "./SettingsEditor.svelte";
+import { resolveSections } from "./settingsSchema";
 import PageHeader from "./ui/PageHeader.svelte";
 
 /** 交给 SettingsEditor 的配置项与加载状态（两者字段一一对应） */
@@ -154,6 +155,60 @@ const fieldMatches = $derived.by(() => {
 		)
 		.slice(0, 12);
 });
+
+/* ── 章节导航 ──
+   长页（site 8 组、pio-live2d 7 组）滚过首屏后只剩字段，不知道自己在哪一段。
+   chips 只是加速入口：分组标题仍在正文里，隐藏 chips 也不丢信息。 */
+let bodyEl = $state<HTMLElement | null>(null);
+let activeSection = $state("");
+
+/** 与表单同源的解析结果；分组的标题由 resolveSections 统一翻译 */
+const sectionChips = $derived.by(() => {
+	const data = editor.data;
+	if (!data || typeof data !== "object") return [];
+	return resolveSections(
+		editor.item.key,
+		data as Record<string, unknown>,
+	).filter((section) => section.title);
+});
+
+// 切换配置项后分组换了，高亮回到第一段（否则会停在上一页的 id 上）
+$effect(() => {
+	const ids = sectionChips.map((section) => section.id);
+	if (!ids.length) return;
+	if (!ids.includes(activeSection)) activeSection = ids[0];
+});
+
+/** 点 chips：把该分组滚到内容区顶部 */
+function scrollToSection(id: string) {
+	if (!bodyEl) return;
+	const target = bodyEl.querySelector<HTMLElement>(
+		`[data-config-section="${CSS.escape(id)}"]`,
+	);
+	if (!target) return;
+	const offset =
+		target.getBoundingClientRect().top -
+		bodyEl.getBoundingClientRect().top +
+		bodyEl.scrollTop -
+		4;
+	bodyEl.scrollTo({ top: offset, behavior: "smooth" });
+	activeSection = id;
+}
+
+/** 滚动时高亮「最后一个越过内容区顶部的分组」 */
+function updateActiveSection() {
+	if (!bodyEl) return;
+	const top = bodyEl.getBoundingClientRect().top + 12;
+	let current = sectionChips[0]?.id ?? "";
+	for (const el of bodyEl.querySelectorAll<HTMLElement>(
+		"[data-config-section]",
+	)) {
+		if (el.getBoundingClientRect().top <= top) {
+			current = el.dataset.configSection ?? current;
+		}
+	}
+	if (current && current !== activeSection) activeSection = current;
+}
 </script>
 
 {#snippet editorPane()}
@@ -244,7 +299,29 @@ const fieldMatches = $derived.by(() => {
 						onChange={(v) => railNav.onSelect(v)}
 					/>
 				</div>
-				<div class="settings-body">
+				<!-- 章节 chips：只做加速入口，正文里的分组标题才是唯一来源 -->
+				{#if sectionChips.length > 1}
+					<nav class="section-chips" aria-label={i18n(I18nKey.configSectionNav)}>
+						{#each sectionChips as section (section.id)}
+							<button
+								type="button"
+								class="section-chip"
+								class:active={activeSection === section.id}
+								aria-current={activeSection === section.id
+									? "location"
+									: undefined}
+								onclick={() => scrollToSection(section.id)}
+							>
+								{section.title}
+							</button>
+						{/each}
+					</nav>
+				{/if}
+				<div
+					class="settings-body"
+					bind:this={bodyEl}
+					onscroll={updateActiveSection}
+				>
 					{#if fieldMatches.length > 0}
 						<!-- rail 搜索同时匹配当前配置项的字段：命中即定位并高亮 -->
 						<div class="field-results">
@@ -514,6 +591,59 @@ const fieldMatches = $derived.by(() => {
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+	}
+
+	/* ── 章节 chips ──
+	   常驻在滚动区之上（不是 sticky 在滚动区内）：这样不必用负边距把底色
+	   铺到内容区留白上，滚动内容也不会从 chips 两侧的空隙里穿过。 */
+	.section-chips {
+		display: flex;
+		gap: 0.5rem;
+		flex-shrink: 0;
+		padding: 0.75rem var(--admin-gutter, 1.5rem) 0;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+
+	.section-chips::-webkit-scrollbar {
+		display: none;
+	}
+
+	.section-chip {
+		flex: 0 0 auto;
+		padding: 0.25rem 0.75rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+		background: var(--card-bg);
+		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s,
+			border-color 0.15s;
+	}
+
+	.section-chip:hover {
+		background: var(--btn-regular-bg);
+		color: var(--deep-text);
+	}
+
+	/* 选中态与主侧栏 / rail 同一组值：同一个「当前在哪一项」只该有一种浓度 */
+	.section-chip.active {
+		background: color-mix(in oklab, var(--primary) 18%, transparent);
+		border-color: color-mix(in oklab, var(--primary) 35%, transparent);
+		color: var(--primary);
+		font-weight: 600;
+	}
+
+	.section-chip:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
 	}
 
 	/* 窄屏：竖排导航收起，换成一个下拉（一行放不下 20 多项，也不该横滑找） */

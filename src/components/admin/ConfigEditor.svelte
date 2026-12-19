@@ -21,7 +21,7 @@ import {
 	optionsFor,
 	type RangeSpec,
 	rangeFor,
-	SETTINGS_SECTIONS,
+	resolveSections,
 } from "./settingsSchema";
 
 let {
@@ -135,71 +135,8 @@ function itemLabel(item: JsonValue, index: number): string {
 }
 
 // ── 分组 ────────────────────────────────────────────────────────────────────
-type ResolvedSection = {
-	id: string;
-	title: string;
-	keys: string[];
-	/** 单字段成组（标题即该字段名）：对象直接展开，避免标题重复出现两次 */
-	flatten: boolean;
-	/** 复合配置的分组前缀（如 friends 的 `page`） */
-	prefix?: string;
-};
-
-const sections = $derived.by<ResolvedSection[]>(() => {
-	const keys = Object.keys(data);
-	const specs = SETTINGS_SECTIONS[fileKey];
-	if (!specs) {
-		return [{ id: "all", title: "", keys, flatten: false }];
-	}
-	const seen = new Set<string>();
-	const out: ResolvedSection[] = [];
-	for (const spec of specs) {
-		const prefix = spec.prefix;
-		const scope = prefix
-			? isObject(data[prefix])
-				? (data[prefix] as Record<string, JsonValue>)
-				: undefined
-			: data;
-		if (!scope) continue;
-		const present = spec.keys.filter((key) => {
-			const full = prefix ? `${prefix}.${key}` : key;
-			return key in scope && !seen.has(full);
-		});
-		if (!present.length) continue;
-		for (const key of present) {
-			seen.add(prefix ? `${prefix}.${key}` : key);
-		}
-		if (prefix) seen.add(prefix);
-		const title =
-			spec.title ??
-			(spec.titleField
-				? configFieldLabel(spec.titleField)
-				: spec.titleKey
-					? i18n(spec.titleKey)
-					: "");
-		out.push({
-			id: spec.id,
-			title,
-			keys: present,
-			flatten:
-				!prefix &&
-				present.length === 1 &&
-				!!spec.titleField &&
-				spec.titleField === present[0],
-			prefix,
-		});
-	}
-	const rest = keys.filter((key) => !seen.has(key));
-	if (rest.length) {
-		out.push({
-			id: "__other",
-			title: i18n(I18nKey.configSecOther),
-			keys: rest,
-			flatten: false,
-		});
-	}
-	return out;
-});
+// 解析逻辑放在 settingsSchema：章节导航要用同一份结果，不能各算一套。
+const sections = $derived(resolveSections(fileKey, data));
 </script>
 
 {#snippet renderSwitch(value: boolean, onUpdate: (v: JsonValue) => void, label: string)}
@@ -495,7 +432,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 
 <div class="config-root">
 	{#each sections as section (section.id)}
-		<div class="section-group">
+		<div class="section-group" data-config-section={section.id}>
 			{#if section.title}
 				<header class="section-head">
 					<h2 class="section-title">{section.title}</h2>

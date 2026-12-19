@@ -857,6 +857,7 @@ enum I18nKey {
 	configHtmlContent = "configHtmlContent",
 	configJumpToField = "configJumpToField",
 	configFieldResults = "configFieldResults",
+	configSectionNav = "configSectionNav",
 	configDiffRemoved = "configDiffRemoved",
 	configDiffMasked = "configDiffMasked",
 	// 设置页分组标题
