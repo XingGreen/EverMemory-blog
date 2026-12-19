@@ -1,10 +1,13 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { getConfigItem, RUNTIME_CONFIG_KEYS } from "@/utils/admin-settings";
+import { FetchTimeoutError, fetchWithTimeout } from "@/utils/fetch-timeout";
 
 // 运行时配置：改这些项写入 KV 覆盖层，即时生效、不触发站点重建。
-// 复用设置页的 SettingsEditor（表单/源码）与既有 /api/admin/configs、/api/admin/runtime-config 端点。
+// 复用设置页的 SettingsEditor 与既有 /api/admin/configs、/api/admin/runtime-config 端点。
 // 仅第二空间可达。
 import SettingsEditor from "./SettingsEditor.svelte";
 
@@ -24,12 +27,13 @@ const items = RUNTIME_CONFIG_KEYS.map((key) => getConfigItem(key)).filter(
 
 let selected = $state(RUNTIME_CONFIG_KEYS[0] ?? "");
 let data = $state<Record<string, unknown> | string | null>(null);
-let source = $state("");
-let remote = $state(false);
-let mode = $state<"form" | "source">("form");
+let hints = $state<Record<string, string>>({});
 let loading = $state(false);
 let saving = $state(false);
 let error = $state("");
+/** 运行时配置加载的客户端超时上限与在途请求控制器 */
+const LOAD_TIMEOUT_MS = 15_000;
+let loadAbort: AbortController | null = null;
 // 当前已有覆盖的 key 集合（来自公开只读端点 /api/runtime-config/）
 let overrides = $state<Record<string, unknown>>({});
 
@@ -43,23 +47,40 @@ async function loadOverrides() {
 }
 
 async function load(key: string) {
+	loadAbort?.abort();
+	const controller = new AbortController();
+	loadAbort = controller;
 	loading = true;
 	error = "";
 	try {
-		const res = await fetch(`/api/admin/configs/${key}/`);
+		const res = await fetchWithTimeout(
+			`/api/admin/configs/${key}/`,
+			{ signal: controller.signal },
+			LOAD_TIMEOUT_MS,
+		);
 		const json = await res.json();
+		if (loadAbort !== controller) return;
 		if (!res.ok || !json.success) {
 			error = json.message || "读取配置失败";
 			return;
 		}
 		data = (json.data ?? null) as Record<string, unknown> | string | null;
-		source = json.source ?? "";
-		remote = !!json.remote;
-		mode = remote && !data ? "source" : "form";
-	} catch {
-		error = "网络请求失败";
+		hints = json.hints ?? {};
+	} catch (err) {
+		if (loadAbort !== controller) return;
+		if (err instanceof FetchTimeoutError) {
+			console.warn(
+				`[Runtime Config] 加载配置超时: ${key}（${LOAD_TIMEOUT_MS / 1000}s）`,
+			);
+			error = i18n(I18nKey.configLoadTimeout);
+		} else {
+			error = "网络请求失败";
+		}
 	} finally {
-		loading = false;
+		if (loadAbort === controller) {
+			loading = false;
+			loadAbort = null;
+		}
 	}
 }
 
@@ -67,15 +88,11 @@ async function selectKey(key: string) {
 	if (key === selected) return;
 	selected = key;
 	data = null;
-	source = "";
+	hints = {};
 	await load(key);
 }
 
 async function save() {
-	if (mode === "source") {
-		onNotify("运行时覆盖暂不支持源码模式，请使用可视化表单", "error", 6000);
-		return;
-	}
 	if (!data || typeof data !== "object") {
 		onNotify("没有可保存的数据", "error", 4000);
 		return;
@@ -194,13 +211,11 @@ onMount(async () => {
 			<SettingsEditor
 				item={getConfigItem(selected)!}
 				{data}
-				{source}
 				{error}
 				isLoading={loading}
-				{remote}
+				{hints}
+				onRetry={() => load(selected)}
 				onUpdate={(v) => (data = v)}
-				onModeChange={(m) => (mode = m)}
-				onSourceChange={(s) => (source = s)}
 			/>
 		{/if}
 	</div>

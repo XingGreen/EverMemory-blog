@@ -1,6 +1,7 @@
 import { getConfigItem } from "@/utils/admin-settings";
 import { requireAuth } from "@/utils/auth";
 import { canBootstrap } from "@/utils/bootstrap-mode";
+import { extractConfigHints } from "@/utils/config-comments";
 import {
 	isRemoteRuntime,
 	readConfigJson,
@@ -9,11 +10,32 @@ import {
 	readConfigSourceFromGitHub,
 	saveConfigJson,
 	saveConfigJsonRemote,
-	saveConfigSource,
 } from "@/utils/config-io";
 import { getStorageProvider } from "@/utils/providers/registry";
 
 export const prerender = false;
+
+/**
+ * 从配置源码注释提取字段描述（路径 → 中文原文，前端再接入 i18n）。
+ * html 等无字段配置返回空对象；friends 的 `page` 分组对应 `friendsPageConfig` 导出。
+ */
+function buildConfigHints(
+	key: string,
+	item: { kind?: string; exportName?: string },
+	source: string | null | undefined,
+): Record<string, string> {
+	if (!source || item.kind === "html") return {};
+	if (key === "friends") {
+		const page = extractConfigHints(source, "friendsPageConfig");
+		const out: Record<string, string> = {};
+		for (const [path, hint] of Object.entries(page)) {
+			out[`page.${path}`] = hint;
+		}
+		return out;
+	}
+	if (!item.exportName) return {};
+	return extractConfigHints(source, item.exportName);
+}
 
 const json = (body: unknown, status: number) =>
 	new Response(JSON.stringify(body), {
@@ -54,12 +76,12 @@ export async function GET({ request, params }) {
 		// Serverless 环境无本地文件系统：
 		// json 配置读取构建快照（可视化表单可用），html 配置读取 GitHub 源码
 		if (isRemoteRuntime()) {
-			// 两条数据通道相互独立：表单数据来自构建快照（随产物打包，不依赖
-			// GitHub 可达性），源码只服务于「源码模式」编辑。
+			// 表单数据来自构建快照（随产物打包，不依赖 GitHub 可达性）；
+			// 源码只用于提取字段描述，不再返回给前端。
 			const entry = await readSnapshotEntry(params.key);
 			const source = await readConfigSourceFromGitHub(params.key);
 
-			// html 配置的内容就是源码本身，没有第二份可展示的数据；用构建快照
+			// html 配置的内容就是文件原文，直接作为可编辑数据返回；用构建快照
 			// 顶替会让过期内容冒充当前版本，一保存就回滚线上文件。
 			if (item.kind === "html") {
 				if (source === null)
@@ -68,23 +90,26 @@ export async function GET({ request, params }) {
 						500,
 					);
 				return json(
-					{ success: true, data: null, source, file: item.file, remote: true },
+					{ success: true, data: source, file: item.file, remote: true },
 					200,
 				);
 			}
 
 			const data = entry?.data;
-			// 表单数据与源码都拿不到才算失败；只缺源码时表单仍可读，只是不能编辑源码。
-			if (data === undefined && source === null)
+			// 没有构建快照就没有可编辑的配置值：如实报错，不降级成编辑源码。
+			if (data === undefined)
 				return json(
-					{ success: false, message: "配置快照缺失，且从 GitHub 读取配置失败" },
+					{
+						success: false,
+						message: "配置快照缺失，无法读取当前配置，请重新构建后再试",
+					},
 					500,
 				);
 			return json(
 				{
 					success: true,
-					data: data ?? null,
-					source,
+					data,
+					hints: buildConfigHints(params.key, item, source ?? entry?.source),
 					file: item.file,
 					remote: true,
 				},
@@ -93,10 +118,16 @@ export async function GET({ request, params }) {
 		}
 
 		const { data } = readConfigJson(params.key);
-		// 同时返回文件源码，供前端"源码"模式直接展示/编辑真实文件
+		// 文件原文只用于提取字段描述，不参与编辑
 		const source = readConfigSource(params.key);
 		return json(
-			{ success: true, data, source, file: item.file, remote: false },
+			{
+				success: true,
+				data,
+				hints: buildConfigHints(params.key, item, source),
+				file: item.file,
+				remote: false,
+			},
 			200,
 		);
 	} catch (error) {
@@ -104,12 +135,11 @@ export async function GET({ request, params }) {
 			"[Admin Config] 读取失败:",
 			error instanceof Error ? error.stack : error,
 		);
+		const message = error instanceof Error ? error.message : "读取配置失败";
+		// 配置求值超时返回 504，前端可据此展示「加载超时」而不是笼统的失败
 		return json(
-			{
-				success: false,
-				message: error instanceof Error ? error.message : "读取配置失败",
-			},
-			500,
+			{ success: false, message },
+			/超时|ETIMEDOUT/.test(message) ? 504 : 500,
 		);
 	}
 }
@@ -145,9 +175,12 @@ export async function POST({ request, params }) {
 			);
 		}
 
-		// Serverless 环境：源码或表单数据均以 GitHub 为存储（触发自动重建后生效）
+		// Serverless 环境：所有保存都以 GitHub 为存储（触发自动重建后生效）
 		if (isRemoteRuntime()) {
-			if (typeof body?.source === "string" && body.source.length > 0) {
+			// html 配置的内容就是文件原文，整份提交
+			if (item.kind === "html") {
+				if (typeof body?.data !== "string" || body.data.length === 0)
+					return json({ success: false, message: "配置内容格式错误" }, 400);
 				const storage = getStorageProvider();
 				if (!storage.isConfigured()) {
 					return json(
@@ -157,7 +190,7 @@ export async function POST({ request, params }) {
 				}
 				const ok = await storage.writeFile(
 					item.file,
-					body.source,
+					body.data,
 					`update config source (${params.key}) via admin dashboard`,
 				);
 				if (!ok)
@@ -174,7 +207,7 @@ export async function POST({ request, params }) {
 					200,
 				);
 			}
-			if (item.kind !== "html" && body?.data && typeof body.data === "object") {
+			if (body?.data && typeof body.data === "object") {
 				try {
 					const ok = await saveConfigJsonRemote(params.key, body.data);
 					if (!ok)
@@ -201,24 +234,6 @@ export async function POST({ request, params }) {
 				}
 			}
 			return json({ success: false, message: "配置内容格式错误" }, 400);
-		}
-
-		// 源码模式：整份文件原文写回（TS 校验 + 失败回滚），html 同样适用
-		if (typeof body?.source === "string" && body.source.length > 0) {
-			const result = await saveConfigSource(params.key, body.source);
-			console.log(
-				`[Admin Config] 已保存源码 ${item.file}（本地: ${result.local}，GitHub: ${result.github}）`,
-			);
-			return json(
-				{
-					success: true,
-					message: result.github
-						? "保存成功（已同步到 GitHub）"
-						: "保存成功（仅本地保存）",
-					file: result.file,
-				},
-				200,
-			);
 		}
 
 		const data = body?.data;

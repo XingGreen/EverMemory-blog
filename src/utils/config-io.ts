@@ -20,14 +20,15 @@ function resolveTsxCli(): string {
 	try {
 		tsxCliPath = require.resolve("tsx/cli");
 	} catch {
-		throw new Error(
-			"本地读取配置需要 tsx 依赖，请先执行 pnpm install（线上环境请使用源码模式）",
-		);
+		throw new Error("本地读取配置需要 tsx 依赖，请先执行 pnpm install");
 	}
 	return tsxCliPath;
 }
 
 const projectRoot = process.cwd();
+
+/** 读取配置（tsx 求值子进程）的超时上限：超时即失败，不让请求无限挂起 */
+export const CONFIG_READ_TIMEOUT_MS = 12_000;
 
 /**
  * 是否为无本地文件系统的 Serverless 运行环境（Vercel / Cloudflare Workers 等）。
@@ -124,7 +125,7 @@ export function readConfigJson(key: string): { data: unknown; file: string } {
 			cwd: projectRoot,
 			encoding: "utf8",
 			maxBuffer: 16 * 1024 * 1024,
-			timeout: 60_000,
+			timeout: CONFIG_READ_TIMEOUT_MS,
 		});
 		// 防止 tsx 在 stdout 混入警告信息，只取从第一个 "{" 开始的 JSON 内容
 		const start = out.indexOf("{");
@@ -141,6 +142,12 @@ export function readConfigJson(key: string): { data: unknown; file: string } {
 			);
 		}
 	} catch (error) {
+		const code = (error as NodeJS.ErrnoException | null)?.code;
+		if (code === "ETIMEDOUT") {
+			throw new Error(
+				`读取配置超时（${key}，${CONFIG_READ_TIMEOUT_MS / 1000} 秒）`,
+			);
+		}
 		const msg = error instanceof Error ? error.message : String(error);
 		throw new Error(`读取配置失败（${key}）: ${msg}`);
 	}
@@ -149,60 +156,11 @@ export function readConfigJson(key: string): { data: unknown; file: string } {
 /**
  * 读取配置文件原文（TS 或 html 均直接返回磁盘上的源码）。
  * 与 readConfigJson 不同：不解析求值，返回值与文件一字不差。
+ * 目前只用于从注释提取字段描述，不参与编辑。
  */
 export function readConfigSource(key: string): string {
 	const item = loadItem(key);
 	return readRawConfigFile(item);
-}
-
-/**
- * 源码模式保存：整份文件原样写回本地 + 同步 GitHub。
- * 写盘后先让 tsx 实际解析校验（TS 类配置），解析失败立即还原旧内容并抛错，
- * 避免手误破坏配置文件的双导出结构/语法。
- */
-export async function saveConfigSource(
-	key: string,
-	source: string,
-): Promise<{ file: string; local: boolean; github: boolean }> {
-	const item = loadItem(key);
-	const filePath = path.resolve(projectRoot, item.file);
-	const old = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : "";
-
-	// 先写盘再校验（校验脚本读的是磁盘文件）
-	fs.writeFileSync(filePath, source, "utf8");
-	try {
-		if (item.kind !== "html") {
-			const script = path.resolve(projectRoot, "scripts/dump-config.ts");
-			execFileSync(process.execPath, [resolveTsxCli(), script, key], {
-				cwd: projectRoot,
-				encoding: "utf8",
-				maxBuffer: 16 * 1024 * 1024,
-				timeout: 60_000,
-			});
-		}
-	} catch (error) {
-		fs.writeFileSync(filePath, old, "utf8");
-		const msg = error instanceof Error ? error.message : String(error);
-		throw new Error(`源码校验未通过（已自动还原旧内容）: ${msg}`);
-	}
-
-	const { saveFileLocally } = await import("./github-app");
-	const { getStorageProvider } = await import("./providers/registry");
-	const local = saveFileLocally(item.file, source);
-
-	/* 与 saveConfigJson 同一条规则：本地写成功就不再提交远端。
-	   源码模式同样会留下真实 commit，必须由人决定何时发布。 */
-	if (local) {
-		return { file: item.file, local: true, github: false };
-	}
-
-	const github = await getStorageProvider().writeFile(
-		item.file,
-		source,
-		`update config source (${key}) via admin dashboard`,
-	);
-	if (!github) throw new Error("保存失败（本地与 GitHub 均失败）");
-	return { file: item.file, local, github };
 }
 
 /**

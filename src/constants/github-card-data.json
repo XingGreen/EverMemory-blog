@@ -2,16 +2,16 @@
 	"cuteleaf/firefly": {
 		"description": "🍀Firefly, fresh and aesthetic Astro blog theme template. ",
 		"language": "Astro",
-		"forks": 1938,
-		"stars": 2437,
+		"forks": 2021,
+		"stars": 2583,
 		"avatarUrl": "https://avatars.githubusercontent.com/u/43440669?v=4",
 		"license": "MIT"
 	},
 	"saicaca/fuwari": {
 		"description": "✨A static blog template built with Astro. ",
 		"language": "Astro",
-		"forks": 1271,
-		"stars": 5145,
+		"forks": 1272,
+		"stars": 5222,
 		"avatarUrl": "https://avatars.githubusercontent.com/u/25200299?v=4",
 		"license": "MIT"
 	},

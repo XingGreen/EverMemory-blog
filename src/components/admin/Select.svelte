@@ -10,10 +10,10 @@
  */
 import Icon from "@/components/common/Icon.svelte";
 import {
+	type FloatingPosition,
 	floatingStyle,
 	placeUnder,
 	portalToBody,
-	type FloatingPosition,
 } from "@/utils/floating";
 
 let {
@@ -27,6 +27,7 @@ let {
 	onCreate,
 	createLabel,
 	createPlaceholder,
+	ariaLabel,
 }: {
 	value?: string;
 	options: { value: string; label: string }[];
@@ -37,6 +38,11 @@ let {
 	onCreate?: (name: string) => void | Promise<void>;
 	createLabel?: string;
 	createPlaceholder?: string;
+	/**
+	 * 控件用途的名称（如「设置项」）。触发器随之带上「名称: 当前值」，
+	 * 否则读屏只听到当前值，不知道这个下拉是做什么的。
+	 */
+	ariaLabel?: string;
 } = $props();
 
 /** 新建输入框的内容（仅在提供 onCreate 时使用） */
@@ -50,6 +56,13 @@ let pos = $state<FloatingPosition | null>(null);
 
 const selectedLabel = $derived(
 	options.find((o) => o.value === value)?.label ?? "",
+);
+
+/** 可访问名称：用途 + 当前值；未传 ariaLabel 时回落到内容自身（当前值） */
+const accessibleName = $derived(
+	ariaLabel
+		? [ariaLabel, selectedLabel || placeholder || ""].filter(Boolean).join(": ")
+		: undefined,
 );
 
 function toggle() {
@@ -158,6 +171,7 @@ function handleOutside(e: PointerEvent) {
 		class="select-trigger"
 		aria-haspopup="listbox"
 		aria-expanded={open}
+		aria-label={accessibleName}
 		{disabled}
 		onclick={toggle}
 		onkeydown={handleKey}

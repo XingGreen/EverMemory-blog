@@ -24,6 +24,7 @@ import {
 	onAuthExpired,
 	relogin,
 } from "@/utils/auth-expired";
+import { FetchTimeoutError, fetchWithTimeout } from "@/utils/fetch-timeout";
 import { portalToBody } from "@/utils/floating";
 import { isTourDone } from "@/utils/onboarding";
 import {
@@ -394,16 +395,22 @@ const adminIconProps: Record<
 // 网站配置详情页状态（操作按钮提升到页头，由父级统一管理）
 // json 配置为对象；html 等原始文本配置为字符串
 let settingsData = $state<Record<string, any> | string | null>(null);
+// 配置源码注释提取出的字段描述（路径 → 中文原文，展示时走 i18n）
+let settingsHints = $state<Record<string, string>>({});
 let settingsError = $state("");
 let settingsLoading = $state(false);
+/** 设置页加载请求的客户端超时上限：超时即中断并结束 loading，避免无限等待 */
+const SETTINGS_LOAD_TIMEOUT_MS = 15_000;
+/** 当前在途的配置加载请求；切换分区/重新加载时先取消上一次，避免旧请求悬挂 */
+let settingsAbort: AbortController | null = null;
 let settingsSaving = $state(false);
-// 配置文件的磁盘原文（源码模式用）；settingsMode 记录当前编辑模式
-let settingsSource = $state("");
-let settingsMode = $state<"form" | "source">("form");
 // 已加载/已保存时的基准快照：用于判断设置页是否存在未保存改动
 let settingsBaselineData = "";
-let settingsBaselineSource = "";
-// 线上（Serverless）环境：配置仅存于 GitHub 远程仓库，只能源码模式编辑
+/** 设置页未保存改动清单是否展开（对应环境变量页的 dirtyListOpen） */
+let settingsDirtyListOpen = $state(false);
+/** 从脏清单跳转时短暂高亮的字段路径（对应环境变量页的 flashKey） */
+let settingsFlashKey = $state("");
+// 线上（Serverless）环境：配置仅存于 GitHub 远程仓库，表单基于构建快照
 let settingsRemote = $state(false);
 // 后台页头：深浅模式切换按钮的当前状态（亮色显示月亮图标，暗色显示太阳）
 let isDark = $state(false);
@@ -537,19 +544,214 @@ function serializeSettings(value: unknown): string {
 	}
 }
 
-/** 设置页是否存在未保存改动（表单模式比数据快照，源码模式比原文） */
+/** 设置页是否存在未保存改动（比表单数据的快照） */
 const settingsDirty = $derived.by(() => {
-	if (activePage !== "settings" || settingsLoading) return false;
-	if (settingsMode === "source") {
-		return settingsSource !== settingsBaselineSource;
-	}
+	if (!settingsKey || settingsLoading) return false;
 	if (settingsData === null) return false;
 	return serializeSettings(settingsData) !== settingsBaselineData;
 });
 
+/** 设置页保存按钮文案：保存中显示进度，其余沿用「保存配置」（与环境变量页一致，不改写为「已保存」） */
+const settingsSaveLabel = $derived(
+	settingsSaving ? i18n(I18nKey.configSaving) : i18n(I18nKey.configSave),
+);
+
+type SettingsDiffRow = {
+	key: string;
+	kind: "add" | "replace" | "remove";
+	from: string;
+	to: string;
+	masked: boolean;
+};
+
+function clipDiffValue(value: string): string {
+	if (!value) return "";
+	return value.length > 40 ? `${value.slice(0, 40)}…` : value;
+}
+
+/** 把配置对象摊平成「字段路径 → 展示值」，用于生成环境变量页同款逐行 diff */
+function flattenConfigValue(
+	value: unknown,
+	prefix: string,
+	out: Map<string, string>,
+) {
+	if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+		const entries = Object.entries(value as Record<string, unknown>);
+		if (!entries.length) {
+			if (prefix) out.set(prefix, "{}");
+			return;
+		}
+		for (const [key, child] of entries) {
+			flattenConfigValue(child, prefix ? `${prefix}.${key}` : key, out);
+		}
+		return;
+	}
+	if (Array.isArray(value)) {
+		const hasObjects = value.some(
+			(item) => item !== null && typeof item === "object",
+		);
+		if (hasObjects) {
+			if (!value.length) {
+				if (prefix) out.set(prefix, "[]");
+				return;
+			}
+			value.forEach((item, index) => {
+				flattenConfigValue(
+					item,
+					prefix ? `${prefix}.${index}` : String(index),
+					out,
+				);
+			});
+			return;
+		}
+		out.set(prefix, JSON.stringify(value));
+		return;
+	}
+	out.set(prefix, value === null ? "null" : String(value));
+}
+
+/** 文本（源码 / HTML 配置）按行比较，生成同款 diff 行 */
+function buildTextDiffRows(
+	beforeText: string,
+	afterText: string,
+): SettingsDiffRow[] {
+	if (beforeText === afterText) return [];
+	const beforeLines = beforeText.split(/\r?\n/);
+	const afterLines = afterText.split(/\r?\n/);
+	const rows: SettingsDiffRow[] = [];
+	const max = Math.max(beforeLines.length, afterLines.length);
+	for (let i = 0; i < max && rows.length < 30; i++) {
+		const before = beforeLines[i];
+		const after = afterLines[i];
+		if (before === after) continue;
+		rows.push({
+			key: `L${i + 1}`,
+			kind:
+				before === undefined
+					? "add"
+					: after === undefined
+						? "remove"
+						: "replace",
+			from: clipDiffValue(before ?? ""),
+			to: clipDiffValue(after ?? ""),
+			masked: false,
+		});
+	}
+	return rows;
+}
+
+/** 设置页未保存改动的逐行 diff（表单按字段，html 等文本配置按行） */
+const settingsDiffRows = $derived.by<SettingsDiffRow[]>(() => {
+	if (!settingsKey || settingsLoading) return [];
+	if (typeof settingsData === "string") {
+		let baseline = "";
+		try {
+			baseline = settingsBaselineData
+				? String(JSON.parse(settingsBaselineData))
+				: "";
+		} catch {
+			baseline = "";
+		}
+		return buildTextDiffRows(baseline, settingsData);
+	}
+	if (!settingsData || typeof settingsData !== "object") return [];
+	let baseline: unknown = {};
+	try {
+		baseline = settingsBaselineData ? JSON.parse(settingsBaselineData) : {};
+	} catch {
+		baseline = {};
+	}
+	const before = new Map<string, string>();
+	const after = new Map<string, string>();
+	flattenConfigValue(baseline, "", before);
+	flattenConfigValue(settingsData, "", after);
+	const rows: SettingsDiffRow[] = [];
+	for (const key of new Set([...before.keys(), ...after.keys()])) {
+		const hasBefore = before.has(key);
+		const hasAfter = after.has(key);
+		const from = before.get(key) ?? "";
+		const to = after.get(key) ?? "";
+		if (hasBefore && hasAfter && from === to) continue;
+		rows.push({
+			key,
+			kind: !hasBefore ? "add" : !hasAfter ? "remove" : "replace",
+			from: clipDiffValue(from),
+			to: clipDiffValue(to),
+			masked: false,
+		});
+	}
+	return rows;
+});
+
+/** 未保存字段路径集合：传给 ConfigEditor 做行级高亮 */
+const settingsDirtyPaths = $derived(
+	new Set(settingsDiffRows.map((row) => row.key)),
+);
+
+/** 放弃设置页未保存改动：表单回滚到基准快照 */
+function discardSettings() {
+	if (settingsBaselineData) {
+		try {
+			settingsData = JSON.parse(settingsBaselineData);
+		} catch {
+			// 基准快照异常时不回滚，避免把数据清空
+		}
+	}
+	settingsDirtyListOpen = false;
+}
+
+/** 从脏清单跳回对应设置字段（文本配置直接定位编辑器） */
+function scrollToSettingsField(key: string) {
+	settingsFlashKey = key;
+	setTimeout(() => {
+		if (settingsFlashKey === key) settingsFlashKey = "";
+	}, 1600);
+	if (typeof settingsData === "string") {
+		document
+			.querySelector<HTMLElement>(
+				".settings-body .json-editor, .admin-page-body .json-editor",
+			)
+			?.scrollIntoView({ behavior: "smooth", block: "center" });
+		return;
+	}
+	const candidates = [key, key.replace(/\.\d+(?=\.|$)/g, "")];
+	let field: HTMLElement | null = null;
+	for (const candidate of candidates) {
+		field = document.querySelector<HTMLElement>(
+			`[data-config-path="${CSS.escape(candidate)}"]`,
+		);
+		if (field) break;
+	}
+	if (!field) return;
+	field.scrollIntoView({ behavior: "smooth", block: "center" });
+	const body = document.querySelector<HTMLElement>(
+		".settings-body, .admin-page-body",
+	);
+	if (body) {
+		const bodyRect = body.getBoundingClientRect();
+		const fieldRect = field.getBoundingClientRect();
+		if (fieldRect.top < bodyRect.top || fieldRect.bottom > bodyRect.bottom) {
+			body.scrollTop += fieldRect.top - bodyRect.top - 80;
+		}
+	}
+}
+
 const settingsSection = $derived(
 	route.page === "settings" ? route.section : undefined,
 );
+
+/**
+ * 当前正在编辑的配置项：设置页取路由里的 section，三个提到侧栏的页面
+ * 取各自固定的 key。保存栏、未保存判断、离开拦截都以它为准——
+ * 只看 activePage === "settings" 会让那三页改了字段却没有保存入口。
+ */
+const settingsKey = $derived.by((): string | null => {
+	if (route.page === "settings") return settingsSection ?? null;
+	if (activePage === "gallery") return "gallery";
+	if (activePage === "apps") return "app";
+	if (activePage === "announcement") return "announcement";
+	return null;
+});
 
 /**
  * 设置页当前 tab：直接对应具体配置项。
@@ -667,7 +869,7 @@ const settingsTabIcons: Record<string, { solid: string; outline: string }> = {
 	},
 };
 
-/** 设置页 rail 搜索：按当前语言的标签名过滤 */
+/** 设置页 rail 搜索：匹配当前语言的标签、说明、配置 key 与文件名 */
 let railQuery = $state("");
 
 const settingsTabs = $derived(
@@ -678,6 +880,8 @@ const settingsTabs = $derived(
 		.map((item) => ({
 			id: item.key,
 			labelKey: getConfigLabelKey(item.key),
+			descKey: getConfigDescKey(item.key),
+			file: item.file,
 		})),
 );
 
@@ -685,31 +889,70 @@ const settingsTabs = $derived(
  * 设置页导航按组切分：24 个配置项平铺会溢出（曾有一行被裁掉 9 项），
  * 分组后左侧竖排，每组一个标题，窄屏退回下拉。
  */
-const settingsGroups = $derived(
-	CONFIG_GROUPS.map((group) => ({
+const settingsGroups = $derived.by(() => {
+	const q = railQuery.trim().toLowerCase();
+	const matches = (tab: (typeof settingsTabs)[number]) => {
+		if (!q) return true;
+		return (
+			i18n(tab.labelKey).toLowerCase().includes(q) ||
+			i18n(tab.descKey).toLowerCase().includes(q) ||
+			tab.id.toLowerCase().includes(q) ||
+			tab.file.toLowerCase().includes(q)
+		);
+	};
+	return CONFIG_GROUPS.map((group) => ({
 		id: group.id,
 		labelKey: group.labelKey,
-		items: settingsTabs.filter((tab) => getConfigGroup(tab.id) === group.id),
-	}))
-		.map((group) => ({
-			...group,
-			items: railQuery.trim()
-				? group.items.filter((tab) =>
-						i18n(tab.labelKey)
-							.toLowerCase()
-							.includes(railQuery.trim().toLowerCase()),
-					)
-				: group.items,
-		}))
-		.filter((group) => group.items.length > 0),
-);
+		items: settingsTabs
+			.filter((tab) => getConfigGroup(tab.id) === group.id)
+			.filter(matches),
+	})).filter((group) => group.items.length > 0);
+});
 
 /** 当前选中页所属的组：组标题跟随高亮（仅文字变色，不带背景） */
 const activeGroup = $derived(settingsTab ? getConfigGroup(settingsTab) : "");
 
-/** 切到某个 tab：直接跳对应配置项详情页 */
+/** rail 的唯一 Tab 停靠点：选中项在筛选结果里就用它，否则用第一项（避免过滤后整列不可 Tab） */
+const railTabStopId = $derived.by(() => {
+	const ids = settingsGroups.flatMap((group) =>
+		group.items.map((item) => item.id),
+	);
+	if (settingsTab && ids.includes(settingsTab)) return settingsTab;
+	return ids[0] ?? "";
+});
+
+/** 切到某个 tab：直接跳对应配置项详情页，并清空筛选以免侧栏残留 */
 function goSettingsTab(tabId: string) {
+	railQuery = "";
 	goSettings(tabId);
+}
+
+/**
+ * rail 的 roving tabindex：整列只留一个 Tab 停靠点，方向键在项间移动并切换。
+ * 21 项若各自可 Tab，键盘用户要按 21 次才能越过导航。
+ */
+function onRailKeydown(event: KeyboardEvent, currentId: string) {
+	const ids = settingsGroups.flatMap((group) =>
+		group.items.map((item) => item.id),
+	);
+	const index = ids.indexOf(currentId);
+	if (index < 0) return;
+	let next = index;
+	if (event.key === "ArrowDown") next = Math.min(ids.length - 1, index + 1);
+	else if (event.key === "ArrowUp") next = Math.max(0, index - 1);
+	else if (event.key === "Home") next = 0;
+	else if (event.key === "End") next = ids.length - 1;
+	else return;
+	event.preventDefault();
+	const nextId = ids[next];
+	if (nextId === currentId) return;
+	goSettingsTab(nextId);
+	// 路由更新后把焦点交给新项，键盘用户不会掉回文档开头
+	void tick().then(() => {
+		document
+			.querySelector<HTMLElement>(`[data-rail-item="${CSS.escape(nextId)}"]`)
+			?.focus();
+	});
 }
 
 const stats = $derived({
@@ -1340,7 +1583,7 @@ onMount(async () => {
 	// 时 sessionStorage 的 admin_verified 可能残留，若盲信会让后台照常渲染但
 	// 接口全部 401（各页显示「加载失败」），或与独立登录页互相重定向形成回弹循环。
 	try {
-		const res = await fetch("/api/admin/session/");
+		const res = await fetchWithTimeout("/api/admin/session/", {}, 10_000);
 		const data = await res.json();
 		/* 服务端配置错误（缺 ADMIN_JWT_SECRET 之类）：停下来把原因写在页面上。
 		   跳回登录页只会变成「登录页 ⇄ 后台」来回重载，用户看不到真正原因。 */
@@ -1434,8 +1677,10 @@ async function loadPosts(wantSync = false) {
 	isLoading = true;
 	error = "";
 	try {
-		const response = await fetch(
+		const response = await fetchWithTimeout(
 			wantSync ? "/api/admin/posts/?sync=1" : "/api/admin/posts/",
+			{},
+			15_000,
 		);
 		const data: AdminPostsResponse = await response.json();
 		if (seq !== postsRequestSeq) return;
@@ -1445,54 +1690,43 @@ async function loadPosts(wantSync = false) {
 		} else {
 			error = data.message || "获取文章列表失败";
 		}
-	} catch {
-		if (seq === postsRequestSeq) error = "网络请求失败";
+	} catch (err) {
+		if (seq === postsRequestSeq)
+			error = err instanceof Error ? err.message : "网络请求失败";
 	} finally {
 		if (seq === postsRequestSeq) isLoading = false;
 	}
 }
 
-// 进入网站配置子页时加载对应配置文件（key 变化时重新加载）
+// 进入配置页时加载对应配置文件（含提到侧栏的相册 / 软件推荐 / 公告）
 $effect(() => {
-	if (
-		activePage === "settings" &&
-		settingsSection &&
-		getConfigItem(settingsSection)
-	) {
-		loadSettings(settingsSection);
-	}
-});
-
-/* 提到侧栏的三项（相册/软件推荐/公告）同样要载入各自的配置文件，
-   否则复用 SettingsEditor 时拿到的是上一个页面残留的 settingsData。 */
-$effect(() => {
-	const movedKey =
-		activePage === "gallery"
-			? "gallery"
-			: activePage === "apps"
-				? "app"
-				: activePage === "announcement"
-					? "announcement"
-					: null;
-	if (movedKey && getConfigItem(movedKey)) {
-		loadSettings(movedKey);
-	}
+	const key = settingsKey;
+	if (key && getConfigItem(key)) loadSettings(key);
 });
 
 async function loadSettings(key: string) {
 	/* 快速切换配置分区时，先发的慢请求后到会用旧分区的内容盖住当前页 */
 	const seq = ++settingsRequestSeq;
+	// 取消上一次仍在途的加载：旧请求的 finally 因 seq 不匹配不会提前清掉 loading
+	settingsAbort?.abort();
+	const controller = new AbortController();
+	settingsAbort = controller;
 	settingsLoading = true;
 	settingsError = "";
-	// 重新加载配置时回到默认的可视化表单模式
-	settingsMode = "form";
+	settingsHints = {};
+	settingsDirtyListOpen = false;
+	settingsFlashKey = "";
 
 	try {
-		const res = await fetch(`/api/admin/configs/${key}/`);
+		const res = await fetchWithTimeout(
+			`/api/admin/configs/${key}/`,
+			{ signal: controller.signal },
+			SETTINGS_LOAD_TIMEOUT_MS,
+		);
 		let json: {
 			success: boolean;
 			data?: unknown;
-			source?: string;
+			hints?: Record<string, string>;
 			message?: string;
 			remote?: boolean;
 		};
@@ -1504,33 +1738,39 @@ async function loadSettings(key: string) {
 		if (seq !== settingsRequestSeq) return;
 		if (json.success) {
 			settingsData = json.data as Record<string, any> | string | null;
-			settingsSource = json.source ?? "";
 			settingsRemote = !!json.remote;
+			settingsHints = json.hints ?? {};
 			// 重新加载即视为干净的基准快照
 			settingsBaselineData = serializeSettings(settingsData);
-			settingsBaselineSource = settingsSource;
-			// 线上环境无本地数据时直接进入源码编辑模式；有构建快照则可用表单
-			if (json.remote && json.data === null) settingsMode = "source";
 		} else {
 			settingsError = json.message || "读取配置失败";
 		}
 	} catch (err) {
 		if (seq !== settingsRequestSeq) return;
-		settingsError = err instanceof Error ? err.message : "网络请求失败";
+		if (err instanceof FetchTimeoutError) {
+			console.warn(
+				`[Admin Settings] 加载配置超时: ${key}（${SETTINGS_LOAD_TIMEOUT_MS / 1000}s）`,
+			);
+			settingsError = i18n(I18nKey.configLoadTimeout);
+		} else {
+			settingsError = err instanceof Error ? err.message : "网络请求失败";
+		}
 	} finally {
-		if (seq === settingsRequestSeq) settingsLoading = false;
+		if (seq === settingsRequestSeq) {
+			settingsLoading = false;
+			if (settingsAbort === controller) settingsAbort = null;
+		}
 	}
 }
 
 async function saveSettings() {
-	const key = settingsSection;
-	// 线上（源码模式）可以无本地数据保存；本地表单模式必须有已加载的数据
-	if (!key || (settingsMode !== "source" && settingsData === null)) return;
+	const key = settingsKey;
+	if (!key || settingsData === null) return;
 	settingsSaving = true;
 	try {
-		const cfgItem = key ? getConfigItem(key) : undefined;
-		// 运行时配置（可视化表单）：写入 KV 覆盖层，即时生效、不触发重建。
-		if (cfgItem?.runtime && settingsMode !== "source") {
+		const cfgItem = getConfigItem(key);
+		// 运行时配置：写入 KV 覆盖层，即时生效、不触发重建。
+		if (cfgItem?.runtime) {
 			const res = await fetch(`/api/admin/runtime-config/${key}/`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
@@ -1542,21 +1782,21 @@ async function saveSettings() {
 			} | null;
 			if (json?.success) {
 				settingsBaselineData = serializeSettings(settingsData);
-				showToast(json.message || "已保存并即时生效", "success");
+				showToast(json.message || i18n(I18nKey.configSavedRuntime), "success");
 			} else {
-				showToast(json?.message || "保存失败", "error", 10000);
+				showToast(
+					json?.message || i18n(I18nKey.configSaveFailed),
+					"error",
+					10000,
+				);
 			}
 			return;
 		}
 		const res = await fetch(`/api/admin/configs/${key}/`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			// 源码模式整份写回文件原文；可视化表单模式由后端序列化配置值
-			body: JSON.stringify(
-				settingsMode === "source"
-					? { source: settingsSource }
-					: { data: settingsData },
-			),
+			// 后端按配置项类型序列化：json 写回导出对象，html 直接写文件原文
+			body: JSON.stringify({ data: settingsData }),
 		});
 		let json: { success: boolean; message?: string };
 		try {
@@ -1565,18 +1805,17 @@ async function saveSettings() {
 			throw new Error(`服务器返回异常（HTTP ${res.status}）`);
 		}
 		if (json.success) {
-			if (settingsMode === "source") {
-				settingsBaselineSource = settingsSource;
-			} else {
-				settingsBaselineData = serializeSettings(settingsData);
-			}
-			showToast(json.message || "保存成功", "success");
+			settingsBaselineData = serializeSettings(settingsData);
+			showToast(json.message || i18n(I18nKey.configSaved), "success");
 		} else {
-			showToast(json.message || "保存失败", "error", 10000);
+			showToast(json.message || i18n(I18nKey.configSaveFailed), "error", 10000);
 		}
 	} catch (err) {
 		showToast(
-			`保存请求失败: ${err instanceof Error ? err.message : String(err)}`,
+			i18n(I18nKey.configSaveRequestFailed).replace(
+				"{error}",
+				err instanceof Error ? err.message : String(err),
+			),
 			"error",
 			10000,
 		);
@@ -1815,11 +2054,12 @@ function navigate(path: string) {
 	}
 	// 站内切换页面时若存在未保存改动，先弹确认框（对应参考项目 useBlocker）。
 	// 留在环境变量页内（同 path）不拦，与参考项目 shouldBlockFn 一致。
-	// 设置页同理：切到别的配置项或离开设置页都会丢掉草稿，先确认。
+	// 配置页同理：切到别的配置项或离开配置页都会丢掉草稿，先确认。
 	const hasDirty = (secretSaveState?.changedCount ?? 0) > 0;
 	const leavingEnv =
 		activePage === "env" && !target.startsWith(`${DASHBOARD_PATH}env`);
-	const leavingSettings = activePage === "settings" && settingsDirty;
+	const leavingSettings =
+		settingsDirty && !target.startsWith(`${DASHBOARD_PATH}${settingsKey}/`);
 	if ((hasDirty && leavingEnv) || leavingSettings) {
 		pendingPath = target;
 		leaveReason = leavingSettings ? "settings" : "env";
@@ -2193,6 +2433,104 @@ function formatDate(dateStr: string | null): string {
 		}
 	}}
 />
+
+{#snippet dirtyDiffList(rows: SettingsDiffRow[], listId: string, onJump: (key: string) => void)}
+	<div class="dirty-list" id={listId}>
+		{#each rows as row (row.key)}
+			<button
+				class="dirty-item"
+				type="button"
+				title={i18n(I18nKey.configJumpToField)}
+				onclick={() => onJump(row.key)}
+			>
+				<span class="dirty-sign {row.kind}"
+					>{row.kind === "add"
+						? "+"
+						: row.kind === "remove"
+							? "−"
+							: "~"}</span
+				>
+				<span class="dirty-key">{row.key}</span>
+				<span class="dirty-change">
+					{#if row.masked}
+						{row.kind === "remove"
+							? i18n(I18nKey.configDiffRemoved)
+							: i18n(I18nKey.configDiffMasked)}
+					{:else if row.kind === "replace"}
+						<span class="old">{row.from}</span>
+						<span class="arrow">→</span>
+						<span class="new">{row.to}</span>
+					{:else if row.kind === "add"}
+						<span class="new">{row.to}</span>
+					{:else}
+						<span class="new">{i18n(I18nKey.configDiffRemoved)}</span>
+					{/if}
+				</span>
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet settingsSavebar()}
+	{#if settingsDirty}
+		<!-- 复用环境变量页的未保存提示：点开就是逐字段 diff -->
+		<button
+			class="savebar-notice"
+			type="button"
+			aria-expanded={settingsDirtyListOpen}
+			aria-controls="settings-dirty-list"
+			onclick={() => (settingsDirtyListOpen = !settingsDirtyListOpen)}
+		>
+			<Icon icon="material-symbols:error-outline" />
+			<span
+				>{i18n(I18nKey.secretsUnsavedCount).replace(
+					"{count}",
+					String(settingsDiffRows.length),
+				)}</span
+			>
+			<Icon
+				icon={settingsDirtyListOpen
+					? "material-symbols:keyboard-arrow-up-rounded"
+					: "material-symbols:keyboard-arrow-down-rounded"}
+				class="notice-chevron"
+			/>
+		</button>
+	{/if}
+	<div class="savebar-actions">
+		<button
+			type="button"
+			class="ui-btn ui-btn-ghost"
+			onclick={() => settingsKey && loadSettings(settingsKey)}
+			disabled={settingsLoading || settingsSaving}
+		>
+			<Icon icon="material-symbols:refresh" />
+			<span>{i18n(I18nKey.configReload)}</span>
+		</button>
+		{#if settingsDirty}
+			<button
+				class="ui-btn ui-btn-ghost"
+				type="button"
+				disabled={settingsSaving}
+				onclick={discardSettings}
+			>
+				{i18n(I18nKey.secretsDiscard)}
+			</button>
+		{/if}
+		<button
+			type="submit"
+			class="ui-btn ui-btn-primary"
+			onclick={saveSettings}
+			disabled={settingsSaving || settingsLoading || !settingsDirty}
+		>
+			{#if settingsSaving}
+				<span class="btn-spinner" aria-hidden="true"></span>
+			{:else}
+				<Icon icon="material-symbols:save-outline" />
+			{/if}
+			<span>{settingsSaveLabel}</span>
+		</button>
+	</div>
+{/snippet}
 
 {#snippet placeholder(title: string, desc: string, icon: string)}
 	<div class="card-base placeholder-page">
@@ -2951,14 +3289,28 @@ function formatDate(dateStr: string | null): string {
 							<SettingsEditor
 								item={movedItem}
 								data={settingsData}
-								source={settingsSource}
 								error={settingsError}
 								isLoading={settingsLoading}
-								remote={settingsRemote}
+								hints={settingsHints}
+								dirtyPaths={settingsDirtyPaths}
+								flashPath={settingsFlashKey}
 								onUpdate={(v) => (settingsData = v)}
-								onModeChange={(m) => (settingsMode = m)}
-								onSourceChange={(s) => (settingsSource = s)}
+								onRetry={() => loadSettings(movedKey)}
 							/>
+							<!-- 这三页和设置页编辑的是同一份配置，保存栏也必须一样，
+							     否则改了字段却没有保存入口、离开也没有拦截。 -->
+							{#snippet footer()}
+								<footer class="savebar">
+									{@render settingsSavebar()}
+								</footer>
+								{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
+									{@render dirtyDiffList(
+										settingsDiffRows,
+										"settings-dirty-list",
+										scrollToSettingsField,
+									)}
+								{/if}
+							{/snippet}
 						</AdminPage>
 					{/if}
 				{:else if activePage === "dashboard"}
@@ -3027,6 +3379,7 @@ function formatDate(dateStr: string | null): string {
 										<input
 											type="search"
 											placeholder={i18n(I18nKey.adminSearch)}
+											aria-label={i18n(I18nKey.configSearchLabel)}
 											bind:value={railQuery}
 										/>
 										{#if railQuery}
@@ -3053,7 +3406,10 @@ function formatDate(dateStr: string | null): string {
 												class="settings-rail-item"
 												class:active={settingsTab === tab.id}
 												aria-current={settingsTab === tab.id ? "page" : undefined}
+												tabindex={railTabStopId === tab.id ? 0 : -1}
+												data-rail-item={tab.id}
 												onclick={() => goSettingsTab(tab.id)}
+												onkeydown={(e) => onRailKeydown(e, tab.id)}
 											>
 												<Icon
 													icon={
@@ -3075,6 +3431,7 @@ function formatDate(dateStr: string | null): string {
 									<div class="settings-picker">
 										<Select
 											value={settingsTab ?? ""}
+											ariaLabel={i18n(I18nKey.adminSettings)}
 											options={settingsTabs.map((tab) => ({
 												value: tab.id,
 												label: i18n(tab.labelKey),
@@ -3086,50 +3443,33 @@ function formatDate(dateStr: string | null): string {
 								{#if settingsRemote}
 									<div class="settings-remote-banner">
 										<Icon icon="material-symbols:cloud-sync" />
-										<span>线上环境：表单基于最近一次构建的配置快照，保存将提交 GitHub 并触发自动重建</span>
+										<span>{i18n(I18nKey.configRemoteBanner)}</span>
 									</div>
 								{/if}
 								<SettingsEditor
 									item={getConfigItem(settingsSection)!}
 									data={settingsData}
-									source={settingsSource}
 									error={settingsError}
 									isLoading={settingsLoading}
-									remote={settingsRemote}
+									hints={settingsHints}
+									dirtyPaths={settingsDirtyPaths}
+									flashPath={settingsFlashKey}
 									onUpdate={(v) => (settingsData = v)}
-									onModeChange={(m) => (settingsMode = m)}
-									onSourceChange={(s) => (settingsSource = s)}
+									onRetry={() => settingsKey && loadSettings(settingsKey)}
 								/>
 								</div>
 								</div>
 							</div>
-							<footer class="settings-savebar">
-								<p>
-									{i18n(I18nKey.configFile)
-										.replace("{file}", getConfigItem(settingsSection)!.file)
-										.replace("{exportName}", getConfigItem(settingsSection)!.exportName ?? "")}
-								</p>
-								<div>
-									<button
-										type="button"
-										class="settings-action-btn"
-										onclick={() => loadSettings(settingsSection)}
-										disabled={settingsLoading || settingsSaving}
-									>
-										<Icon icon="material-symbols:refresh" />
-										<span>{i18n(I18nKey.configReload)}</span>
-									</button>
-									<button
-										type="submit"
-										class="settings-action-btn primary"
-										onclick={saveSettings}
-										disabled={settingsSaving || settingsLoading}
-									>
-										<Icon icon="material-symbols:save-outline" />
-										<span>{settingsSaving ? i18n(I18nKey.configSaving) : i18n(I18nKey.configSave)}</span>
-									</button>
-								</div>
+							<footer class="savebar">
+								{@render settingsSavebar()}
 							</footer>
+							{#if settingsDirtyListOpen && settingsDirty && settingsDiffRows.length > 0}
+								{@render dirtyDiffList(
+									settingsDiffRows,
+									"settings-dirty-list",
+									scrollToSettingsField,
+								)}
+							{/if}
 						</div>
 					{:else}
 						{@render placeholder(i18n(I18nKey.adminSettings), i18n(I18nKey.configSectionUnknown), "material-symbols:settings")}
@@ -3254,38 +3594,11 @@ function formatDate(dateStr: string | null): string {
 							</div>
 						</div>
 						{#if dirtyListOpen && secretSaveState.changedCount > 0}
-							<div class="dirty-list" id="dirty-list">
-								{#each secretSaveState.diffRows as row (row.key)}
-									<button
-										class="dirty-item"
-										type="button"
-										title="跳回该字段"
-										onclick={() => secretSaveState?.scrollToField(row.key)}
-									>
-										<span class="dirty-sign {row.kind}"
-											>{row.kind === "add"
-												? "+"
-												: row.kind === "remove"
-													? "−"
-													: "~"}</span
-										>
-										<span class="dirty-key">{row.key}</span>
-										<span class="dirty-change">
-											{#if row.masked}
-												{row.kind === "remove" ? "移除该行" : "值已替换（不回显）"}
-											{:else if row.kind === "replace"}
-												<span class="old">{row.from}</span>
-												<span class="arrow">→</span>
-												<span class="new">{row.to}</span>
-											{:else if row.kind === "add"}
-												<span class="new">{row.to}</span>
-											{:else}
-												<span class="new">移除该行</span>
-											{/if}
-										</span>
-									</button>
-								{/each}
-							</div>
+							{@render dirtyDiffList(
+								secretSaveState.diffRows,
+								"dirty-list",
+								secretSaveState.scrollToField,
+							)}
 						{/if}
 					{/if}
 				{/snippet}
@@ -3484,6 +3797,9 @@ function formatDate(dateStr: string | null): string {
 		</div>
 	</div>
 {/if}
+
+<!-- 退出登录二次确认：退出会清掉服务端会话 Cookie，误触代价是重新登录一次，
+     所以加一层确认。复用与「未保存确认」相同的 modal 结构。 -->
 
 <!-- 退出登录二次确认：退出会清掉服务端会话 Cookie，误触代价是重新登录一次，
      所以加一层确认。复用与「未保存确认」相同的 modal 结构。 -->
@@ -4405,20 +4721,22 @@ function formatDate(dateStr: string | null): string {
 		margin-top: 0.25rem;
 	}
 
+	/* 导航项与主侧栏 .nav-item 共用同一组值：同一个「当前在哪一项」，
+	   两套尺寸和两档选中浓度只会让人以为是两种状态。rail 只保留自己拥有的
+	   部分（固定宽度、分组标题、搜索槽）。 */
 	.settings-rail-item {
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		display: flex;
-		align-items: center;
 		width: 100%;
 		padding: 0.375rem 0.5rem;
 		border: none;
-		border-radius: 8px;
+		border-radius: var(--radius-xl);
 		background: none;
-		color: color-mix(in oklab, var(--deep-text) 78%, transparent);
+		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		font: inherit;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-body, 0.875rem);
+		font-weight: 500;
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -4427,12 +4745,12 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.settings-rail-item:hover {
-		background: var(--btn-plain-bg-hover);
+		background: var(--btn-regular-bg);
 		color: var(--deep-text);
 	}
 
 	.settings-rail-item.active {
-		background: color-mix(in srgb, var(--primary) 12%, transparent);
+		background: color-mix(in oklab, var(--primary) 18%, transparent);
 		color: var(--primary);
 		font-weight: 600;
 	}
@@ -4469,76 +4787,6 @@ function formatDate(dateStr: string | null): string {
 		.settings-picker :global(.select-root) {
 			width: 100%;
 		}
-	}
-
-	/* ── 设置保存栏：对齐参考 settings-savebar ──
-	   顶部分隔线、左提示右动作、40px 高按钮（10px 圆角）。 */
-	.settings-savebar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.25rem;
-		flex-wrap: wrap;
-		padding: 0.75rem var(--admin-gutter, 1.5rem);
-		border-top: 1px solid var(--line-divider);
-		flex-shrink: 0;
-	}
-
-	.settings-savebar p {
-		margin: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--content-meta);
-		min-width: 0;
-	}
-
-	.settings-savebar > div {
-		display: flex;
-		gap: 0.625rem;
-		margin-left: auto;
-		flex-shrink: 0;
-	}
-
-	/* 保存栏按钮：40px 高、10px 圆角（对齐参考 .settings-button） */
-	.settings-action-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
-		min-height: 2.5rem;
-		padding: 0.5rem 1.125rem;
-		border: 1px solid transparent;
-		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
-		color: var(--deep-text);
-		font-size: 0.875rem;
-		font-weight: 500;
-		font-family: inherit;
-		cursor: pointer;
-		flex-shrink: 0;
-		transition: background 0.2s ease;
-	}
-
-	.settings-action-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
-	}
-
-	.settings-action-btn.primary {
-		background: var(--primary);
-		color: var(--page-bg);
-	}
-
-	.settings-action-btn.primary:hover:not(:disabled) {
-		background: color-mix(in oklab, var(--primary) 88%, var(--page-bg));
-	}
-
-	.settings-action-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.settings-action-btn:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 3px;
 	}
 
 	.search-box {
@@ -4590,7 +4838,7 @@ function formatDate(dateStr: string | null): string {
 		justify-content: space-between;
 		gap: 1.25rem;
 		flex-wrap: wrap;
-		padding: 0.875rem 1.5rem;
+		padding: 0.75rem 1.5rem;
 		border-top: 1px solid var(--line-divider);
 		background: var(--card-bg);
 	}
@@ -4637,10 +4885,10 @@ function formatDate(dateStr: string | null): string {
 	.dirty-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.125rem;
+		gap: 0.25rem;
 		max-height: 15rem;
 		overflow-y: auto;
-		padding: 0.375rem 1.5rem 0.75rem;
+		padding: 0.5rem 1.5rem 0.75rem;
 		border-top: 1px solid var(--line-divider);
 		background: var(--card-bg);
 	}
@@ -4650,7 +4898,7 @@ function formatDate(dateStr: string | null): string {
 		grid-template-columns: 0.75rem 11rem minmax(0, 1fr);
 		gap: 0.75rem;
 		align-items: baseline;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem;
 		border: none;
 		border-radius: 6px;
 		background: transparent;

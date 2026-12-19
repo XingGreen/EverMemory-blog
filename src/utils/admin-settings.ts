@@ -349,14 +349,13 @@ export function getConfigDescKey(key: string): I18nKey {
 
 // ── 配置分组 ──
 // 参照 src/config/index.ts 导出注释中的分类：
-// 核心配置（站点、打赏） / 布局配置（侧边栏） / 样式配置（背景壁纸） /
-// 组件配置（导航栏、个人资料、音乐、看板娘、PlantUML） / 功能配置（其余）
+// 核心配置（站点） / 布局配置（侧边栏、页脚） / 样式配置（背景壁纸、字体、代码主题、特效、后台外观） /
+// 组件配置（导航栏、个人资料、音乐、看板娘、PlantUML） / 功能配置（其余，含打赏）
 export type ConfigGroup = "core" | "layout" | "style" | "component" | "feature";
 
 /** 配置项 key → 所属分组 */
 const ITEM_GROUPS: Record<string, ConfigGroup> = {
 	site: "core",
-	sponsor: "core",
 	sidebar: "layout",
 	footer: "layout",
 	"footer-html": "layout",
@@ -378,6 +377,8 @@ const ITEM_GROUPS: Record<string, ConfigGroup> = {
 	friends: "feature",
 	gallery: "feature",
 	license: "feature",
+	admin: "style",
+	sponsor: "feature",
 };
 
 /** 分组展示顺序与国际化标题 */

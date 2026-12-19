@@ -11,73 +11,32 @@ let {
 	data,
 	error,
 	isLoading,
-	source = "",
-	remote = false,
+	hints = {},
+	dirtyPaths = new Set<string>(),
+	flashPath = "",
 	onUpdate,
-	onModeChange,
-	onSourceChange,
+	onRetry,
 }: {
 	item: AdminConfigItem;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	data: Record<string, any> | string | null;
 	error: string;
 	isLoading: boolean;
-	source: string;
-	// 线上（Serverless）环境：无本地文件，仅有远程源码，只能源码模式
-	remote: boolean;
+	/** 从配置源码注释提取出的字段描述（路径 → 中文原文） */
+	hints?: Record<string, string>;
+	/** 未保存改动的字段路径（用于行级高亮） */
+	dirtyPaths?: Set<string>;
+	/** 从脏清单跳转过来时高亮的字段路径 */
+	flashPath?: string;
 	onUpdate?: (value: string | Record<string, any>) => void;
-	onModeChange?: (mode: "form" | "source") => void;
-	onSourceChange?: (source: string) => void;
+	/** 加载失败/超时后的重试入口 */
+	onRetry?: () => void;
 } = $props();
 
 // html 等原始文本配置的本地编辑副本（受控组件，随 data 刷新）
-let htmlText = $state(
-	untrack(() =>
-		typeof data === "string" ? data : remote && source ? source : "",
-	),
-);
+let htmlText = $state(untrack(() => (typeof data === "string" ? data : "")));
 $effect(() => {
-	if (item.kind === "html") {
-		const initial =
-			typeof data === "string" ? data : remote && source ? source : null;
-		if (initial !== null) htmlText = initial;
-	}
-});
-
-// json 配置的可视表单 / 源码（真实文件）双模式
-// 远程（线上）且无快照数据时首帧即源码模式，避免 data 为空时误渲染表单组件
-let mode: "form" | "source" = $state(
-	untrack(() => (remote && !data ? "source" : "form")),
-);
-let sourceDraft = $state("");
-
-// 进入源码模式：以磁盘文件原文生成草稿
-function goSource() {
-	mode = "source";
-	sourceDraft = source;
-	onModeChange?.("source");
-	onSourceChange?.(sourceDraft);
-}
-
-// 切回可视化表单：直接切换（保存时后端会做源码语法校验并回滚）
-function goFormMode() {
-	mode = "form";
-	onModeChange?.("form");
-}
-
-// 外部重新加载配置（source 变化）时，若正处于源码模式则同步刷新草稿
-$effect(() => {
-	if (mode === "source" && source) {
-		sourceDraft = source;
-	}
-});
-
-// 线上环境无快照数据时强制源码模式（有快照数据则表单/源码皆可用）
-$effect(() => {
-	if (remote && !data) {
-		mode = "source";
-		if (source) sourceDraft = source;
-	}
+	if (item.kind === "html" && typeof data === "string") htmlText = data;
 });
 </script>
 
@@ -85,16 +44,16 @@ $effect(() => {
 	<!-- 生效方式是这一页最容易被误解的地方：保存成功 ≠ 前台已变。
 	     两条文案对应后台的两类配置（CONFIG_ITEMS 的 runtime 标记）：
 	     标了 runtime 的写覆盖层、立刻生效；其余改的是源码，要重新构建才进产物。 -->
-	{#if mode === "form"}
+	{#if !isLoading && !error}
 		{#if item.runtime}
 			<div class="editor-status runtime-tip">
 				<Icon icon="material-symbols:bolt" class="tab-icon" />
-				保存后立即生效，无需重新构建
+				{i18n(I18nKey.configEffectRuntime)}
 			</div>
 		{:else}
 			<div class="editor-status rebuild-tip">
 				<Icon icon="material-symbols:schedule" class="tab-icon" />
-				保存会改源码，需要重新构建站点后才在前台生效
+				{i18n(I18nKey.configEffectRebuild)}
 			</div>
 		{/if}
 	{/if}
@@ -109,58 +68,40 @@ $effect(() => {
 			<div class="sk sk-line"></div>
 		</div>
 	{:else if error}
-		<div class="editor-status error">{i18n(I18nKey.configLoadFailed)}: {error}</div>
-	{:else if item.kind === "html" && (typeof data === "string" || (remote && source))}
+		<div class="editor-status error">
+			<span>{i18n(I18nKey.configLoadFailed)}: {error}</span>
+			{#if onRetry}
+				<button type="button" class="ui-btn ui-btn-soft" onclick={onRetry}>
+					<Icon icon="material-symbols:refresh" class="tab-icon" />
+					{i18n(I18nKey.configRetry)}
+				</button>
+			{/if}
+		</div>
+	{:else if item.kind === "html" && typeof data === "string"}
 		<div class="editor-body">
 			<textarea
 				class="json-editor"
+				class:dirty={dirtyPaths.size > 0}
+				class:field-flash={!!flashPath}
 				value={htmlText}
 				spellcheck="false"
+				aria-label={i18n(I18nKey.configHtmlContent)}
 				oninput={(e) => {
 					htmlText = e.currentTarget.value;
 					onUpdate?.(htmlText);
 				}}
 			></textarea>
 		</div>
-	{:else if (data && typeof data === "object") || (remote && source)}
-		<!-- json 配置：可视化表单 / 源码（真实文件）模式切换 -->
-		<div class="mode-tabs">
-			{#if !(remote && !data)}
-				<button
-					type="button"
-					class:active={mode === "form"}
-					onclick={goFormMode}
-				>
-					<Icon icon="material-symbols:view-quilt-outline" class="tab-icon" />
-					{i18n(I18nKey.configModeForm)}
-				</button>
-			{/if}
-			<button
-				type="button"
-				class:active={mode === "source"}
-				onclick={goSource}
-			>
-				<Icon icon="material-symbols:data-object" class="tab-icon" />
-				{i18n(I18nKey.configModeSource)}
-			</button>
+	{:else if data && typeof data === "object"}
+		<div class="editor-body">
+			<ConfigEditor
+				data={data}
+				fileKey={item.key}
+				{hints}
+				{dirtyPaths}
+				{flashPath}
+			/>
 		</div>
-		{#if mode === "form" && data && typeof data === "object"}
-			<div class="editor-body">
-				<ConfigEditor data={data} fileKey={item.key} />
-			</div>
-		{:else}
-			<div class="editor-body">
-				<textarea
-					class="json-editor"
-					value={sourceDraft}
-					spellcheck="false"
-					oninput={(e) => {
-						sourceDraft = e.currentTarget.value;
-						onSourceChange?.(sourceDraft);
-					}}
-				></textarea>
-			</div>
-		{/if}
 	{/if}
 
 	<div class="editor-file">
@@ -193,6 +134,10 @@ $effect(() => {
 	}
 
 	.editor-status.error {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
 		color: var(--destructive);
 	}
 
@@ -220,41 +165,7 @@ $effect(() => {
 		background: var(--btn-regular-bg);
 	}
 
-	/* ── 模式切换 ── */
-	.mode-tabs {
-		display: inline-flex;
-		gap: 0.25rem;
-		padding: 0.25rem;
-		background: var(--btn-regular-bg);
-		border: 1px solid transparent;
-		border-radius: 999px;
-		align-self: flex-start;
-	}
-
-	.mode-tabs button {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.4rem 1rem;
-		border: none;
-		border-radius: 999px;
-		background: transparent;
-		color: var(--content-meta);
-		font-size: 0.8125rem;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: background 0.2s, color 0.2s;
-	}
-
-	.mode-tabs button:hover {
-		color: var(--deep-text);
-	}
-
-	.mode-tabs button.active {
-		background: var(--primary);
-		color: var(--primary-foreground);
-		font-weight: 600;
-	}
+	/* ── 原始文本编辑（html 配置） ── */
 
 	:global(.tab-icon) {
 		font-size: 1.125rem;
@@ -265,13 +176,13 @@ $effect(() => {
 		min-width: 0;
 	}
 
-	/* 源码编辑器：沿用统一输入框的描边与圆角，字号保留等宽代码规格 */
+	/* 原始文本编辑器：沿用统一输入框的描边与圆角，字号保留等宽代码规格 */
 	.json-editor {
 		width: 100%;
 		min-height: 18rem;
 		padding: 1rem;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-body, 0.875rem);
 		line-height: 1.6;
 		color: var(--deep-text);
 		background: var(--card-bg);
@@ -291,6 +202,35 @@ $effect(() => {
 	.json-editor:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 1px;
+	}
+
+	/* 源码/HTML 编辑器的脏高亮与跳转闪烁，沿用 env 字段行视觉 */
+	.json-editor.dirty {
+		box-shadow: inset 2px 0 0 var(--primary);
+	}
+
+	.json-editor.field-flash {
+		animation: field-breathe 0.8s ease-in-out 2;
+	}
+
+	@keyframes field-breathe {
+		0%,
+		100% {
+			background: color-mix(in oklab, var(--primary) 6%, transparent);
+			box-shadow: inset 3px 0 0
+				color-mix(in oklab, var(--primary) 35%, transparent);
+		}
+		50% {
+			background: color-mix(in oklab, var(--primary) 14%, transparent);
+			box-shadow: inset 3px 0 0 var(--primary);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.json-editor.field-flash {
+			animation: none;
+			background: color-mix(in oklab, var(--primary) 12%, transparent);
+		}
 	}
 
 	/* 文件位置：去掉虚线分隔，用极低对比度纯文本 */

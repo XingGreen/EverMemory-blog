@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * 远端运行时（Vercel / Workers）下配置读取的两条通道：
- * 表单数据来自构建快照，源码来自 GitHub。两者互不依赖，任一条可用就不该整页失败。
+ * 远端运行时（Vercel / Workers）下配置读取：表单数据来自构建快照，
+ * 源码只用于提取字段描述。没有快照就没有可编辑的值，不降级成编辑源码。
  */
 let remote = true;
 let snapshot: Record<string, unknown> | undefined;
 let githubSource: string | null = null;
+let localSource = "export const siteConfig = {};";
 
 vi.mock("@utils/auth", () => ({
 	requireAuth: async () => ({
@@ -43,10 +44,9 @@ vi.mock("@utils/config-io", () => ({
 	readConfigSnapshot: async (key: string) => snapshot?.[key],
 	readConfigSourceFromGitHub: async () => githubSource,
 	readConfigJson: () => ({ data: { title: "本地" } }),
-	readConfigSource: () => "export const siteConfig = {};",
+	readConfigSource: () => localSource,
 	saveConfigJson: async () => ({ local: true, github: false }),
 	saveConfigJsonRemote: async () => true,
-	saveConfigSource: async () => ({ local: true, github: false }),
 }));
 
 vi.mock("@utils/providers/registry", () => ({
@@ -74,6 +74,7 @@ describe("GET /api/admin/configs/[key] — 远端运行时降级", () => {
 		remote = true;
 		snapshot = undefined;
 		githubSource = null;
+		localSource = "export const siteConfig = {};";
 	});
 
 	it("GitHub 读不到时仍返回快照里的配置值", async () => {
@@ -88,10 +89,10 @@ describe("GET /api/admin/configs/[key] — 远端运行时降级", () => {
 		// 返回包装时表单会把 data/source 当成配置字段，整页渲染成空值。
 		expect(body.data).toEqual({ title: "快照标题" });
 		expect(body.data).not.toHaveProperty("source");
-		expect(body.source).toBeNull();
+		expect(body).not.toHaveProperty("source");
 	});
 
-	it("源码可读时同时返回源码，供源码模式编辑", async () => {
+	it("源码不再返回给前端", async () => {
 		snapshot = { site: { data: { title: "快照标题" }, source: "old source" } };
 		githubSource = "export const siteConfig = { title: '新' };";
 
@@ -99,10 +100,10 @@ describe("GET /api/admin/configs/[key] — 远端运行时降级", () => {
 
 		expect(status).toBe(200);
 		expect(body.data).toEqual({ title: "快照标题" });
-		expect(body.source).toBe("export const siteConfig = { title: '新' };");
+		expect(body).not.toHaveProperty("source");
 	});
 
-	it("快照与源码都拿不到才报失败", async () => {
+	it("快照与源码都拿不到时报失败", async () => {
 		snapshot = undefined;
 		githubSource = null;
 
@@ -112,15 +113,24 @@ describe("GET /api/admin/configs/[key] — 远端运行时降级", () => {
 		expect(body.success).toBe(false);
 	});
 
-	it("快照缺失但源码可读：降级为纯源码模式", async () => {
+	it("快照缺失但源码可读：没有可编辑的值，直接报错", async () => {
 		snapshot = undefined;
 		githubSource = "export const siteConfig = {};";
 
 		const { status, body } = await readConfig("site");
 
+		expect(status).toBe(500);
+		expect(body.success).toBe(false);
+	});
+
+	it("html 配置的内容作为 data 返回，可直接编辑", async () => {
+		snapshot = { "footer-html": { source: "<footer>旧</footer>" } };
+		githubSource = "<footer>新</footer>";
+
+		const { status, body } = await readConfig("footer-html");
+
 		expect(status).toBe(200);
-		expect(body.data).toBeNull();
-		expect(body.source).toBe("export const siteConfig = {};");
+		expect(body.data).toBe("<footer>新</footer>");
 	});
 
 	it("html 配置读不到源码时不拿构建快照顶替", async () => {
@@ -132,6 +142,26 @@ describe("GET /api/admin/configs/[key] — 远端运行时降级", () => {
 
 		expect(status).toBe(500);
 		expect(body.success).toBe(false);
+	});
+
+	it("返回从源码注释提取的字段描述（本地与远端）", async () => {
+		const src = [
+			"export const siteConfig = {",
+			"\t// 站点标题",
+			'\ttitle: "x",',
+			"};",
+		].join("\n");
+		localSource = src;
+		remote = false;
+		const local = await readConfig("site");
+		expect(local.body.hints).toEqual({ title: "站点标题" });
+
+		// 远端：GitHub 源码不可得时退回快照里的源码提取
+		remote = true;
+		githubSource = null;
+		snapshot = { site: { data: { title: "x" }, source: src } };
+		const fallback = await readConfig("site");
+		expect(fallback.body.hints).toEqual({ title: "站点标题" });
 	});
 
 	it("本地运行时不受影响：读盘取数", async () => {

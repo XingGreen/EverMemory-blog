@@ -1,5 +1,6 @@
 import { siteConfig } from "../config";
 import type I18nKey from "./i18nKey";
+import { CONFIG_COMMENT_TRANSLATIONS } from "./configComments";
 import { en } from "./languages/en";
 import { ja } from "./languages/ja";
 import { ru } from "./languages/ru";
@@ -46,4 +47,21 @@ export function i18n(key: I18nKey): string {
 	}
 
 	return value || defaultTranslation[key];
+}
+
+/**
+ * 配置字段描述（来源于源码注释）的国际化展示。
+ * 中文语言直接使用提取出的注释原文；其他语言查 `configComments` 翻译表。
+ */
+export function i18nComment(text: string): string {
+	if (!text) return "";
+	const lang = (siteConfig.lang || "zh_CN").toLowerCase();
+	if (lang.startsWith("zh_cn") || lang === "zh") return text;
+	const entry = CONFIG_COMMENT_TRANSLATIONS[text];
+	if (!entry) return text;
+	if (lang.startsWith("zh_tw")) return entry.zh_TW || entry.en || text;
+	if (lang.startsWith("ja")) return entry.ja || entry.en || text;
+	if (lang.startsWith("ru")) return entry.ru || entry.en || text;
+	if (lang.startsWith("en")) return entry.en || text;
+	return entry.en || text;
 }

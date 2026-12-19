@@ -24,8 +24,11 @@ export type SectionSpec = {
 	titleField?: string;
 	/** 专有名词标题（Umami / 51LA 等，无需翻译） */
 	title?: string;
-	/** 分组说明（显示在分组标题下方） */
-	hintKey?: I18nKey;
+	/**
+	 * 复合配置（如 friends 的 `{ page, links }`）：分组 keys 相对于该前缀对象，
+	 * 渲染时从 `data[prefix]` 读取字段，字段路径仍带前缀（如 `page.title`）。
+	 */
+	prefix?: string;
 	keys: string[];
 };
 
@@ -34,7 +37,6 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
-			hintKey: I18nKey.configSecHintBasics,
 			keys: [
 				"title",
 				"subtitle",
@@ -49,34 +51,63 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "theme",
 			titleKey: I18nKey.configSecTheme,
-			hintKey: I18nKey.configSecHintTheme,
-			keys: ["themeColor", "pageWidth", "card", "favicon"],
+			keys: ["themeColor", "card", "favicon"],
+		},
+		{
+			id: "layout",
+			titleKey: I18nKey.configSecPageLayout,
+			keys: ["pageWidth", "categoryBar", "foldArticle"],
 		},
 		{ id: "navbar", titleField: "navbar", keys: ["navbar"] },
 		{ id: "pages", titleField: "pages", keys: ["pages"] },
 		{
 			id: "articles",
 			titleKey: I18nKey.configSecArticles,
-			hintKey: I18nKey.configSecHintArticles,
-			keys: [
-				"categoryBar",
-				"foldArticle",
-				"postListLayout",
-				"post",
-				"pagination",
-			],
+			keys: ["postListLayout", "post", "pagination"],
 		},
 		{
 			id: "content",
 			titleKey: I18nKey.configSecContent,
-			hintKey: I18nKey.configSecHintContent,
 			keys: ["imageOptimization", "feed"],
 		},
 		{
 			id: "integration",
 			titleKey: I18nKey.configSecIntegration,
-			hintKey: I18nKey.configSecHintIntegration,
 			keys: ["bangumi", "anime", "music"],
+		},
+	],
+	navbar: [{ id: "links", titleField: "links", keys: ["links"] }],
+	footer: [
+		{ id: "basics", titleKey: I18nKey.configSecBasics, keys: ["enable"] },
+	],
+	app: [{ id: "apps", titleField: "apps", keys: ["apps"] }],
+	sponsor: [
+		{
+			id: "basics",
+			titleKey: I18nKey.configSecBasics,
+			keys: ["title", "description", "usage"],
+		},
+		{
+			id: "display",
+			titleKey: I18nKey.configSecDisplay,
+			keys: ["showSponsorsList", "showComment", "showButtonInPost"],
+		},
+		{
+			id: "methods",
+			titleKey: I18nKey.configSecSponsorMethods,
+			keys: ["methods"],
+		},
+		{
+			id: "sponsors",
+			titleKey: I18nKey.configSecSponsorList,
+			keys: ["sponsors"],
+		},
+	],
+	license: [
+		{
+			id: "basics",
+			titleKey: I18nKey.configSecBasics,
+			keys: ["enable", "name", "url", "icon"],
 		},
 	],
 	profile: [
@@ -91,26 +122,28 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
-			hintKey: I18nKey.configSecHintMusic,
-			keys: ["showInNavbar", "mode", "volume", "playMode", "showLyrics"],
+			keys: ["showInNavbar", "volume", "playMode", "showLyrics"],
 		},
 		{
 			id: "sources",
 			titleKey: I18nKey.configSecMusic,
-			keys: ["meting", "local"],
+			keys: ["mode", "meting", "local"],
 		},
 	],
 	friends: [
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
+			prefix: "page",
 			keys: ["title", "description"],
 		},
 		{
 			id: "display",
-			titleKey: I18nKey.configSecDisplay,
+			titleKey: I18nKey.configSecDisplaySort,
+			prefix: "page",
 			keys: ["showCustomContent", "showComment", "randomizeSort"],
 		},
+		{ id: "links", titleKey: I18nKey.configSecSocial, keys: ["links"] },
 	],
 	comment: [
 		{ id: "basics", titleKey: I18nKey.configSecBasics, keys: ["type"] },
@@ -146,7 +179,6 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "display",
 			titleKey: I18nKey.configSecDisplay,
-			hintKey: I18nKey.configSecHintWallpaper,
 			keys: ["mode", "switchable", "playerEnable"],
 		},
 		{
@@ -155,8 +187,8 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 			keys: ["src"],
 		},
 		{
-			id: "appearance",
-			titleKey: I18nKey.configSecAppearance,
+			id: "common",
+			titleKey: I18nKey.configSecCommon,
 			keys: ["common"],
 		},
 		{
@@ -280,7 +312,17 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "model",
 			titleKey: I18nKey.configSecModel,
-			keys: ["model", "position", "size", "primaryColor"],
+			keys: ["model"],
+		},
+		{
+			id: "layout",
+			titleKey: I18nKey.configSecLayout,
+			keys: ["position", "size"],
+		},
+		{
+			id: "appearance",
+			titleKey: I18nKey.configSecAppearance,
+			keys: ["primaryColor"],
 		},
 		{
 			id: "animation",
@@ -290,7 +332,12 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "menu",
 			titleKey: I18nKey.configSecMenu,
-			keys: ["menus", "tips"],
+			keys: ["menus"],
+		},
+		{
+			id: "tips",
+			titleKey: I18nKey.configSecTips,
+			keys: ["tips"],
 		},
 		{
 			id: "behavior",
@@ -320,7 +367,6 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 		{
 			id: "appearance",
 			titleKey: I18nKey.configSecAdmin,
-			hintKey: I18nKey.configSecHintAdmin,
 			keys: ["appearanceStrategy", "sidebarFlush", "squircleCorners"],
 		},
 		{ id: "transition", titleField: "pageTransition", keys: ["pageTransition"] },
@@ -474,35 +520,8 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	system: I18nKey.systemMode,
 };
 
-// 字段级解释：`文件 key:字段路径` → i18n 文案。
-// 只给容易误解的字段补一句说明，不铺满整页；未登记的字段不显示解释。
-export const FIELD_HINTS: Record<string, I18nKey> = {
-	"site:title": I18nKey.configHintTitle,
-	"site:themeColor.hue": I18nKey.configHintThemeHue,
-	"site:themeColor.fixed": I18nKey.configHintThemeFixed,
-	"site:pages": I18nKey.configHintPages,
-	"site:siteStartDate": I18nKey.configHintSiteStartDate,
-	"site:timezone": I18nKey.configHintTimezone,
-	"site:pageWidth": I18nKey.configHintPageWidth,
-	"site:themeColor.defaultMode": I18nKey.configHintDefaultMode,
-	"site:postListLayout": I18nKey.configHintPostListLayout,
-	"site:imageOptimization.quality": I18nKey.configHintImageQuality,
-	"site:pagination.postsPerPage": I18nKey.configHintPostsPerPage,
-	"site:post.outdatedThreshold": I18nKey.configHintOutdatedThreshold,
-	"wallpaper:mode": I18nKey.configHintWallpaperMode,
-	"wallpaper:common.dimOpacity": I18nKey.configHintDimOpacity,
-	"music:volume": I18nKey.configHintMusicVolume,
-	"admin:pageTransition.duration": I18nKey.configHintPageTransitionDuration,
-	"admin:dialogBlur.radius": I18nKey.configHintDialogBlurRadius,
-	"admin:background.overlay": I18nKey.configHintBackgroundOverlay,
-};
-
 export function rangeFor(fileKey: string, path: string): RangeSpec | undefined {
 	return RANGE_FIELDS[`${fileKey}:${path}`] ?? RANGE_FIELDS[path];
-}
-
-export function hintFor(fileKey: string, path: string): I18nKey | undefined {
-	return FIELD_HINTS[`${fileKey}:${path}`] ?? FIELD_HINTS[path];
 }
 
 export function optionsFor(

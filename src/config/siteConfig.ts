@@ -42,7 +42,7 @@ export const siteConfig: SiteConfig = {
 		// 是否开启卡片边框和阴影，开启后让网站更有立体感
 		border: false,
 		// 是否让卡片风格跟随主题色相
-		followTheme:true,
+		followTheme: true,
 	},
 	// Favicon 配置
 	favicon: [
@@ -116,7 +116,7 @@ export const siteConfig: SiteConfig = {
 		// 导航栏是否固定在顶部并始终可见
 		stickyNavbar: true,
 		// 导航栏模式：attached=紧贴模式（导航栏紧贴页面顶部），detached=分离模式（导航栏上部距离边缘有间隔）
-		mode: "attached",
+		mode: "detached",
 	},
 	// 站点开始日期，用于统计运行天数
 	siteStartDate: "2026-01-18",

@@ -14,22 +14,31 @@ type JsonValue =
 import Icon from "@/components/common/Icon.svelte";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18n, i18nComment } from "@/i18n/translation";
+import { isRedundantHint, normalizeConfigPath } from "@/utils/config-comments";
 import {
 	ENUM_LABELS,
-	SETTINGS_SECTIONS,
-	hintFor,
 	optionsFor,
-	rangeFor,
 	type RangeSpec,
+	rangeFor,
+	SETTINGS_SECTIONS,
 } from "./settingsSchema";
 
 let {
 	data,
 	fileKey = "",
+	hints = {},
+	dirtyPaths = new Set<string>(),
+	flashPath = "",
 }: {
 	data: Record<string, JsonValue>;
 	fileKey?: string;
+	/** 从配置源码注释提取出的字段描述（路径 → 中文原文） */
+	hints?: Record<string, string>;
+	/** 未保存改动的字段路径（来自设置页 diff，用于行级高亮） */
+	dirtyPaths?: Set<string>;
+	/** 从脏清单跳转过来时高亮的字段路径 */
+	flashPath?: string;
 } = $props();
 
 const HUE_PRESETS = [20, 95, 150, 200, 270, 335] as const;
@@ -44,6 +53,28 @@ function setValue(
 	value: JsonValue,
 ) {
 	obj[key] = value;
+}
+
+function stripArrayIndex(path: string): string {
+	return path.replace(/\.\d+(?=\.|$)/g, "");
+}
+
+/** 未保存字段路径同时匹配带数组下标与不带下标的渲染路径 */
+const dirtyPathsStripped = $derived.by(() => {
+	const set = new Set<string>();
+	for (const path of dirtyPaths) set.add(stripArrayIndex(path));
+	return set;
+});
+
+function isFieldDirty(path: string): boolean {
+	return dirtyPaths.has(path) || dirtyPathsStripped.has(stripArrayIndex(path));
+}
+
+function isFieldFlash(path: string): boolean {
+	if (!flashPath) return false;
+	return (
+		flashPath === path || stripArrayIndex(flashPath) === stripArrayIndex(path)
+	);
 }
 
 function removeItem(arr: JsonValue[], idx: number) {
@@ -107,25 +138,38 @@ function itemLabel(item: JsonValue, index: number): string {
 type ResolvedSection = {
 	id: string;
 	title: string;
-	/** 分组说明（显示在标题下方） */
-	hint: string;
 	keys: string[];
 	/** 单字段成组（标题即该字段名）：对象直接展开，避免标题重复出现两次 */
 	flatten: boolean;
+	/** 复合配置的分组前缀（如 friends 的 `page`） */
+	prefix?: string;
 };
 
 const sections = $derived.by<ResolvedSection[]>(() => {
 	const keys = Object.keys(data);
 	const specs = SETTINGS_SECTIONS[fileKey];
 	if (!specs) {
-		return [{ id: "all", title: "", hint: "", keys, flatten: false }];
+		return [{ id: "all", title: "", keys, flatten: false }];
 	}
 	const seen = new Set<string>();
 	const out: ResolvedSection[] = [];
 	for (const spec of specs) {
-		const present = spec.keys.filter((key) => key in data && !seen.has(key));
+		const prefix = spec.prefix;
+		const scope = prefix
+			? isObject(data[prefix])
+				? (data[prefix] as Record<string, JsonValue>)
+				: undefined
+			: data;
+		if (!scope) continue;
+		const present = spec.keys.filter((key) => {
+			const full = prefix ? `${prefix}.${key}` : key;
+			return key in scope && !seen.has(full);
+		});
 		if (!present.length) continue;
-		for (const key of present) seen.add(key);
+		for (const key of present) {
+			seen.add(prefix ? `${prefix}.${key}` : key);
+		}
+		if (prefix) seen.add(prefix);
 		const title =
 			spec.title ??
 			(spec.titleField
@@ -133,19 +177,16 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 				: spec.titleKey
 					? i18n(spec.titleKey)
 					: "");
-		// 单字段成组（flatten）不会渲染字段行，字段级解释上提到分组标题下
-		const hintKey =
-			spec.hintKey ??
-			(spec.titleField ? hintFor(fileKey, spec.titleField) : undefined);
 		out.push({
 			id: spec.id,
 			title,
-			hint: hintKey ? i18n(hintKey) : "",
 			keys: present,
 			flatten:
+				!prefix &&
 				present.length === 1 &&
 				!!spec.titleField &&
 				spec.titleField === present[0],
+			prefix,
 		});
 	}
 	const rest = keys.filter((key) => !seen.has(key));
@@ -153,7 +194,6 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		out.push({
 			id: "__other",
 			title: i18n(I18nKey.configSecOther),
-			hint: "",
 			keys: rest,
 			flatten: false,
 		});
@@ -322,7 +362,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 							<Icon icon="material-symbols:close-rounded" />
 						</button>
 					</div>
-					{@render renderObject(item, depth + 1, path)}
+					{@render renderObject(item, depth + 1, [...path, String(i)])}
 				</div>
 			{:else if Array.isArray(item)}
 				<div class="array-card">
@@ -338,7 +378,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 							<Icon icon="material-symbols:close-rounded" />
 						</button>
 					</div>
-					{@render renderArray(item as JsonValue[], depth + 1, path, label)}
+					{@render renderArray(item as JsonValue[], depth + 1, [...path, String(i)], label)}
 				</div>
 			{:else}
 				<!-- 纯标量列表（如关键词）：输入框 + 删除按钮一行排列 -->
@@ -368,40 +408,75 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	{@const keyPath = [...path, key]}
 	{@const pathStr = keyPath.join(".")}
 	{@const label = configFieldLabel(key)}
-	{@const hintKey = hintFor(fileKey, pathStr)}
-	{@const hint = hintKey ? i18n(hintKey) : ""}
+	{@const rawHint = hints[normalizeConfigPath(pathStr)] ?? ""}
+	{@const translatedHint = rawHint ? i18nComment(rawHint) : ""}
+	{@const hintText = isRedundantHint(label, translatedHint)
+		? ""
+		: translatedHint}
+	{@const fieldDirty = isFieldDirty(pathStr)}
+	{@const fieldFlash = isFieldFlash(pathStr)}
 	{#if isObject(v)}
-		<div class="subgroup">
-			<div class="subgroup-title" title={key}>{label}</div>
-			{#if hint}<p class="subgroup-hint">{hint}</p>{/if}
-			<div class="subgroup-body">{@render renderObject(v, depth + 1, keyPath)}</div>
-		</div>
+		{#if depth === 0}
+			<div class="subgroup">
+				<div class="subgroup-title" title={key}>{label}</div>
+				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
+				<div class="subgroup-body">{@render renderObject(v, depth + 1, keyPath)}</div>
+			</div>
+		{:else}
+			<!-- 深层嵌套对象直接展平为字段行，不再形成新的“组” -->
+			{#each Object.keys(v) as childKey (childKey)}
+				{@render renderEntry(v, childKey, depth + 1, keyPath)}
+			{/each}
+		{/if}
 	{:else if Array.isArray(v)}
 		{#if v.every((item) => !isObject(item) && !Array.isArray(item))}
-			<div class="field-row stack" data-config-path={pathStr}>
+			<div
+				class="field-row stack"
+				class:dirty={fieldDirty}
+				class:field-flash={fieldFlash}
+				data-config-path={pathStr}
+			>
 				<div class="field-label" title={key}>
-					<span class="field-label-text">{label}</span>
-					{#if hint}<span class="field-hint">{hint}</span>{/if}
+					<span class="field-label-row">
+						<span class="field-label-text">{label}</span>
+						{#if fieldDirty}
+							<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+						{/if}
+					</span>
+					{#if hintText}<span class="field-hint">{hintText}</span>{/if}
 				</div>
 				<div class="field-control">
 					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 				</div>
 			</div>
-		{:else}
+		{:else if depth === 0}
 			<div class="subgroup">
 				<div class="subgroup-title" title={key}>{label}</div>
-				{#if hint}<p class="subgroup-hint">{hint}</p>{/if}
+				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
 				<div class="subgroup-body">
 					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 				</div>
 			</div>
+		{:else}
+			{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 		{/if}
 	{:else}
 		{@const wide = typeof v === "string" && (v.length > 60 || v.includes("\n"))}
-		<div class="field-row" class:stack={wide} data-config-path={pathStr}>
+		<div
+			class="field-row"
+			class:stack={wide}
+			class:dirty={fieldDirty}
+			class:field-flash={fieldFlash}
+			data-config-path={pathStr}
+		>
 			<div class="field-label" title={key}>
-				<span class="field-label-text">{label}</span>
-				{#if hint}<span class="field-hint">{hint}</span>{/if}
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if fieldDirty}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+				</span>
+				{#if hintText}<span class="field-hint">{hintText}</span>{/if}
 			</div>
 			<div class="field-control">
 				{@render renderScalar(v, (nv) => setValue(obj, key, nv), pathStr, label)}
@@ -420,27 +495,33 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 
 <div class="config-root">
 	{#each sections as section (section.id)}
-		<section class="section">
+		<div class="section-group">
 			{#if section.title}
 				<header class="section-head">
-					<h3 class="section-title">{section.title}</h3>
-					{#if section.hint}
-						<p class="section-hint">{section.hint}</p>
-					{/if}
+					<h2 class="section-title">{section.title}</h2>
 				</header>
 			{/if}
-			<div class="section-body">
-				{#each section.keys as key (key)}
-					{#if section.flatten && isObject(data[key])}
-						{@render renderObject(data[key] as Record<string, JsonValue>, 0, [key])}
-					{:else if section.flatten && Array.isArray(data[key])}
-						{@render renderArray(data[key] as JsonValue[], 0, [key], section.title)}
-					{:else}
-						{@render renderEntry(data, key, 0, [])}
-					{/if}
-				{/each}
+			<div class="section-card">
+				<div class="section-body">
+					{#each section.keys as key (key)}
+						{#if section.prefix && isObject(data[section.prefix])}
+							{@render renderEntry(
+								data[section.prefix] as Record<string, JsonValue>,
+								key,
+								0,
+								[section.prefix],
+							)}
+						{:else if section.flatten && isObject(data[key])}
+							{@render renderObject(data[key] as Record<string, JsonValue>, 0, [key])}
+						{:else if section.flatten && Array.isArray(data[key])}
+							{@render renderArray(data[key] as JsonValue[], 0, [key], section.title)}
+						{:else}
+							{@render renderEntry(data, key, 0, [])}
+						{/if}
+					{/each}
+				</div>
 			</div>
-		</section>
+		</div>
 	{/each}
 </div>
 
@@ -448,34 +529,34 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	.config-root {
 		display: flex;
 		flex-direction: column;
-		gap: 0.875rem;
+		gap: 1rem;
 	}
 
-	/* ── 分组 section：单层细描边 + 轻底色，不再嵌套多层卡片 ── */
-	.section {
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+	/* ── 分组：标题在卡片外，卡片只承载字段行 ── */
+	.section-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 
 	.section-head {
-		padding: 0.75rem 1rem 0.375rem;
+		padding: 0.75rem 1rem 0.25rem;
 	}
 
 	.section-title {
 		margin: 0;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-body, 0.875rem);
 		font-weight: 600;
 		color: var(--deep-text);
 		letter-spacing: 0.01em;
 	}
 
-	.section-hint {
-		margin: 0.25rem 0 0;
-		font-size: 0.75rem;
-		line-height: 1.5;
-		color: var(--content-meta);
+	.section-card {
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-large);
+		background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+		min-width: 0;
 	}
 
 	.section-body {
@@ -495,7 +576,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
 		align-items: center;
 		gap: 0.375rem 1rem;
-		padding: 0.5625rem 0;
+		padding: 0.5rem 0;
 	}
 
 	.field-row + .field-row {
@@ -510,9 +591,9 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	.field-label {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1875rem;
+		gap: 0.25rem;
 		min-width: 0;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-body, 0.875rem);
 		font-weight: 500;
 		color: var(--deep-text);
 		text-align: left;
@@ -520,10 +601,62 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	}
 
 	.field-hint {
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 400;
 		line-height: 1.45;
 		color: var(--content-meta);
+	}
+
+	.field-label-row {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		min-width: 0;
+	}
+
+	/* 未保存高亮复用环境变量页字段行：左缘 2px 竖线 + 标签变色 + 行末「未保存」 */
+	.field-row.dirty {
+		box-shadow: inset 2px 0 0 var(--primary);
+		padding-left: 0.5rem;
+		margin-left: -0.5rem;
+	}
+
+	.field-row.dirty .field-label-text {
+		color: var(--primary);
+	}
+
+	.field-dirty-flag {
+		margin-left: auto;
+		flex: none;
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: var(--admin-fs-data, 0.6875rem);
+		color: var(--primary);
+	}
+
+	/* 从脏清单跳转定位：整行背景亮两次 + 左缘主色，与 env 字段行一致 */
+	.field-row.field-flash {
+		box-shadow: inset 3px 0 0 var(--primary);
+		animation: field-breathe 0.8s ease-in-out 2;
+	}
+
+	@keyframes field-breathe {
+		0%,
+		100% {
+			background: color-mix(in oklab, var(--primary) 6%, transparent);
+			box-shadow: inset 3px 0 0
+				color-mix(in oklab, var(--primary) 35%, transparent);
+		}
+		50% {
+			background: color-mix(in oklab, var(--primary) 14%, transparent);
+			box-shadow: inset 3px 0 0 var(--primary);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.field-row.field-flash {
+			animation: none;
+			background: color-mix(in oklab, var(--primary) 12%, transparent);
+		}
 	}
 
 	.field-control {
@@ -550,7 +683,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		max-width: 9rem;
 	}
 
-	/* ── 嵌套对象分组 ── */
+	/* ── 嵌套对象：轻量小标题，不再使用竖线 / 缩进 / 边框的二级分组样式 ── */
 	.subgroup {
 		padding: 0.5rem 0 0.25rem;
 		min-width: 0;
@@ -563,36 +696,22 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	}
 
 	.subgroup-title {
-		display: flex;
-		align-items: center;
-		gap: 0.4375rem;
-		padding: 0.25rem 0 0.125rem;
-		font-size: 0.75rem;
+		padding: 0.25rem 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 600;
+		line-height: 1.4;
 		color: var(--content-meta);
 		letter-spacing: 0.01em;
 	}
 
-	.subgroup-title::before {
-		content: "";
-		width: 3px;
-		height: 0.75rem;
-		border-radius: 2px;
-		background: color-mix(in oklab, var(--primary) 55%, transparent);
-		flex: none;
-	}
-
 	.subgroup-hint {
-		margin: 0.125rem 0 0.25rem 0.75rem;
-		font-size: 0.6875rem;
-		line-height: 1.45;
+		margin: 0.25rem 0;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		line-height: 1.5;
 		color: var(--content-meta);
 	}
 
 	.subgroup-body {
-		margin-left: 0.125rem;
-		padding-left: 0.625rem;
-		border-left: 1px solid color-mix(in oklab, var(--line-divider) 70%, transparent);
 		min-width: 0;
 	}
 
@@ -765,7 +884,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	.hue-presets {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4375rem;
+		gap: 0.5rem;
 	}
 
 	.hue-preset {
@@ -796,15 +915,15 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	.segmented {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 2px;
+		gap: 4px;
 		max-width: 100%;
-		padding: 2px;
+		padding: 4px;
 		border-radius: 0.625rem;
 		background: var(--btn-regular-bg);
 	}
 
 	.segmented button {
-		padding: 0.3125rem 0.625rem;
+		padding: 0.375rem 0.75rem;
 		border: none;
 		border-radius: 0.5rem;
 		background: transparent;
@@ -836,7 +955,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 	}
 
 	.null-value {
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-body, 0.875rem);
 		color: var(--content-meta);
 	}
 
@@ -862,7 +981,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		margin-bottom: 0.125rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.array-card-title {
@@ -919,7 +1038,7 @@ const sections = $derived.by<ResolvedSection[]>(() => {
 		align-items: center;
 		gap: 0.25rem;
 		width: fit-content;
-		padding: 0.3125rem 0.75rem;
+		padding: 0.25rem 0.75rem;
 		border: none;
 		border-radius: 999px;
 		background: color-mix(in oklab, var(--primary) 10%, transparent);
