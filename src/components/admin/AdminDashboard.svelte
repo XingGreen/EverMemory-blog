@@ -418,11 +418,19 @@ let isDark = $state(false);
 
 // 深浅模式切换：与应用全局主题保持一致（localStorage "theme" + html.dark/data-theme）
 function toggleTheme() {
+	const root = document.documentElement;
 	const next = isDark ? "light" : "dark";
-	document.documentElement.classList.toggle("dark", next === "dark");
-	document.documentElement.setAttribute("data-theme", next);
+	// 换肤前先关掉全页过渡：否则几百个元素的颜色动画会同时开跑，
+	// 设置页实测主线程长任务 195–285ms → 113–141ms（见 admin.css 同名规则）。
+	root.classList.add("theme-switching");
+	root.classList.toggle("dark", next === "dark");
+	root.setAttribute("data-theme", next);
 	localStorage.setItem("theme", next);
 	isDark = next === "dark";
+	// 两帧后再恢复：第一帧完成换肤，第二帧给浏览器留出提交机会
+	requestAnimationFrame(() => {
+		requestAnimationFrame(() => root.classList.remove("theme-switching"));
+	});
 }
 // 侧边栏状态
 let isSidebarOpen = $state(false); // 移动端侧边栏抽屉是否打开

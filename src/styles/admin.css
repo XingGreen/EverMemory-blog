@@ -298,3 +298,18 @@
   display: inline-block;
   vertical-align: baseline;
 }
+
+/* 主题切换期间的过渡抑制。
+   换肤本质是把 :root 上的整套色板换掉，全页每个带 transition 的元素都会同时
+   开始一段颜色动画——设置页实测单次切换的主线程长任务 195–285ms，关掉过渡后
+   113–141ms，差额全在这里。切换只在按下按钮的那一帧生效，所以短暂关掉过渡
+   不会损失任何可见动效，肉眼看到的就是一次瞬时换肤。
+   `!important` 的边界：组件里的 transition 由 Svelte 编译后带生成的 hash 类
+   （.icon-btn.svelte-xxx，特异性 0,2,0），全局一次性覆盖必须压过它；规则只作用于
+   html.theme-switching 存在的那一帧，只覆盖 transition 一个属性。
+   类由 AdminDashboard 的 toggleTheme() 添加，两帧后移除。 */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
