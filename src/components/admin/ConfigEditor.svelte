@@ -934,12 +934,17 @@ const sections = $derived(resolveSections(fileKey, data));
 		min-width: 0;
 	}
 
+	/* 数组项不再套第三层卡片表面：页面卡 → 分组卡已经两层，再叠一层底色会削弱分组辨识度。
+	   改成「标题行 + 分隔线」的行组，底色沿用所在分组卡，分隔线复用字段行的同一档墨线。 */
 	.array-card {
-		padding: 0.5rem 0.75rem 0.625rem;
-		border: 1px solid color-mix(in oklab, var(--line-divider) 80%, transparent);
-		border-radius: 0.625rem;
-		background: color-mix(in oklab, var(--card-bg) 45%, transparent);
+		padding: 0.5rem 0 0.625rem;
+		border-top: 1px solid color-mix(in oklab, var(--line-divider) 55%, transparent);
 		min-width: 0;
+	}
+
+	.array-card:first-child {
+		border-top: none;
+		padding-top: 0.25rem;
 	}
 
 	.array-card-head {
