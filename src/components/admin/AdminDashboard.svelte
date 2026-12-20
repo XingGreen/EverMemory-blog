@@ -184,9 +184,11 @@ let storageDegraded = $state(false);
    siteConfig / backgroundWallpaper / fontConfig，custom 时读该项的 value。
    页面切换动画与对话框模糊是后台自身的交互，不参与外观策略，仍按各开关执行。 */
 const appearance = adminConfig.appearance ?? {};
-const followOr = <T,>(
+function followOr<T>(
 	item: { source?: string; value?: T } | undefined,
-): boolean => (item?.source ?? "follow") !== "custom";
+): boolean {
+	return (item?.source ?? "follow") !== "custom";
+}
 
 /** 侧边栏紧贴模式：贴左缘、全高、四角直角；内容区保持画布式空隙 */
 const sidebarFlush = adminConfig.sidebarFlush !== false;
@@ -256,6 +258,29 @@ const adminCardBorder = followOr(appearance.card)
 const adminFontFamily = followOr(appearance.font)
 	? ""
 	: (appearance.font?.value?.family || "").trim();
+
+/* 主题色相与字体写回 <html>：--primary / --page-bg / --btn-* 都在 :root 用
+   `oklch(… var(--hue))` 一次性求值，覆盖在 .admin-layout 上的 --hue 不会重算这些派生
+   token（实测：布局层 --hue 改成 30，卡片底色不变）；--font-sans 同理——body 的 font-family
+   在根上求值。所以这两项必须挂在 documentElement 上，关闭或切回跟随前台时还原。 */
+$effect(() => {
+	if (typeof document === "undefined") return;
+	const root = document.documentElement;
+	const prevHue = root.style.getPropertyValue("--hue");
+	const prevFont = root.style.getPropertyValue("--font-sans");
+	if (adminHue) root.style.setProperty("--hue", adminHue);
+	if (adminFontFamily) root.style.setProperty("--font-sans", adminFontFamily);
+	return () => {
+		if (adminHue) {
+			if (prevHue) root.style.setProperty("--hue", prevHue);
+			else root.style.removeProperty("--hue");
+		}
+		if (adminFontFamily) {
+			if (prevFont) root.style.setProperty("--font-sans", prevFont);
+			else root.style.removeProperty("--font-sans");
+		}
+	};
+});
 
 /* 内容区宽度上限：仅「后台单独设置」时生效。
    前台 pageWidth 是给正文阅读栏用的，后台是工作台，跟随态保持铺满。 */
@@ -2903,7 +2928,7 @@ function formatDate(dateStr: string | null): string {
 		data-admin-page-width={adminPageWidth ? "on" : "off"}
 		data-sidebar-flush={sidebarFlush ? "on" : "off"}
 		data-workspace={immersiveWorkspace ? "immersive" : "chrome"}
-		style={`--admin-bg-url: ${wallpaperDesktopSrc ? `url('${wallpaperDesktopSrc}')` : "none"}; --admin-bg-url-mobile: ${wallpaperMobileSrc ? `url('${wallpaperMobileSrc}')` : "none"}; --admin-bg-opacity: ${wallpaperOpacity}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}${adminHue ? `; --hue: ${adminHue}` : ""}${adminFontFamily ? `; --font-sans: ${adminFontFamily}` : ""}${adminPageWidth ? `; --admin-content-max: ${adminPageWidth}` : ""}`}
+		style={`--admin-bg-url: ${wallpaperDesktopSrc ? `url('${wallpaperDesktopSrc}')` : "none"}; --admin-bg-url-mobile: ${wallpaperMobileSrc ? `url('${wallpaperMobileSrc}')` : "none"}; --admin-bg-opacity: ${wallpaperOpacity}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}${adminPageWidth ? `; --admin-content-max: ${adminPageWidth}` : ""}`}
 	>
 		<!-- 沉浸工作区不渲染全局侧栏与移动顶栏，由页面自带顶栏和退出键接管 -->
 		{#if !immersiveWorkspace}

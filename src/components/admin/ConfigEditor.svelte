@@ -445,7 +445,15 @@ const sections = $derived(resolveSections(fileKey, data));
 {#snippet renderObject(obj: Record<string, JsonValue>, depth: number, path: string[])}
 	<div class="obj-fields">
 		{#each Object.keys(obj) as key (key)}
-			{@render renderEntry(obj, key, depth, path)}
+			{#if fileKey === "admin" && key === "value" && "source" in obj && obj.source !== "custom"}
+				<!-- 外观项的取值只在「后台单独设置」时生效：跟随前台时整块 inert，
+				     否则控件能改却看不见变化（取值会被前台设置覆盖） -->
+				<div class="inert-block" inert={true}>
+					{@render renderEntry(obj, key, depth, path)}
+				</div>
+			{:else}
+				{@render renderEntry(obj, key, depth, path)}
+			{/if}
 		{/each}
 	</div>
 {/snippet}
@@ -564,6 +572,11 @@ const sections = $derived(resolveSections(fileKey, data));
 		color: var(--deep-text);
 		text-align: left;
 		word-break: break-word;
+	}
+
+	/* 跟随前台时的取值块：控件 inert，视觉退到次要层级，表明当前不生效 */
+	.inert-block {
+		opacity: 0.5;
 	}
 
 	.field-hint {
