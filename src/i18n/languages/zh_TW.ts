@@ -519,7 +519,6 @@ export const zh_TW: Translation = {
 	[Key.adminEditLockBody]:
 		"此頁只能檢視，不能修改。需要編輯請先關閉「編輯頁面鎖定」。",
 	[Key.adminEditLockView]: "堅持檢視（唯讀模式）",
-	[Key.adminEditLockLeave]: "返回概覽",
 	[Key.adminCategories]: "分類管理",
 	[Key.adminCategoriesIntro]:
 		"管理文章分類：新建、重新命名、刪除會同步更新相關文章",

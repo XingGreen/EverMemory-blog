@@ -514,7 +514,6 @@ export const zaku: Translation = {
 	[Key.adminEditLockBody]:
 		"此页只能查看，不能修改。需要编辑请先关闭「编辑页面锁定」。",
 	[Key.adminEditLockView]: "坚持查看（只读模式）",
-	[Key.adminEditLockLeave]: "返回概览",
 	[Key.adminCategories]: "分类管管",
 	[Key.adminCategoriesIntro]:
 		"管理文章分类：新建、改名、删除都会同步更新相关文章哦",

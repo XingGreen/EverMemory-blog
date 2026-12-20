@@ -528,8 +528,6 @@ enum I18nKey {
 	adminEditLockBody = "adminEditLockBody",
 	/** 编辑页面锁定：弹窗主按钮「坚持查看（只读模式）」 */
 	adminEditLockView = "adminEditLockView",
-	/** 编辑页面锁定：弹窗次按钮「返回概览」 */
-	adminEditLockLeave = "adminEditLockLeave",
 	adminCategories = "adminCategories",
 	adminCategoriesIntro = "adminCategoriesIntro",
 	adminTags = "adminTags",

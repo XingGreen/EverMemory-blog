@@ -535,7 +535,6 @@ export const en: Translation = {
 	[Key.adminEditLockBody]:
 		"This page is view-only. Turn off “Edit lock” in settings to make changes.",
 	[Key.adminEditLockView]: "View in read-only mode",
-	[Key.adminEditLockLeave]: "Back to overview",
 	[Key.adminCategories]: "Categories",
 	[Key.adminCategoriesIntro]:
 		"Manage post categories: create, rename and delete update related posts",

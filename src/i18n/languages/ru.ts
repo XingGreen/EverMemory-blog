@@ -534,7 +534,6 @@ export const ru: Translation = {
 	[Key.adminEditLockBody]:
 		"Страница доступна только для просмотра. Чтобы редактировать, отключите блокировку в настройках.",
 	[Key.adminEditLockView]: "Открыть в режиме чтения",
-	[Key.adminEditLockLeave]: "К обзору",
 	[Key.adminCategories]: "Категории",
 	[Key.adminCategoriesIntro]:
 		"Управление категориями: создание, переименование и удаление обновляют связанные статьи",

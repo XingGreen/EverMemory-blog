@@ -531,7 +531,6 @@ export const ja: Translation = {
 	[Key.adminEditLockBody]:
 		"このページは閲覧のみ可能です。編集するには「編集ページロック」をオフにしてください。",
 	[Key.adminEditLockView]: "読み取り専用で表示",
-	[Key.adminEditLockLeave]: "概要に戻る",
 	[Key.adminCategories]: "カテゴリ管理",
 	[Key.adminCategoriesIntro]:
 		"記事カテゴリを管理します。作成・名前変更・削除は関連記事にも反映されます",

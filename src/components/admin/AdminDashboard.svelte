@@ -3626,30 +3626,27 @@ function formatDate(dateStr: string | null): string {
 		</div>
 	{/if}
 
-	<!-- 编辑页面锁定：进入编辑页先把「只能看、不能改」讲清，点「坚持查看（只读模式）」
-	     才放行，页面保持只读；否则退回概览。 -->
+	<!-- 页面锁定弹窗：多标签页冲突与本机「编辑页面锁定」共用同一个弹窗，
+	     只按原因换文案，按钮仍是原来的「重新加载」。只读锁这一路多一个
+	     「坚持查看（只读模式）」放行口：点了弹窗关闭、页面整块只读。 -->
 	<ConfirmDialog
-		open={lockAskOpen}
-		icon="material-symbols:lock-outline"
-		title={i18n(I18nKey.adminEditLockTitle)}
-		body={i18n(I18nKey.adminEditLockBody)}
-		confirmText={i18n(I18nKey.adminEditLockView)}
-		cancelText={i18n(I18nKey.adminEditLockLeave)}
-		onConfirm={() => (lockAcknowledgedRoute = lockRouteKey)}
-		onCancel={() => navigate(DASHBOARD_PATH)}
+		open={Boolean(routeLocked) || lockAskOpen}
+		icon="material-symbols:lock"
+		title={routeLocked
+			? "正在其他标签页中编辑"
+			: i18n(I18nKey.adminEditLockTitle)}
+		body={routeLocked
+			? "此页面正在其他标签页中编辑。关闭该标签页后，重新加载此页面即可编辑。"
+			: i18n(I18nKey.adminEditLockBody)}
+		confirmText={routeLocked
+			? "重新加载"
+			: i18n(I18nKey.adminEditLockView)}
+		onConfirm={routeLocked
+			? () => window.location.reload()
+			: () => (lockAcknowledgedRoute = lockRouteKey)}
+		cancelText={routeLocked ? "" : "重新加载"}
+		onCancel={routeLocked ? undefined : () => window.location.reload()}
 	/>
-
-	<!-- 多标签页路由冲突：阻断式弹窗，进入前就拦下，避免输入后无法保存 -->
-	{#if routeLocked}
-		<ConfirmDialog
-			open={true}
-			icon="material-symbols:lock"
-			title="正在其他标签页中编辑"
-			body="此页面正在其他标签页中编辑。关闭该标签页后，重新加载此页面即可编辑。"
-			confirmText="重新加载"
-			onConfirm={() => window.location.reload()}
-		/>
-	{/if}
 
 	{#if navLoading}
 		<div class="nav-progress" role="progressbar" aria-label="加载中"></div>
