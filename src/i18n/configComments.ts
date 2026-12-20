@@ -2086,11 +2086,11 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Громкость по умолчанию (0-1)",
 		zh_TW: "預設音量 (0-1)",
 	},
-	"主题色相、固定色相与默认明暗模式": {
-		en: "Theme hue, fixed hue, and default light/dark mode",
-		ja: "テーマの色相、固定色相、デフォルトの明暗モード",
-		ru: "Оттенок темы, фиксированный оттенок и режим по умолчанию",
-		zh_TW: "主題色相、固定色相與預設明暗模式",
+	主题色相与默认明暗模式: {
+		en: "Theme hue and default light/dark mode",
+		ja: "テーマの色相とデフォルトの明暗モード",
+		ru: "Оттенок темы и режим по умолчанию",
+		zh_TW: "主題色相與預設明暗模式",
 	},
 	卡片边框与跟随主题色: {
 		en: "Card border and whether cards follow the theme hue",

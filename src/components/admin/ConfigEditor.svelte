@@ -781,16 +781,19 @@ const sections = $derived(resolveSections(fileKey, data));
 
 	/* 外观单选项：策略切换与取值并排，空间不够时取值换行占满整行 */
 	.appearance-control {
-		flex-wrap: wrap;
+		flex-direction: column;
+		align-items: stretch;
 		gap: 0.5rem;
 	}
 
 	.appearance-source {
 		flex: none;
+		align-self: flex-end;
 	}
 
 	.appearance-value {
-		flex: 1 1 12rem;
+		flex: none;
+		width: 100%;
 		min-width: 0;
 		display: flex;
 		align-items: center;
@@ -1229,6 +1232,10 @@ const sections = $derived(resolveSections(fileKey, data));
 
 		.field-control {
 			justify-content: flex-start;
+		}
+
+		.appearance-source {
+			align-self: flex-start;
 		}
 
 		.segmented {

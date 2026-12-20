@@ -35,8 +35,6 @@ export type AppearanceOption<T> = {
 export type AppearanceThemeColor = {
 	/** 主题色相 0-360 */
 	hue?: AppearanceOption<number>;
-	/** 是否对访问者隐藏主题色选择器 */
-	fixed?: AppearanceOption<boolean>;
 	/** 默认明暗模式 */
 	defaultMode?: AppearanceOption<"light" | "dark" | "system">;
 };

@@ -262,35 +262,17 @@ const wallpaperOn =
 	wallpaperMode !== "none" &&
 	Boolean(wallpaperDesktopSrc || wallpaperMobileSrc);
 
-/* 主题色相：follow 取 siteConfig.themeColor.hue；固定色相时忽略访客的运行时色相，
-   否则跟随前台 localStorage "hue"（访客在主题色选择器里选过的值）。 */
-function readRuntimeHue(): number | null {
-	if (typeof localStorage === "undefined") return null;
-	const raw = localStorage.getItem("hue");
-	if (raw === null) return null;
-	const value = Number(raw);
-	return Number.isFinite(value) ? value : null;
-}
-
+/* 主题色相：follow 取前台配置的 siteConfig.themeColor.hue，custom 取后台自己的值。
+   后台只有管理员、没有访客，不读取访客侧的 localStorage 运行时色相。 */
 const clampHue = (value: number): number =>
 	Math.min(360, Math.max(0, Number.isFinite(value) ? value : 270));
 
 const hueOption = appearance.themeColor?.hue;
-const hueIsCustom = isCustomOption(hueOption);
-const configuredHue = clampHue(
-	hueIsCustom
+const resolvedHue = clampHue(
+	isCustomOption(hueOption)
 		? (hueOption?.value ?? siteConfig.themeColor.hue)
 		: siteConfig.themeColor.hue,
 );
-const fixedResolved = optionValue(
-	appearance.themeColor?.fixed,
-	Boolean(siteConfig.themeColor.fixed),
-	false,
-);
-const resolvedHue =
-	hueIsCustom || fixedResolved
-		? configuredHue
-		: clampHue(readRuntimeHue() ?? configuredHue);
 
 /** 默认明暗模式：未存过主题选择时使用（跟随前台时读 siteConfig.themeColor.defaultMode） */
 const resolvedDefaultMode = optionValue(
