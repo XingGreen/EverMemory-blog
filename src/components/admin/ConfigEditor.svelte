@@ -119,8 +119,12 @@ function rangeBounds(spec: RangeSpec, value: number) {
 	return { min, max, pct: `${clamp(pct, 0, 100)}%` };
 }
 
-function optionLabel(option: string): string {
-	const key = ENUM_LABELS[option];
+/** 选项文案：先查「文件:字段#值」限定词条，再退回「值」通用词条。
+    同一个值在不同字段含义不同（`none` 在壁纸里是纯色背景，在评论里是关闭），
+    所以限定词条优先。 */
+function optionLabel(option: string, path = ""): string {
+	const scoped = path ? ENUM_LABELS[`${fileKey}:${path}#${option}`] : undefined;
+	const key = scoped ?? ENUM_LABELS[option];
 	return key ? i18n(key) : option;
 }
 
@@ -208,7 +212,7 @@ const sections = $derived(resolveSections(fileKey, data));
 	{/if}
 {/snippet}
 
-{#snippet renderSegmented(value: string, onUpdate: (v: JsonValue) => void, options: readonly string[], label: string)}
+{#snippet renderSegmented(value: string, onUpdate: (v: JsonValue) => void, options: readonly string[], label: string, path: string)}
 	<div class="segmented" role="group" aria-label={label}>
 		{#each options as opt (opt)}
 			<button
@@ -217,7 +221,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				aria-pressed={opt === value}
 				onclick={() => onUpdate(opt)}
 			>
-				{optionLabel(opt)}
+				{optionLabel(opt, path)}
 			</button>
 		{/each}
 	</div>
@@ -247,7 +251,7 @@ const sections = $derived(resolveSections(fileKey, data));
 		{#if rawOptions && rawOptions.length > 0}
 			{@const options = rawOptions.includes(value) ? rawOptions : [value, ...rawOptions]}
 			{#if options.length <= 4}
-				{@render renderSegmented(value, onUpdate, options, label)}
+				{@render renderSegmented(value, onUpdate, options, label, path)}
 			{:else}
 				<select
 					class="ui-select"
@@ -256,7 +260,7 @@ const sections = $derived(resolveSections(fileKey, data));
 					onchange={(e) => onUpdate(e.currentTarget.value)}
 				>
 					{#each options as opt (opt)}
-						<option value={opt}>{optionLabel(opt)}</option>
+						<option value={opt}>{optionLabel(opt, path)}</option>
 					{/each}
 				</select>
 			{/if}

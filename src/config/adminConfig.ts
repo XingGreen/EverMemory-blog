@@ -1,7 +1,6 @@
 import type { AdminConfig } from "../types/adminConfig";
 
 export const adminConfig: AdminConfig = {
-	// 逐项外观策略：默认全部跟随前台，按下开关后可单独为后台设置
 	appearance: {
 		themeColor: {
 			source: "follow",
@@ -21,7 +20,6 @@ export const adminConfig: AdminConfig = {
 		},
 		layout: {
 			source: "follow",
-			// 0 = 内容区铺满可用宽度（后台默认形态）
 			value: { pageWidth: 0 },
 		},
 	},

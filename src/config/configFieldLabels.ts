@@ -15,9 +15,9 @@ import { siteConfig } from "./siteConfig";
 
 const ZH_LABELS: Record<string, string> = {
 	// —— 后台外观（AdminConfig）——
-	// 每一项都有独立策略：跟随前台 / 后台单独设置
-	appearance: "外观（逐项策略）",
-	source: "策略（跟随前台 / 后台单独设置）",
+	// 每一项都有独立策略：跟随前台 / 后台单独设置（选项自身已说明，标签不再重复）
+	appearance: "外观",
+	source: "策略",
 	wallpaper: "壁纸",
 	font: "字体",
 	family: "字体族",

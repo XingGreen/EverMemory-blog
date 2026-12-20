@@ -887,6 +887,11 @@ enum I18nKey {
 	configAppearanceFollow = "configAppearanceFollow",
 	/** 外观项策略：后台单独设置 */
 	configAppearanceCustom = "configAppearanceCustom",
+	/** 后台页面切换效果：滑动 + 淡入 */
+	configTransitionSlideFade = "configTransitionSlideFade",
+	configTransitionFade = "configTransitionFade",
+	configTransitionSlide = "configTransitionSlide",
+	configTransitionZoom = "configTransitionZoom",
 	configSecOther = "configSecOther",
 	configSecAdvanced = "configSecAdvanced",
 	configSecCover = "configSecCover",

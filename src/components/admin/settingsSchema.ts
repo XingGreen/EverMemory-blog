@@ -492,6 +492,21 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	"admin:dialogBlur.radius": { min: 0, max: 40, step: 1, unit: "px" },
 	"admin:appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
 	"appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
+	// 色相与前台一致：0-360 的拖拽条（spec.hue 会渲染彩虹轨道 + 预设色块）
+	"admin:appearance.themeColor.value.hue": {
+		min: 0,
+		max: 360,
+		step: 1,
+		unit: "°",
+		hue: true,
+	},
+	"appearance.themeColor.value.hue": {
+		min: 0,
+		max: 360,
+		step: 1,
+		unit: "°",
+		hue: true,
+	},
 	"admin:appearance.layout.value.pageWidth": {
 		min: 60,
 		max: 160,
@@ -627,6 +642,21 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	// 外观项策略：跟随前台 / 后台单独设置
 	follow: I18nKey.configAppearanceFollow,
 	custom: I18nKey.configAppearanceCustom,
+	/* 同一个值在不同字段里含义不同（`none` 在壁纸里是纯色背景，在评论里是关闭），
+	   所以这类选项用「文件:字段#值」的限定词条登记，通用词条只留给含义唯一的取值。 */
+	"admin:appearance.wallpaper.value.mode#banner": I18nKey.wallpaperBannerMode,
+	"admin:appearance.wallpaper.value.mode#fullscreen":
+		I18nKey.wallpaperFullscreenMode,
+	"admin:appearance.wallpaper.value.mode#overlay": I18nKey.wallpaperOverlayMode,
+	"admin:appearance.wallpaper.value.mode#none": I18nKey.wallpaperNoneMode,
+	"wallpaper:mode#banner": I18nKey.wallpaperBannerMode,
+	"wallpaper:mode#fullscreen": I18nKey.wallpaperFullscreenMode,
+	"wallpaper:mode#overlay": I18nKey.wallpaperOverlayMode,
+	"wallpaper:mode#none": I18nKey.wallpaperNoneMode,
+	"admin:pageTransition.effect#slide-fade": I18nKey.configTransitionSlideFade,
+	"admin:pageTransition.effect#fade": I18nKey.configTransitionFade,
+	"admin:pageTransition.effect#slide": I18nKey.configTransitionSlide,
+	"admin:pageTransition.effect#zoom": I18nKey.configTransitionZoom,
 };
 
 export function rangeFor(fileKey: string, path: string): RangeSpec | undefined {
