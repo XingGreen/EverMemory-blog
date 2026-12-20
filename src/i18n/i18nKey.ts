@@ -868,6 +868,10 @@ enum I18nKey {
 	configJumpToField = "configJumpToField",
 	/** 拖拽条旁的精确数值框：{field} 替换为字段名 */
 	configExactValue = "configExactValue",
+	configResetField = "configResetField",
+	configPlaceholderTitle = "configPlaceholderTitle",
+	configPlaceholderDescription = "configPlaceholderDescription",
+	configPlaceholderName = "configPlaceholderName",
 	configFieldResults = "configFieldResults",
 	configSectionNav = "configSectionNav",
 	configDiffRemoved = "configDiffRemoved",

@@ -24,6 +24,8 @@ type EditorProps = {
 	dirtyPaths: Set<string>;
 	/** 从脏清单跳转过来时高亮的字段路径 */
 	flashPath: string;
+	/** 已保存基准对象，供单字段重置 */
+	baseline?: Record<string, unknown> | null;
 	onUpdate: (value: string | Record<string, unknown>) => void;
 	onRetry: () => void;
 };
@@ -235,6 +237,7 @@ function updateActiveSection() {
 		hints={editor.hints}
 		dirtyPaths={editor.dirtyPaths}
 		flashPath={editor.flashPath}
+		baseline={editor.baseline}
 		onUpdate={editor.onUpdate}
 		onRetry={editor.onRetry}
 	/>

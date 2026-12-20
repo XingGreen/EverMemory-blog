@@ -14,6 +14,7 @@ let {
 	hints = {},
 	dirtyPaths = new Set<string>(),
 	flashPath = "",
+	baseline = null,
 	onUpdate,
 	onRetry,
 }: {
@@ -28,6 +29,8 @@ let {
 	dirtyPaths?: Set<string>;
 	/** 从脏清单跳转过来时高亮的字段路径 */
 	flashPath?: string;
+	/** 已保存基准对象，供单字段重置 */
+	baseline?: Record<string, unknown> | null;
 	onUpdate?: (value: string | Record<string, any>) => void;
 	/** 加载失败/超时后的重试入口 */
 	onRetry?: () => void;
@@ -85,6 +88,7 @@ $effect(() => {
 				{hints}
 				{dirtyPaths}
 				{flashPath}
+				{baseline}
 			/>
 		</div>
 	{/if}

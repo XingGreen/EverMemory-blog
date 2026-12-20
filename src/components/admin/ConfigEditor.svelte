@@ -30,6 +30,7 @@ let {
 	hints = {},
 	dirtyPaths = new Set<string>(),
 	flashPath = "",
+	baseline = null,
 }: {
 	data: Record<string, JsonValue>;
 	fileKey?: string;
@@ -39,6 +40,8 @@ let {
 	dirtyPaths?: Set<string>;
 	/** 从脏清单跳转过来时高亮的字段路径 */
 	flashPath?: string;
+	/** 已保存/加载时的基准对象，用于单字段重置 */
+	baseline?: Record<string, unknown> | null;
 } = $props();
 
 const HUE_PRESETS = [20, 95, 150, 200, 270, 335] as const;
@@ -88,6 +91,137 @@ function isFieldFlash(path: string): boolean {
 	return (
 		flashPath === path || stripArrayIndex(flashPath) === stripArrayIndex(path)
 	);
+}
+
+function cloneJson(value: JsonValue): JsonValue {
+	if (value === null || typeof value !== "object") return value;
+	return JSON.parse(JSON.stringify(value)) as JsonValue;
+}
+
+/** 按点路径取值（数组下标按数字段处理） */
+function getAtPath(
+	root: unknown,
+	segments: string[],
+): { found: boolean; value: JsonValue } {
+	let current: unknown = root;
+	for (const segment of segments) {
+		if (Array.isArray(current)) {
+			const index = Number(segment);
+			if (!Number.isInteger(index) || index < 0 || index >= current.length) {
+				return { found: false, value: null };
+			}
+			current = current[index];
+		} else if (
+			current !== null &&
+			typeof current === "object" &&
+			segment in (current as Record<string, unknown>)
+		) {
+			current = (current as Record<string, unknown>)[segment];
+		} else {
+			return { found: false, value: null };
+		}
+	}
+	return { found: true, value: current as JsonValue };
+}
+
+/** 单字段重置：把该路径的值恢复为已保存基准；新增数组项等基准里不存在的字段不提供重置 */
+function canResetField(path: string): boolean {
+	if (!baseline) return false;
+	return getAtPath(baseline, path.split(".")).found;
+}
+
+function resetField(path: string) {
+	if (!baseline) return;
+	const segments = path.split(".");
+	const original = getAtPath(baseline, segments);
+	if (!original.found) return;
+	let current: JsonValue = data;
+	for (let i = 0; i < segments.length - 1; i++) {
+		const segment = segments[i];
+		if (Array.isArray(current)) {
+			const index = Number(segment);
+			if (!Number.isInteger(index) || !(index in current)) return;
+			current = current[index];
+		} else if (current !== null && typeof current === "object") {
+			current = (current as Record<string, JsonValue>)[segment];
+		} else {
+			return;
+		}
+	}
+	const last = segments[segments.length - 1];
+	if (Array.isArray(current)) {
+		const index = Number(last);
+		if (!Number.isInteger(index) || !(index in current)) return;
+		current[index] = cloneJson(original.value);
+	} else if (current !== null && typeof current === "object") {
+		(current as Record<string, JsonValue>)[last] = cloneJson(original.value);
+	}
+}
+
+/** 输入示例占位符：按字段名给常见格式示例，空值时可见；未知字段不硬造示例 */
+function fieldPlaceholder(path: string): string | undefined {
+	const parts = path.split(".");
+	if (parts[parts.length - 1] === "value" && parts.length > 1) parts.pop();
+	const leaf = (parts[parts.length - 1] ?? "").toLowerCase();
+	if (leaf === "googleanalyticsid") return "G-XXXXXXXXXX";
+	if (leaf === "microsoftclarityid") return "xxxxxxxxxx";
+	if (leaf === "websiteid") return "00000000-0000-0000-0000-000000000000";
+	if (leaf === "blockselector" || leaf === "selector" || leaf === "classname") {
+		return ".my-class";
+	}
+	if (leaf === "icon") return "material-symbols:home";
+	if (leaf === "qrcode") return "https://example.com/qr.png";
+	if (leaf === "navbartitlefont") return "--font-inter";
+	if (leaf === "family") return "Inter, sans-serif";
+	if (path.includes("wallpaper") && (leaf === "desktop" || leaf === "mobile")) {
+		return "https://example.com/wallpaper.jpg";
+	}
+	if (leaf === "sourcecode") return "https://github.com/user/repo";
+	if (/(url|link|href|sdkurl|auth)$/.test(leaf)) return "https://example.com";
+	if (/(avatar|cover|image|src)$/.test(leaf)) return "/images/example.jpg";
+	if (/(path|dir)$/.test(leaf)) return "/about/";
+	if (leaf === "lrc") return "/lrc/example.lrc";
+	if (leaf === "lighttheme" || leaf === "theme") return "default";
+	if (leaf === "pricetype") return "free";
+	if (/email/.test(leaf)) return "name@example.com";
+	if (/date/.test(leaf)) return "2026-01-01";
+	if (/color|colour/.test(leaf)) return "#ffffff";
+	if (/description|summary|subtitle|bio|intro/.test(leaf)) {
+		return i18n(I18nKey.configPlaceholderDescription);
+	}
+	if (/title/.test(leaf)) return i18n(I18nKey.configPlaceholderTitle);
+	if (/name/.test(leaf)) return i18n(I18nKey.configPlaceholderName);
+	if (/font/.test(leaf)) return "--font-inter";
+	return undefined;
+}
+
+/** 点击字段标签：把焦点交给该行第一个可用的取值控件 */
+function focusFieldControl(event: MouseEvent) {
+	const row = (event.currentTarget as HTMLElement).closest(".field-row");
+	if (!row) return;
+	const usable = (el: HTMLElement) =>
+		!el.closest("[inert]") &&
+		!(el as HTMLButtonElement).disabled &&
+		!el.classList.contains("icon-btn") &&
+		!el.classList.contains("add-btn") &&
+		!el.classList.contains("remove-btn");
+	const fieldControls = [
+		...row.querySelectorAll<HTMLElement>(
+			".field-control input, .field-control select, .field-control textarea",
+		),
+	].filter(usable);
+	const target =
+		fieldControls[0] ??
+		[...row.querySelectorAll<HTMLElement>(".field-control button")].find(
+			(el) =>
+				usable(el) &&
+				(el.classList.contains("active") ||
+					el.getAttribute("aria-pressed") === "true"),
+		) ??
+		[...row.querySelectorAll<HTMLElement>(".field-control button")].find(
+			usable,
+		);
+	target?.focus();
 }
 
 function removeItem(arr: JsonValue[], idx: number) {
@@ -299,6 +433,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				class="ui-input num-input"
 				type="number"
 				value={value}
+				placeholder="0"
 				aria-label={label}
 				oninput={(e) => {
 					const v = e.currentTarget.value;
@@ -329,6 +464,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				class="ui-input"
 				rows={Math.min(6, Math.max(2, Math.ceil(value.length / 60)))}
 				value={value}
+				placeholder={fieldPlaceholder(path)}
 				aria-label={label}
 				oninput={(e) => onUpdate(e.currentTarget.value)}
 			></textarea>
@@ -337,6 +473,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				class="ui-input"
 				type="text"
 				value={value}
+				placeholder={fieldPlaceholder(path)}
 				aria-label={label}
 				oninput={(e) => onUpdate(e.currentTarget.value)}
 			/>
@@ -355,11 +492,25 @@ const sections = $derived(resolveSections(fileKey, data));
 		class:field-flash={flash}
 		data-config-path={pathStr}
 	>
-		<div class="field-label" title={pathStr}>
+		<div class="field-label" title={pathStr} onclick={focusFieldControl}>
 			<span class="field-label-row">
 				<span class="field-label-text">{label}</span>
 				{#if dirty}
 					<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+				{/if}
+				{#if dirty && canResetField(pathStr)}
+					<button
+						type="button"
+						class="icon-btn field-reset-btn"
+						title={i18n(I18nKey.configResetField)}
+						aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+						onclick={(e) => {
+							e.stopPropagation();
+							resetField(pathStr);
+						}}
+					>
+						<Icon icon="material-symbols:undo" />
+					</button>
 				{/if}
 			</span>
 			{#if hintText}<span class="field-hint">{hintText}</span>{/if}
@@ -515,7 +666,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 				data-config-path={pathStr}
 			>
-				<div class="field-label" title={key}>
+				<div class="field-label" title={key} onclick={focusFieldControl}>
 					{#if breadcrumb}
 						<span class="field-breadcrumb">{breadcrumb}</span>
 					{/if}
@@ -523,6 +674,20 @@ const sections = $derived(resolveSections(fileKey, data));
 						<span class="field-label-text">{label}</span>
 						{#if fieldDirty}
 							<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+						{/if}
+						{#if fieldDirty && canResetField(pathStr)}
+							<button
+								type="button"
+								class="icon-btn field-reset-btn"
+								title={i18n(I18nKey.configResetField)}
+								aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+								onclick={(e) => {
+									e.stopPropagation();
+									resetField(pathStr);
+								}}
+							>
+								<Icon icon="material-symbols:undo" />
+							</button>
 						{/if}
 					</span>
 					{#if hintText}<span class="field-hint">{hintText}</span>{/if}
@@ -552,7 +717,7 @@ const sections = $derived(resolveSections(fileKey, data));
 			style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 			data-config-path={pathStr}
 		>
-			<div class="field-label" title={key}>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
 				{#if breadcrumb}
 					<span class="field-breadcrumb">{breadcrumb}</span>
 				{/if}
@@ -560,6 +725,20 @@ const sections = $derived(resolveSections(fileKey, data));
 					<span class="field-label-text">{label}</span>
 					{#if fieldDirty}
 						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if fieldDirty && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
 					{/if}
 				</span>
 				{#if hintText}<span class="field-hint">{hintText}</span>{/if}
@@ -692,6 +871,11 @@ const sections = $derived(resolveSections(fileKey, data));
 		color: var(--deep-text);
 		text-align: left;
 		word-break: break-word;
+		cursor: pointer;
+	}
+
+	.field-reset-btn {
+		align-self: center;
 	}
 
 	/* 跟随前台时的取值块：控件 inert，视觉退到次要层级，表明当前不生效 */

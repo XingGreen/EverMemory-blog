@@ -546,7 +546,21 @@ const SETTINGS_LOAD_TIMEOUT_MS = 15_000;
 let settingsAbort: AbortController | null = null;
 let settingsSaving = $state(false);
 // 已加载/已保存时的基准快照：用于判断设置页是否存在未保存改动
-let settingsBaselineData = "";
+let settingsBaselineData = $state("");
+/** 基准快照解析成对象，供设置字段单字段重置 */
+const settingsBaselineObject = $derived.by<Record<string, unknown> | null>(
+	() => {
+		if (!settingsBaselineData) return null;
+		try {
+			const parsed: unknown = JSON.parse(settingsBaselineData);
+			return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+				? (parsed as Record<string, unknown>)
+				: null;
+		} catch {
+			return null;
+		}
+	},
+);
 /** 设置页未保存改动清单是否展开（对应环境变量页的 dirtyListOpen） */
 let settingsDirtyListOpen = $state(false);
 /** 从脏清单跳转时短暂高亮的字段路径（对应环境变量页的 flashKey） */
@@ -3404,6 +3418,7 @@ function formatDate(dateStr: string | null): string {
 								hints: settingsHints,
 								dirtyPaths: settingsDirtyPaths,
 								flashPath: settingsFlashKey,
+								baseline: settingsBaselineObject,
 								onUpdate: (v) => (settingsData = v),
 								onRetry: () => loadSettings(movedKey),
 							}}
@@ -3501,6 +3516,7 @@ function formatDate(dateStr: string | null): string {
 								hints: settingsHints,
 								dirtyPaths: settingsDirtyPaths,
 								flashPath: settingsFlashKey,
+								baseline: settingsBaselineObject,
 								onUpdate: (v) => (settingsData = v),
 								onRetry: () => settingsKey && loadSettings(settingsKey),
 							}}
