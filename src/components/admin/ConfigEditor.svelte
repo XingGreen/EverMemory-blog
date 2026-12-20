@@ -482,10 +482,12 @@ const sections = $derived(resolveSections(fileKey, data));
 	.config-root {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 1.5rem;
 	}
 
-	/* ── 分组：标题在卡片外，卡片只承载字段行 ── */
+	/* ── 分组：卡内靠标题与间距分层，组间用一条极淡的线收口 ──
+	   线不承担「卡片轮廓」职责（那是 card-base + card.border 的事），
+	   只标出下一组从这里开始，所以取 40% 的 --line-divider，够看见、不抢眼。 */
 	.section-group {
 		display: flex;
 		flex-direction: column;
@@ -493,8 +495,14 @@ const sections = $derived(resolveSections(fileKey, data));
 		min-width: 0;
 	}
 
+	.section-group + .section-group {
+		padding-top: 1.25rem;
+		border-top: 1px solid
+			color-mix(in oklab, var(--line-divider) 40%, transparent);
+	}
+
 	.section-head {
-		padding: 0.75rem 1rem 0.25rem;
+		padding: 0 1rem 0.25rem;
 	}
 
 	.section-title {
