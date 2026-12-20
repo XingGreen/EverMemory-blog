@@ -5,9 +5,12 @@ import { adminConfig } from "@/config/adminConfig";
 import { backgroundWallpaper } from "@/config/backgroundWallpaper";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import { editorConfig } from "@/config/editorConfig";
+import { fontConfig } from "@/config/fontConfig";
+import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminPostsResponse } from "@/types/adminApi";
+import type { AppearanceOption } from "@/types/adminConfig";
 import { probeAdminService, runProbeWithStages } from "@/utils/admin-probe";
 import {
 	CONFIG_GROUPS,
@@ -180,15 +183,26 @@ let configError = $state("");
 let storageDegraded = $state(false);
 
 /* ── 后台外观（src/config/adminConfig.ts 下发）─────────────────────────
-   外观按项独立取「跟随前台 / 后台单独设置」：source = follow 时读前台的
-   siteConfig / backgroundWallpaper / fontConfig，custom 时读该项的 value。
+   每个选项独立取「跟随前台 / 后台单独设置」：source = follow 时读前台的
+   siteConfig / backgroundWallpaper / fontConfig 的对应字段，custom 时读该选项的 value。
    页面切换动画与对话框模糊是后台自身的交互，不参与外观策略，仍按各开关执行。 */
 const appearance = adminConfig.appearance ?? {};
-function followOr<T>(
-	item: { source?: string; value?: T } | undefined,
-): boolean {
-	return (item?.source ?? "follow") !== "custom";
+
+function isCustomOption<T>(option: AppearanceOption<T> | undefined): boolean {
+	return option?.source === "custom";
 }
+
+/** 选项取值：custom 用自己的 value，follow 用前台对应字段 */
+function optionValue<T>(
+	option: AppearanceOption<T> | undefined,
+	followValue: T,
+	fallback: T,
+): T {
+	return isCustomOption(option) ? (option?.value ?? fallback) : followValue;
+}
+
+const clampUnit = (value: number): number =>
+	Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
 
 /** 侧边栏紧贴模式：贴左缘、全高、四角直角；内容区保持画布式空隙 */
 const sidebarFlush = adminConfig.sidebarFlush !== false;
@@ -206,12 +220,6 @@ const adminDialogBlur = (() => {
 /** 连续圆角：默认关闭。下发为 CSS 变量，由 admin.css 的通配规则消费。 */
 const adminCornerShape = adminConfig.squircleCorners ? "squircle" : "round";
 
-/** 壁纸：跟随前台时用服务端解析好的前台壁纸与模式，否则用该项的取值 */
-const wallpaperFollows = followOr(appearance.wallpaper);
-const wallpaperMode = wallpaperFollows
-	? backgroundWallpaper.mode
-	: (appearance.wallpaper?.value?.mode ?? "banner");
-
 /** 后台单独设置的地址可能是 public 路径、远程 URL 或相对路径，前两种原样用 */
 const wallpaperUrl = (raw: string): string => {
 	const value = raw.trim();
@@ -220,75 +228,149 @@ const wallpaperUrl = (raw: string): string => {
 	return `${import.meta.env.BASE_URL ?? "/"}${value.replace(/^\//, "")}`;
 };
 
-const wallpaperDesktopSrc = wallpaperFollows
-	? wallpaperDesktop.trim()
-	: wallpaperUrl(appearance.wallpaper?.value?.desktop ?? "");
+/** 壁纸模式：跟随前台时读 backgroundWallpaper.mode */
+const wallpaperMode = optionValue(
+	appearance.wallpaper?.mode,
+	backgroundWallpaper.mode,
+	"banner",
+);
+
+/** 桌面壁纸：跟随前台时用服务端解析好的前台壁纸地址 */
+const desktopOption = appearance.wallpaper?.desktop;
+const wallpaperDesktopSrc = isCustomOption(desktopOption)
+	? wallpaperUrl(desktopOption?.value ?? "")
+	: wallpaperDesktop.trim();
 /** 移动端缺图时复用桌面图，避免窄屏只剩纯色底 */
+const mobileOption = appearance.wallpaper?.mobile;
 const wallpaperMobileSrc =
-	(wallpaperFollows
-		? wallpaperMobile.trim()
-		: wallpaperUrl(appearance.wallpaper?.value?.mobile ?? "")) ||
-	wallpaperDesktopSrc;
+	(isCustomOption(mobileOption)
+		? wallpaperUrl(mobileOption?.value ?? "")
+		: wallpaperMobile.trim()) || wallpaperDesktopSrc;
 
 /* 壁纸可见度：overlay 是「遮罩不透明度」，越大背景越淡，所以图层取它的补值。
-   跟随前台时沿用后台自己的压暗基准——前台那个压暗是给横幅标题文字服务的，
-   照搬会把内容区压得看不清。 */
-const wallpaperVeil = wallpaperFollows
-	? 0.82
-	: Math.min(1, Math.max(0, appearance.wallpaper?.value?.overlay ?? 0.82));
+   跟随前台时读前台的壁纸遮罩暗度（backgroundWallpaper.common.dimOpacity）。 */
+const wallpaperVeil = clampUnit(
+	optionValue(
+		appearance.wallpaper?.overlay,
+		backgroundWallpaper.common?.dimOpacity ?? 0.15,
+		0.82,
+	),
+);
 const wallpaperOpacity = 1 - wallpaperVeil;
 
 const wallpaperOn =
 	wallpaperMode !== "none" &&
 	Boolean(wallpaperDesktopSrc || wallpaperMobileSrc);
 
-/** 主题色相：后台单独设置时覆写 --hue，否则沿用前台写在 html 上的值 */
-const adminHue = followOr(appearance.themeColor)
-	? ""
-	: String(appearance.themeColor?.value?.hue ?? "");
+/* 主题色相：follow 取 siteConfig.themeColor.hue；固定色相时忽略访客的运行时色相，
+   否则跟随前台 localStorage "hue"（访客在主题色选择器里选过的值）。 */
+function readRuntimeHue(): number | null {
+	if (typeof localStorage === "undefined") return null;
+	const raw = localStorage.getItem("hue");
+	if (raw === null) return null;
+	const value = Number(raw);
+	return Number.isFinite(value) ? value : null;
+}
+
+const clampHue = (value: number): number =>
+	Math.min(360, Math.max(0, Number.isFinite(value) ? value : 270));
+
+const hueOption = appearance.themeColor?.hue;
+const hueIsCustom = isCustomOption(hueOption);
+const configuredHue = clampHue(
+	hueIsCustom
+		? (hueOption?.value ?? siteConfig.themeColor.hue)
+		: siteConfig.themeColor.hue,
+);
+const fixedResolved = optionValue(
+	appearance.themeColor?.fixed,
+	Boolean(siteConfig.themeColor.fixed),
+	false,
+);
+const resolvedHue =
+	hueIsCustom || fixedResolved
+		? configuredHue
+		: clampHue(readRuntimeHue() ?? configuredHue);
+
+/** 默认明暗模式：未存过主题选择时使用（跟随前台时读 siteConfig.themeColor.defaultMode） */
+const resolvedDefaultMode = optionValue(
+	appearance.themeColor?.defaultMode,
+	siteConfig.themeColor.defaultMode ?? "light",
+	"light",
+);
 
 /** 卡片描边：后台单独设置时按该项取值，否则由前台的 enable-card-border 类决定 */
-const adminCardBorder = followOr(appearance.card)
-	? ""
-	: appearance.card?.value?.border
+const adminCardBorder = isCustomOption(appearance.card?.border)
+	? appearance.card?.border?.value
 		? "on"
-		: "off";
+		: "off"
+	: "";
 
-/** 字体：后台单独设置时覆盖 --font-sans 之外的正文族，跟随前台则留空 */
-const adminFontFamily = followOr(appearance.font)
-	? ""
-	: (appearance.font?.value?.family || "").trim();
+/** 卡片跟随主题色相：跟随前台时读 siteConfig.card.followTheme */
+const cardFollowTheme = optionValue(
+	appearance.card?.followTheme,
+	Boolean(siteConfig.card?.followTheme),
+	false,
+);
+
+/** 字体：跟随前台时按 fontConfig.selected 生成与前台一致的字体栈 */
+const followFontFamily = (() => {
+	if (!fontConfig.enable) return "";
+	const selected = Array.isArray(fontConfig.selected)
+		? fontConfig.selected
+		: [fontConfig.selected];
+	const vars = selected.filter((item) => item && item !== "system");
+	return vars.length
+		? [...vars.map((item) => `var(${item})`), "var(--font-sans)"].join(", ")
+		: "";
+})();
+const fontOption = appearance.font?.family;
+const adminFontFamily = isCustomOption(fontOption)
+	? (fontOption?.value ?? "").trim()
+	: followFontFamily;
 
 /* 主题色相与字体写回 <html>：--primary / --page-bg / --btn-* 都在 :root 用
    `oklch(… var(--hue))` 一次性求值，覆盖在 .admin-layout 上的 --hue 不会重算这些派生
-   token（实测：布局层 --hue 改成 30，卡片底色不变）；--font-sans 同理——body 的 font-family
-   在根上求值。所以这两项必须挂在 documentElement 上，关闭或切回跟随前台时还原。 */
+   token（实测：布局层 --hue 改成 30，卡片底色不变）；字体同理——body 的 font-family
+   在根上求值。所以这两项必须挂在 documentElement 上，卸载时还原。 */
 $effect(() => {
 	if (typeof document === "undefined") return;
 	const root = document.documentElement;
 	const prevHue = root.style.getPropertyValue("--hue");
-	const prevFont = root.style.getPropertyValue("--font-sans");
-	if (adminHue) root.style.setProperty("--hue", adminHue);
-	if (adminFontFamily) root.style.setProperty("--font-sans", adminFontFamily);
+	const prevFont = root.style.getPropertyValue("--admin-font-family");
+	root.style.setProperty("--hue", String(resolvedHue));
+	if (adminFontFamily) {
+		root.style.setProperty("--admin-font-family", adminFontFamily);
+	} else {
+		root.style.removeProperty("--admin-font-family");
+	}
 	return () => {
-		if (adminHue) {
-			if (prevHue) root.style.setProperty("--hue", prevHue);
-			else root.style.removeProperty("--hue");
-		}
-		if (adminFontFamily) {
-			if (prevFont) root.style.setProperty("--font-sans", prevFont);
-			else root.style.removeProperty("--font-sans");
-		}
+		if (prevHue) root.style.setProperty("--hue", prevHue);
+		else root.style.removeProperty("--hue");
+		if (prevFont) root.style.setProperty("--admin-font-family", prevFont);
+		else root.style.removeProperty("--admin-font-family");
 	};
 });
 
-/* 内容区宽度上限：仅「后台单独设置」时生效。
-   前台 pageWidth 是给正文阅读栏用的，后台是工作台，跟随态保持铺满。 */
-const adminPageWidth = followOr(appearance.layout)
-	? ""
-	: Math.max(0, appearance.layout?.value?.pageWidth ?? 0) > 0
-		? `${appearance.layout?.value?.pageWidth}rem`
-		: "";
+/* 卡片跟随主题色相复用前台的 body.card-follow-theme-hue 规则：
+   跟随前台时与 Layout 写入的类一致，后台单独设置时按该选项覆盖。 */
+$effect(() => {
+	if (typeof document === "undefined") return;
+	const body = document.body;
+	const had = body.classList.contains("card-follow-theme-hue");
+	body.classList.toggle("card-follow-theme-hue", cardFollowTheme);
+	return () => {
+		body.classList.toggle("card-follow-theme-hue", had);
+	};
+});
+
+/** 内容区宽度上限：跟随前台时读 siteConfig.pageWidth，0 表示铺满 */
+const followPageWidth = Math.max(0, siteConfig.pageWidth ?? 100);
+const resolvedPageWidth = Math.max(
+	0,
+	optionValue(appearance.layout?.pageWidth, followPageWidth, 0),
+);
+const adminPageWidth = resolvedPageWidth > 0 ? `${resolvedPageWidth}rem` : "";
 
 /**
  * 页面切换动画类：**只在用户点击导航时挂上**。
@@ -514,6 +596,20 @@ function toggleTheme() {
 	requestAnimationFrame(() => {
 		requestAnimationFrame(() => root.classList.remove("theme-switching"));
 	});
+}
+
+/** 按外观的「默认模式」应用明暗主题（system 跟随系统偏好） */
+function applyThemeMode(mode: "light" | "dark" | "system") {
+	const root = document.documentElement;
+	const resolved =
+		mode === "system"
+			? window.matchMedia("(prefers-color-scheme: dark)").matches
+				? "dark"
+				: "light"
+			: mode;
+	root.classList.toggle("dark", resolved === "dark");
+	root.setAttribute("data-theme", resolved);
+	isDark = resolved === "dark";
 }
 // 侧边栏状态
 let isSidebarOpen = $state(false); // 移动端侧边栏抽屉是否打开
@@ -818,7 +914,12 @@ function scrollToSettingsField(key: string) {
 			?.scrollIntoView({ behavior: "smooth", block: "center" });
 		return;
 	}
-	const candidates = [key, key.replace(/\.\d+(?=\.|$)/g, "")];
+	const candidates = [
+		key,
+		key.replace(/\.\d+(?=\.|$)/g, ""),
+		// 外观单选项按行渲染：脏路径落在 .source / .value，定位到所在选项行
+		key.replace(/\.(?:source|value)$/, ""),
+	];
 	let field: HTMLElement | null = null;
 	for (const candidate of candidates) {
 		field = document.querySelector<HTMLElement>(
@@ -1707,6 +1808,10 @@ onMount(() => {
 });
 
 onMount(async () => {
+	// 未存过主题选择时，按外观「默认模式」决定初始明暗（后台单独设置优先）
+	if (localStorage.getItem("theme") === null) {
+		applyThemeMode(resolvedDefaultMode);
+	}
 	// 同步当前主题状态（深浅切换按钮图标）
 	isDark = document.documentElement.classList.contains("dark");
 	// 侧边栏底部用户卡片展示的管理员用户名（与会话接口同一来源）；

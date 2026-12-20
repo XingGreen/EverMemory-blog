@@ -495,30 +495,34 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	// admin
 	"admin:pageTransition.duration": { min: 0, max: 1500, step: 10, unit: "ms" },
 	"admin:dialogBlur.radius": { min: 0, max: 40, step: 1, unit: "px" },
-	"admin:appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
-	"appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
+	"admin:appearance.wallpaper.overlay.value": {
+		min: 0,
+		max: 1,
+		step: 0.01,
+	},
+	"appearance.wallpaper.overlay.value": { min: 0, max: 1, step: 0.01 },
 	// 色相与前台一致：0-360 的拖拽条（spec.hue 会渲染彩虹轨道 + 预设色块）
-	"admin:appearance.themeColor.value.hue": {
+	"admin:appearance.themeColor.hue.value": {
 		min: 0,
 		max: 360,
 		step: 1,
 		unit: "°",
 		hue: true,
 	},
-	"appearance.themeColor.value.hue": {
+	"appearance.themeColor.hue.value": {
 		min: 0,
 		max: 360,
 		step: 1,
 		unit: "°",
 		hue: true,
 	},
-	"admin:appearance.layout.value.pageWidth": {
+	"admin:appearance.layout.pageWidth.value": {
 		min: 60,
 		max: 160,
 		step: 1,
 		unit: "rem",
 	},
-	"appearance.layout.value.pageWidth": {
+	"appearance.layout.pageWidth.value": {
 		min: 60,
 		max: 160,
 		step: 1,
@@ -570,13 +574,8 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"music.mode": ["static", "dynamic"],
 	"imageOptimization.formats": ["avif", "webp", "both"],
 	// admin
-	"admin:appearance.themeColor.source": ["follow", "custom"],
-	"admin:appearance.card.source": ["follow", "custom"],
-	"admin:appearance.wallpaper.source": ["follow", "custom"],
-	"admin:appearance.font.source": ["follow", "custom"],
-	"admin:appearance.layout.source": ["follow", "custom"],
-	"admin:appearance.themeColor.value.defaultMode": ["light", "dark", "system"],
-	"admin:appearance.wallpaper.value.mode": [
+	"admin:appearance.themeColor.defaultMode.value": ["light", "dark", "system"],
+	"admin:appearance.wallpaper.mode.value": [
 		"banner",
 		"fullscreen",
 		"overlay",
@@ -584,13 +583,8 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	],
 	"admin:pageTransition.effect": ["slide-fade", "fade", "slide", "zoom"],
 	// 裸键回退（分组展开后路径可能不带文件名）
-	"appearance.themeColor.source": ["follow", "custom"],
-	"appearance.card.source": ["follow", "custom"],
-	"appearance.wallpaper.source": ["follow", "custom"],
-	"appearance.font.source": ["follow", "custom"],
-	"appearance.layout.source": ["follow", "custom"],
-	"appearance.themeColor.value.defaultMode": ["light", "dark", "system"],
-	"appearance.wallpaper.value.mode": [
+	"appearance.themeColor.defaultMode.value": ["light", "dark", "system"],
+	"appearance.wallpaper.mode.value": [
 		"banner",
 		"fullscreen",
 		"overlay",
@@ -649,11 +643,11 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	custom: I18nKey.configAppearanceCustom,
 	/* 同一个值在不同字段里含义不同（`none` 在壁纸里是纯色背景，在评论里是关闭），
 	   所以这类选项用「文件:字段#值」的限定词条登记，通用词条只留给含义唯一的取值。 */
-	"admin:appearance.wallpaper.value.mode#banner": I18nKey.wallpaperBannerMode,
-	"admin:appearance.wallpaper.value.mode#fullscreen":
+	"admin:appearance.wallpaper.mode.value#banner": I18nKey.wallpaperBannerMode,
+	"admin:appearance.wallpaper.mode.value#fullscreen":
 		I18nKey.wallpaperFullscreenMode,
-	"admin:appearance.wallpaper.value.mode#overlay": I18nKey.wallpaperOverlayMode,
-	"admin:appearance.wallpaper.value.mode#none": I18nKey.wallpaperNoneMode,
+	"admin:appearance.wallpaper.mode.value#overlay": I18nKey.wallpaperOverlayMode,
+	"admin:appearance.wallpaper.mode.value#none": I18nKey.wallpaperNoneMode,
 	"wallpaper:mode#banner": I18nKey.wallpaperBannerMode,
 	"wallpaper:mode#fullscreen": I18nKey.wallpaperFullscreenMode,
 	"wallpaper:mode#overlay": I18nKey.wallpaperOverlayMode,

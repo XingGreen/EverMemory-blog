@@ -2086,4 +2086,58 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ru: "Громкость по умолчанию (0-1)",
 		zh_TW: "預設音量 (0-1)",
 	},
+	"主题色相、固定色相与默认明暗模式": {
+		en: "Theme hue, fixed hue, and default light/dark mode",
+		ja: "テーマの色相、固定色相、デフォルトの明暗モード",
+		ru: "Оттенок темы, фиксированный оттенок и режим по умолчанию",
+		zh_TW: "主題色相、固定色相與預設明暗模式",
+	},
+	卡片边框与跟随主题色: {
+		en: "Card border and whether cards follow the theme hue",
+		ja: "カードの枠線とテーマ色相への追従",
+		ru: "Рамка карточек и следование оттенку темы",
+		zh_TW: "卡片邊框與跟隨主題色",
+	},
+	"壁纸模式、图片与遮罩": {
+		en: "Wallpaper mode, images, and mask",
+		ja: "壁紙モード、画像、マスク",
+		ru: "Режим обоев, изображения и маска",
+		zh_TW: "壁紙模式、圖片與遮罩",
+	},
+	"桌面背景图地址（留空则使用前台壁纸）": {
+		en: "Desktop wallpaper URL (leave empty to use the site wallpaper)",
+		ja: "デスクトップ壁紙の URL（空欄ならサイトの壁紙を使用）",
+		ru: "URL обоев для компьютера (пусто — использовать обои сайта)",
+		zh_TW: "桌面背景圖地址（留空則使用前台壁紙）",
+	},
+	"移动背景图地址（留空则复用桌面图）": {
+		en: "Mobile wallpaper URL (leave empty to reuse the desktop image)",
+		ja: "モバイル壁紙の URL（空欄ならデスクトップ画像を再利用）",
+		ru: "URL обоев для телефона (пусто — использовать изображение для компьютера)",
+		zh_TW: "行動背景圖地址（留空則沿用桌面圖）",
+	},
+	后台界面使用的字体: {
+		en: "Font used by the admin interface",
+		ja: "管理画面で使用するフォント",
+		ru: "Шрифт, используемый в панели управления",
+		zh_TW: "後台介面使用的字體",
+	},
+	'字体族，如 "system-ui, sans-serif"': {
+		en: 'Font family, e.g. "system-ui, sans-serif"',
+		ja: 'フォントファミリー（例："system-ui, sans-serif"）',
+		ru: 'Семейство шрифтов, например "system-ui, sans-serif"',
+		zh_TW: '字體族，如 "system-ui, sans-serif"',
+	},
+	内容区最大宽度: {
+		en: "Maximum content width",
+		ja: "コンテンツ領域の最大幅",
+		ru: "Максимальная ширина области содержимого",
+		zh_TW: "內容區最大寬度",
+	},
+	"内容区最大宽度（单位：rem），0 表示铺满": {
+		en: "Maximum content width (rem); 0 means full width",
+		ja: "コンテンツ領域の最大幅（単位：rem）、0 で画面いっぱいに表示",
+		ru: "Максимальная ширина области содержимого (в rem); 0 — на всю ширину",
+		zh_TW: "內容區最大寬度（單位：rem），0 表示鋪滿",
+	},
 };

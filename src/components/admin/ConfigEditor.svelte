@@ -47,6 +47,19 @@ function isObject(v: JsonValue | undefined): v is Record<string, JsonValue> {
 	return !!v && typeof v === "object" && !Array.isArray(v);
 }
 
+/** 后台外观的单个选项：只含 source（follow / custom）与 value 两个键 */
+function isAppearanceOption(
+	v: JsonValue | undefined,
+): v is Record<string, JsonValue> {
+	if (!isObject(v)) return false;
+	const keys = Object.keys(v);
+	return (
+		keys.every((key) => key === "source" || key === "value") &&
+		"source" in v &&
+		"value" in v
+	);
+}
+
 function setValue(
 	obj: Record<string, JsonValue>,
 	key: string,
@@ -333,6 +346,51 @@ const sections = $derived(resolveSections(fileKey, data));
 	{/if}
 {/snippet}
 
+{#snippet renderAppearanceOption(option: Record<string, JsonValue>, pathStr: string, label: string, hintText: string, dirty: boolean, flash: boolean)}
+	{@const source = option.source === "custom" ? "custom" : "follow"}
+	{@const follows = source !== "custom"}
+	<div
+		class="field-row appearance-row"
+		class:dirty={dirty}
+		class:field-flash={flash}
+		data-config-path={pathStr}
+	>
+		<div class="field-label" title={pathStr}>
+			<span class="field-label-row">
+				<span class="field-label-text">{label}</span>
+				{#if dirty}
+					<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+				{/if}
+			</span>
+			{#if hintText}<span class="field-hint">{hintText}</span>{/if}
+		</div>
+		<div class="field-control appearance-control">
+			<div class="appearance-source">
+				{@render renderSegmented(
+					source,
+					(nv) => setValue(option, "source", nv),
+					["follow", "custom"],
+					`${label} ${configFieldLabel("source")}`,
+					`${pathStr}.source`,
+				)}
+			</div>
+			<!-- 跟随前台时取值由前台决定，控件置为 inert，避免能改却看不见变化 -->
+			<div
+				class="appearance-value"
+				class:inert-block={follows}
+				inert={follows ? true : undefined}
+			>
+				{@render renderScalar(
+					option.value as JsonValue,
+					(nv) => setValue(option, "value", nv),
+					`${pathStr}.value`,
+					label,
+				)}
+			</div>
+		</div>
+	</div>
+{/snippet}
+
 {#snippet renderArray(arr: JsonValue[], depth: number, path: string[], label: string)}
 	<div class="array-block">
 		{#each arr as item, i (i)}
@@ -413,7 +471,24 @@ const sections = $derived(resolveSections(fileKey, data));
 					.map((segment) => configFieldLabel(segment))
 					.join(" › ")
 			: ""}
-	{#if isObject(v)}
+	{@const optionDirty =
+		fieldDirty ||
+		isFieldDirty(`${pathStr}.source`) ||
+		isFieldDirty(`${pathStr}.value`)}
+	{@const optionFlash =
+		fieldFlash ||
+		isFieldFlash(`${pathStr}.source`) ||
+		isFieldFlash(`${pathStr}.value`)}
+	{#if fileKey === "admin" && isAppearanceOption(v)}
+		{@render renderAppearanceOption(
+			v,
+			pathStr,
+			label,
+			hintText,
+			optionDirty,
+			optionFlash,
+		)}
+	{:else if isObject(v)}
 		{#if depth === 0}
 			<div class="subgroup">
 				<div class="subgroup-title" title={key}>{label}</div>
@@ -492,15 +567,7 @@ const sections = $derived(resolveSections(fileKey, data));
 {#snippet renderObject(obj: Record<string, JsonValue>, depth: number, path: string[])}
 	<div class="obj-fields">
 		{#each Object.keys(obj) as key (key)}
-			{#if fileKey === "admin" && key === "value" && "source" in obj && obj.source !== "custom"}
-				<!-- 外观项的取值只在「后台单独设置」时生效：跟随前台时整块 inert，
-				     否则控件能改却看不见变化（取值会被前台设置覆盖） -->
-				<div class="inert-block" inert={true}>
-					{@render renderEntry(obj, key, depth, path)}
-				</div>
-			{:else}
-				{@render renderEntry(obj, key, depth, path)}
-			{/if}
+			{@render renderEntry(obj, key, depth, path)}
 		{/each}
 	</div>
 {/snippet}
@@ -711,6 +778,24 @@ const sections = $derived(resolveSections(fileKey, data));
 
 	.field-control :global(.ui-input) {
 		width: 100%;
+	}
+
+	/* 外观单选项：策略切换与取值并排，空间不够时取值换行占满整行 */
+	.appearance-control {
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.appearance-source {
+		flex: none;
+	}
+
+	.appearance-value {
+		flex: 1 1 12rem;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
 	}
 
 	.field-control :global(.ui-select) {

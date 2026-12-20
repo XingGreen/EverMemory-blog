@@ -100,6 +100,17 @@ function pushField(
 	});
 }
 
+/** 后台外观的单选项节点：{ source, value } 在表单里渲染成一行，搜索按一行命中 */
+function isAppearanceOptionNode(value: unknown): boolean {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+	const keys = Object.keys(value as Record<string, unknown>);
+	return (
+		keys.length > 0 &&
+		keys.every((key) => key === "source" || key === "value") &&
+		"source" in value
+	);
+}
+
 /**
  * 把配置对象摊平成「能定位到的字段」，遍历规则与 ConfigEditor 一致：
  * 对象按键递归，纯标量数组算一个字段行，对象数组与嵌套数组按索引递归。
@@ -128,6 +139,10 @@ function flattenFields(
 		for (const [key, child] of Object.entries(
 			value as Record<string, unknown>,
 		)) {
+			if (isAppearanceOptionNode(child)) {
+				pushField([...path, key], hints, out);
+				continue;
+			}
 			flattenFields(child, [...path, key], hints, out);
 		}
 		return;

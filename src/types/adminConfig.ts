@@ -3,11 +3,11 @@
  *
  * 与 siteConfig 分开：这些开关只影响 /admin/ 的观感，不影响前台站点。
  *
- * 每一项都有自己的策略（AppearanceSource）：
- * - follow：跟随前台（取 siteConfig / backgroundWallpaper / fontConfig 的值）
- * - custom：后台单独设置（取该项的 value）
+ * 引用策略落在**单个选项**上（AppearanceOption<T>），不再以设置组为单位：
+ * - follow：跟随前台（取 siteConfig / backgroundWallpaper / fontConfig 的对应字段）
+ * - custom：后台单独设置（取该选项的 value）
  *
- * 默认全部 follow，即「后台长得像前台」；需要时逐项切换，不再有整体策略。
+ * 每个选项默认 follow，即「后台长得像前台」；需要时单独切换某一个选项。
  */
 
 export type AdminPageTransitionEffect =
@@ -23,8 +23,8 @@ export type AdminPageTransitionEffect =
 /** 单项外观策略：跟随前台 / 后台单独设置 */
 export type AppearanceSource = "follow" | "custom";
 
-/** 一项可独立跟随的外观设置 */
-export type AppearanceItem<T> = {
+/** 一个可独立选择「跟随前台 / 后台单独设置」的选项 */
+export type AppearanceOption<T> = {
 	/** 默认 follow */
 	source?: AppearanceSource;
 	/** source = custom 时生效 */
@@ -34,53 +34,53 @@ export type AppearanceItem<T> = {
 /** 主题与配色（对应 siteConfig.themeColor） */
 export type AppearanceThemeColor = {
 	/** 主题色相 0-360 */
-	hue?: number;
+	hue?: AppearanceOption<number>;
 	/** 是否对访问者隐藏主题色选择器 */
-	fixed?: boolean;
+	fixed?: AppearanceOption<boolean>;
 	/** 默认明暗模式 */
-	defaultMode?: "light" | "dark" | "system";
+	defaultMode?: AppearanceOption<"light" | "dark" | "system">;
 };
 
 /** 卡片（对应 siteConfig.card） */
 export type AppearanceCard = {
 	/** 卡片描边与阴影 */
-	border?: boolean;
+	border?: AppearanceOption<boolean>;
 	/** 卡片是否跟随主题色相 */
-	followTheme?: boolean;
+	followTheme?: AppearanceOption<boolean>;
 };
 
 /** 壁纸（对应 backgroundWallpaper） */
 export type AppearanceWallpaper = {
 	/** 壁纸模式 */
-	mode?: "banner" | "fullscreen" | "overlay" | "none";
+	mode?: AppearanceOption<"banner" | "fullscreen" | "overlay" | "none">;
 	/** 桌面背景图地址（空则用前台壁纸） */
-	desktop?: string;
+	desktop?: AppearanceOption<string>;
 	/** 移动背景图地址 */
-	mobile?: string;
+	mobile?: AppearanceOption<string>;
 	/** 遮罩不透明度 0-1，越大背景越淡 */
-	overlay?: number;
+	overlay?: AppearanceOption<number>;
 };
 
 /** 字体（对应 fontConfig） */
 export type AppearanceFont = {
 	/** 字体族，如 "system-ui, sans-serif" */
-	family?: string;
+	family?: AppearanceOption<string>;
 };
 
 /** 布局（对应 siteConfig.pageWidth） */
 export type AppearanceLayout = {
-	/** 内容区最大宽度（rem）。0 表示铺满，即后台默认形态 */
-	pageWidth?: number;
+	/** 内容区最大宽度（rem）。0 表示铺满 */
+	pageWidth?: AppearanceOption<number>;
 };
 
 export type AdminConfig = {
-	/** 逐项外观策略（默认全部跟随前台） */
+	/** 逐项外观策略：每个选项独立选择跟随前台或后台单独设置 */
 	appearance?: {
-		themeColor?: AppearanceItem<AppearanceThemeColor>;
-		card?: AppearanceItem<AppearanceCard>;
-		wallpaper?: AppearanceItem<AppearanceWallpaper>;
-		font?: AppearanceItem<AppearanceFont>;
-		layout?: AppearanceItem<AppearanceLayout>;
+		themeColor?: AppearanceThemeColor;
+		card?: AppearanceCard;
+		wallpaper?: AppearanceWallpaper;
+		font?: AppearanceFont;
+		layout?: AppearanceLayout;
 	};
 
 	/**
