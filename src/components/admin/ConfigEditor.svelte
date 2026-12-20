@@ -479,6 +479,11 @@ const sections = $derived(resolveSections(fileKey, data));
 		fieldFlash ||
 		isFieldFlash(`${pathStr}.source`) ||
 		isFieldFlash(`${pathStr}.value`)}
+	<!-- 数组项已有卡片表面与内边距承担层级；展平的深层对象按深度补缩进，最多两级 -->
+	{@const extraIndent =
+		!path.some((segment) => /^\d+$/.test(segment)) && depth >= 2
+			? Math.min(depth - 1, 2) * 0.75
+			: 0}
 	{#if fileKey === "admin" && isAppearanceOption(v)}
 		{@render renderAppearanceOption(
 			v,
@@ -507,6 +512,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				class="field-row stack"
 				class:dirty={fieldDirty}
 				class:field-flash={fieldFlash}
+				style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 				data-config-path={pathStr}
 			>
 				<div class="field-label" title={key}>
@@ -543,6 +549,7 @@ const sections = $derived(resolveSections(fileKey, data));
 			class:stack={wide}
 			class:dirty={fieldDirty}
 			class:field-flash={fieldFlash}
+			style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 			data-config-path={pathStr}
 		>
 			<div class="field-label" title={key}>
@@ -608,23 +615,17 @@ const sections = $derived(resolveSections(fileKey, data));
 	.config-root {
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
+		gap: 2rem;
 	}
 
-	/* ── 分组：卡内靠标题与间距分层，组间用一条极淡的线收口 ──
+	/* ── 分组：卡内靠标题、缩进与间距分层，不再画横线 ──
 	   线不承担「卡片轮廓」职责（那是 card-base + card.border 的事），
-	   只标出下一组从这里开始，所以取 40% 的 --line-divider，够看见、不抢眼。 */
+	   内容层级改由缩进表达：章节 0 / 子分组 0.75rem / 字段 1.5rem。 */
 	.section-group {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		min-width: 0;
-	}
-
-	.section-group + .section-group {
-		padding-top: 1.25rem;
-		border-top: 1px solid
-			color-mix(in oklab, var(--line-divider) 40%, transparent);
 	}
 
 	.section-head {
@@ -650,7 +651,8 @@ const sections = $derived(resolveSections(fileKey, data));
 	.section-body {
 		display: flex;
 		flex-direction: column;
-		padding: 0 1rem 0.5rem;
+		/* 左侧 1rem 基础留白 + 1.5rem 字段缩进；子分组标题回退 0.75rem */
+		padding: 0 1rem 0.5rem 2.5rem;
 	}
 
 	.obj-fields {
@@ -664,11 +666,8 @@ const sections = $derived(resolveSections(fileKey, data));
 		grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
 		align-items: center;
 		gap: 0.375rem 1rem;
-		padding: 0.5rem 0;
-	}
-
-	.field-row + .field-row {
-		border-top: 1px solid color-mix(in oklab, var(--line-divider) 55%, transparent);
+		padding: 0.625rem 0;
+		margin-left: var(--field-extra-indent, 0rem);
 	}
 
 	.field-row.stack {
@@ -724,7 +723,7 @@ const sections = $derived(resolveSections(fileKey, data));
 	.field-row.dirty {
 		box-shadow: inset 2px 0 0 var(--primary);
 		padding-left: 0.5rem;
-		margin-left: -0.5rem;
+		margin-left: calc(var(--field-extra-indent, 0rem) - 0.5rem);
 	}
 
 	.field-row.dirty .field-label-text {
@@ -807,20 +806,25 @@ const sections = $derived(resolveSections(fileKey, data));
 		max-width: 9rem;
 	}
 
-	/* ── 嵌套对象：轻量小标题，不再使用竖线 / 缩进 / 边框的二级分组样式 ── */
+	/* ── 嵌套对象：轻量小标题，用 0.75rem 缩进与间距表达从属关系 ── */
 	.subgroup {
-		padding: 0.5rem 0 0.25rem;
+		margin-top: 1.25rem;
+		padding: 0;
 		min-width: 0;
+		/* 标题对齐到字段左侧 0.75rem 处：章节 0 / 子分组 0.75 / 字段 1.5 */
+		margin-left: -0.75rem;
 	}
 
-	.subgroup + .subgroup,
-	.field-row + .subgroup,
+	.subgroup:first-child {
+		margin-top: 0;
+	}
+
 	.subgroup + .field-row {
-		border-top: 1px solid color-mix(in oklab, var(--line-divider) 55%, transparent);
+		margin-top: 0.75rem;
 	}
 
 	.subgroup-title {
-		padding: 0.25rem 0;
+		padding: 0 0 0.25rem;
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 600;
 		line-height: 1.4;
@@ -836,6 +840,7 @@ const sections = $derived(resolveSections(fileKey, data));
 	}
 
 	.subgroup-body {
+		padding-left: 0.75rem;
 		min-width: 0;
 	}
 
@@ -1126,6 +1131,11 @@ const sections = $derived(resolveSections(fileKey, data));
 		border-radius: 0.625rem;
 		background: var(--btn-regular-bg);
 		min-width: 0;
+	}
+
+	/* 嵌套数组沿用背景面作容器，每深一级再缩进 0.75rem，不画线 */
+	.array-card .array-card {
+		margin-left: 0.75rem;
 	}
 
 	.array-card-head {
