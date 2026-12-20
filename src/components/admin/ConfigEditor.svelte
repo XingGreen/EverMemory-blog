@@ -119,6 +119,33 @@ function rangeBounds(spec: RangeSpec, value: number) {
 	return { min, max, pct: `${clamp(pct, 0, 100)}%` };
 }
 
+/**
+ * 提交拖拽条旁的精确数值（Material 3「滑块 + 外部数值框」、Ant Design
+ * 「Slider + InputNumber」都是这一种：两个控件互为镜像）。
+ *
+ * 空值与非数字回退到当前值；越界按轨道范围夹紧。不按 step 取整——step 是
+ * 拖拽条的粒度，键入的是用户明确给出的值；数字框标 step="any" 以免浏览器
+ * 把合法输入判成非法。
+ */
+function commitRangeInput(
+	event: Event,
+	value: number,
+	onUpdate: (v: JsonValue) => void,
+	spec: RangeSpec,
+) {
+	const input = event.currentTarget as HTMLInputElement;
+	const raw = input.value.trim();
+	const next = Number(raw);
+	if (raw === "" || !Number.isFinite(next)) {
+		input.value = formatNumber(value);
+		return;
+	}
+	const bounds = rangeBounds(spec, value);
+	const clamped = clamp(next, bounds.min, bounds.max);
+	input.value = formatNumber(clamped);
+	if (clamped !== value) onUpdate(clamped);
+}
+
 /** 选项文案：先查「文件:字段#值」限定词条，再退回「值」通用词条。
     同一个值在不同字段含义不同（`none` 在壁纸里是纯色背景，在评论里是关闭），
     所以限定词条优先。 */
@@ -157,6 +184,26 @@ const sections = $derived(resolveSections(fileKey, data));
 	</button>
 {/snippet}
 
+{#snippet renderRangeValue(value: number, onUpdate: (v: JsonValue) => void, spec: RangeSpec, label: string)}
+	<!-- 精确数值框：与拖拽条双向同步，单位放在框外（数字框只能放数字） -->
+	<span class="range-value">
+		<input
+			class="ui-input range-number"
+			type="number"
+			inputmode="decimal"
+			min={spec.min}
+			max={spec.max}
+			step="any"
+			value={formatNumber(value)}
+			aria-label={i18n(I18nKey.configExactValue).replace("{field}", label)}
+			onchange={(e) => commitRangeInput(e, value, onUpdate, spec)}
+		/>
+		{#if spec.unit}
+			<span class="range-unit">{spec.unit}</span>
+		{/if}
+	</span>
+{/snippet}
+
 {#snippet renderRange(value: number, onUpdate: (v: JsonValue) => void, spec: RangeSpec, label: string)}
 	{@const bounds = rangeBounds(spec, value)}
 	{#if spec.hue}
@@ -167,7 +214,7 @@ const sections = $derived(resolveSections(fileKey, data));
 					class="hue-chip"
 					style:background={`oklch(0.68 0.16 ${current})`}
 				></span>
-				<output class="range-value">{Math.round(value)}{spec.unit ?? ""}</output>
+				{@render renderRangeValue(value, onUpdate, spec, label)}
 			</div>
 			<input
 				class="range hue-range"
@@ -207,7 +254,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				style:--pct={bounds.pct}
 				oninput={(e) => onUpdate(Number(e.currentTarget.value))}
 			/>
-			<output class="range-value">{formatNumber(value)}{spec.unit ?? ""}</output>
+			{@render renderRangeValue(value, onUpdate, spec, label)}
 		</div>
 	{/if}
 {/snippet}
@@ -807,12 +854,39 @@ const sections = $derived(resolveSections(fileKey, data));
 		outline-offset: 4px;
 	}
 
+	/* 精确数值：拖拽条右侧的数字框 + 框外单位（Material 3 / Ant Design 同款排布）。
+	   高度取卡内紧凑控件规格（2rem，与 Select 菜单里的输入框一致），
+	   42px 的表单输入框挂在 4px 轨道旁会把整行撑高。 */
 	.range-value {
 		flex: none;
-		min-width: 3rem;
-		text-align: right;
-		font-size: 0.75rem;
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	/* 选择器带上 .range-value：.field-control :global(.ui-input) 会把表单输入框
+	   拉成整列宽，那条规则优先级更高，这里必须压过它。 */
+	.range-value .range-number {
+		width: 4.5rem;
+		height: 2rem;
+		padding: 0 0.5rem;
+		font-size: var(--admin-fs-meta, 0.75rem);
 		font-variant-numeric: tabular-nums;
+		text-align: right;
+		/* 原生步进箭头在窄框里挤掉数字；键盘上下键仍按整数步进 */
+		-moz-appearance: textfield;
+		appearance: textfield;
+	}
+
+	.range-number::-webkit-outer-spin-button,
+	.range-number::-webkit-inner-spin-button {
+		-webkit-appearance: none;
+		appearance: none;
+		margin: 0;
+	}
+
+	.range-unit {
+		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--content-meta);
 	}
 

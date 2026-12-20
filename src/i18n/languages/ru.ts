@@ -871,6 +871,7 @@ export const ru: Translation = {
 	[Key.configSearchLabel]: "Поиск настроек",
 	[Key.configHtmlContent]: "Содержимое",
 	[Key.configJumpToField]: "Перейти к полю",
+	[Key.configExactValue]: "{field}: точное значение",
 	[Key.configFieldResults]: "Совпадающих полей: {count}",
 	[Key.configSectionNav]: "Разделы страницы",
 	[Key.configDiffRemoved]: "Строка удалена",

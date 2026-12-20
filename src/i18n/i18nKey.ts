@@ -866,6 +866,8 @@ enum I18nKey {
 	configSearchLabel = "configSearchLabel",
 	configHtmlContent = "configHtmlContent",
 	configJumpToField = "configJumpToField",
+	/** 拖拽条旁的精确数值框：{field} 替换为字段名 */
+	configExactValue = "configExactValue",
 	configFieldResults = "configFieldResults",
 	configSectionNav = "configSectionNav",
 	configDiffRemoved = "configDiffRemoved",

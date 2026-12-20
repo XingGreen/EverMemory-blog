@@ -872,6 +872,7 @@ export const en: Translation = {
 	[Key.configSearchLabel]: "Search settings",
 	[Key.configHtmlContent]: "Content",
 	[Key.configJumpToField]: "Jump to this field",
+	[Key.configExactValue]: "{field}: exact value",
 	[Key.configFieldResults]: "Matching fields: {count}",
 	[Key.configSectionNav]: "Sections on this page",
 	[Key.configDiffRemoved]: "Line removed",

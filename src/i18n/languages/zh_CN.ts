@@ -835,6 +835,7 @@ export const zh_CN: Translation = {
 	[Key.configSearchLabel]: "搜索设置项",
 	[Key.configHtmlContent]: "配置内容",
 	[Key.configJumpToField]: "跳回该字段",
+	[Key.configExactValue]: "{field}：精确数值",
 	[Key.configFieldResults]: "本页匹配 {count} 个字段",
 	[Key.configSectionNav]: "本页章节",
 	[Key.configDiffRemoved]: "移除该行",

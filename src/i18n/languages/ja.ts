@@ -862,6 +862,7 @@ export const ja: Translation = {
 	[Key.configSearchLabel]: "設定を検索",
 	[Key.configHtmlContent]: "設定内容",
 	[Key.configJumpToField]: "この項目へ移動",
+	[Key.configExactValue]: "{field}：数値入力",
 	[Key.configFieldResults]: "一致する項目: {count}",
 	[Key.configSectionNav]: "このページのセクション",
 	[Key.configDiffRemoved]: "この行を削除",

@@ -229,6 +229,30 @@ function updateActiveSection() {
 	<ConfigSaveBar {...savebar} />
 {/snippet}
 
+{#snippet searchBox(query: string, onQuery: (value: string) => void)}
+	<!-- 桌面在 rail 顶部，窄屏在配置项下拉上方：同一个搜索框，两处只是位置不同 -->
+	<div class="settings-rail-search">
+		<Icon icon="material-symbols:search-rounded" />
+		<input
+			type="search"
+			placeholder={i18n(I18nKey.adminSearch)}
+			aria-label={i18n(I18nKey.configSearchLabel)}
+			value={query}
+			oninput={(e) => onQuery(e.currentTarget.value)}
+		/>
+		{#if query}
+			<button
+				type="button"
+				class="rail-search-clear"
+				aria-label={i18n(I18nKey.postSearchClear)}
+				onclick={() => onQuery("")}
+			>
+				<Icon icon="material-symbols:close-rounded" />
+			</button>
+		{/if}
+	</div>
+{/snippet}
+
 {#if nav}
 	{@const railNav = nav}
 	<div class="settings-workspace card-base">
@@ -237,26 +261,7 @@ function updateActiveSection() {
 			<!-- 20 多个配置项竖排会占满左侧一列，分组标题给出结构；
 			     窄屏换成一个下拉，避免横向裁切（旧 tab 栏的毛病） -->
 			<nav class="settings-rail" aria-label={i18n(I18nKey.adminSettings)}>
-				<div class="settings-rail-search">
-					<Icon icon="material-symbols:search-rounded" />
-					<input
-						type="search"
-						placeholder={i18n(I18nKey.adminSearch)}
-						aria-label={i18n(I18nKey.configSearchLabel)}
-						value={railNav.query}
-						oninput={(e) => railNav.onQuery(e.currentTarget.value)}
-					/>
-					{#if railNav.query}
-						<button
-							type="button"
-							class="rail-search-clear"
-							aria-label={i18n(I18nKey.postSearchClear)}
-							onclick={() => railNav.onQuery("")}
-						>
-							<Icon icon="material-symbols:close-rounded" />
-						</button>
-					{/if}
-				</div>
+				{@render searchBox(railNav.query, railNav.onQuery)}
 				{#each railNav.groups as group (group.id)}
 					<p
 						class="settings-rail-group"
@@ -289,15 +294,45 @@ function updateActiveSection() {
 
 			<div class="settings-pane">
 				<div class="settings-picker">
-					<Select
-						value={railNav.active}
-						ariaLabel={i18n(I18nKey.adminSettings)}
-						options={railNav.tabs.map((tab) => ({
-							value: tab.id,
-							label: i18n(tab.labelKey),
-						}))}
-						onChange={(v) => railNav.onSelect(v)}
-					/>
+					<!-- 窄屏没有 rail，搜索框跟到下拉上方；搜索时下拉换成匹配的配置项列表，
+					     与桌面 rail 被过滤后是同一份结果 -->
+					{@render searchBox(railNav.query, railNav.onQuery)}
+					{#if railNav.query}
+						<div class="picker-results">
+							{#each railNav.groups as group (group.id)}
+								<p class="settings-rail-group">{i18n(group.labelKey)}</p>
+								{#each group.items as tab (tab.id)}
+									<button
+										type="button"
+										class="settings-rail-item"
+										class:active={railNav.active === tab.id}
+										aria-current={railNav.active === tab.id
+											? "page"
+											: undefined}
+										onclick={() => railNav.onSelect(tab.id)}
+									>
+										<Icon
+											icon={railNav.icons[tab.id]?.[
+												railNav.active === tab.id ? "solid" : "outline"
+											] ?? "material-symbols:tune"} />
+										{i18n(tab.labelKey)}
+									</button>
+								{/each}
+							{:else}
+								<p class="settings-rail-empty">{i18n(I18nKey.adminNoResults)}</p>
+							{/each}
+						</div>
+					{:else}
+						<Select
+							value={railNav.active}
+							ariaLabel={i18n(I18nKey.adminSettings)}
+							options={railNav.tabs.map((tab) => ({
+								value: tab.id,
+								label: i18n(tab.labelKey),
+							}))}
+							onChange={(v) => railNav.onSelect(v)}
+						/>
+					{/if}
 				</div>
 				<!-- 章节 chips：只做加速入口，正文里的分组标题才是唯一来源 -->
 				{#if sectionChips.length > 1}
@@ -665,6 +700,18 @@ function updateActiveSection() {
 
 		.settings-picker :global(.select-root) {
 			width: 100%;
+		}
+
+		/* 窄屏搜索结果：与 rail 同一行样式，但列表在滚动区之外，
+		   过长会把表单顶出屏幕，所以限高并自己滚。 */
+		.picker-results {
+			display: flex;
+			flex-direction: column;
+			gap: 0.125rem;
+			max-height: 50vh;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
 		}
 	}
 
