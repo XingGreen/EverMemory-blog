@@ -6215,8 +6215,11 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	@media (min-width: 1024px) {
+		/* 只抬层叠，不改定位方式：侧栏本身是 sticky（top: 1.5rem）。
+		   这里若写成 relative，残留的 top 会把它整体下移 24px，下缘正好压在
+		   视口底部——壁纸一开就表现为「侧栏吸底」。sticky 同样能建层叠上下文。 */
 		.admin-layout[data-admin-bg="on"] .admin-sidebar {
-			position: relative;
+			position: sticky;
 			z-index: 1;
 		}
 	}
