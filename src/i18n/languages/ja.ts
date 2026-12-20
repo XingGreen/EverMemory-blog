@@ -528,6 +528,8 @@ export const ja: Translation = {
 	[Key.adminEditLocked]:
 		"編集ページはロックされており、読み取り専用です。本番環境ではオフにしてください。",
 	[Key.adminEditLockTitle]: "編集ページはロックされています",
+	[Key.adminTabLockedReadonly]:
+		"このページは別のタブで編集中のため、閲覧のみ可能です。",
 	[Key.adminEditLockBody]:
 		"このページは閲覧のみ可能です。編集するには「編集ページロック」をオフにしてください。",
 	[Key.adminEditLockView]: "読み取り専用で表示",

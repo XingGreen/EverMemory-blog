@@ -514,6 +514,7 @@ export const zh_CN: Translation = {
 	[Key.adminEditLocked]:
 		"编辑页面已锁定，内容只读。生产环境请关闭「编辑页面锁定」。",
 	[Key.adminEditLockTitle]: "编辑页面已锁定",
+	[Key.adminTabLockedReadonly]: "此页面正在其他标签页中编辑，当前为只读。",
 	[Key.adminEditLockBody]:
 		"此页只能查看，不能修改。需要编辑请先关闭「编辑页面锁定」。",
 	[Key.adminEditLockView]: "坚持查看（只读模式）",

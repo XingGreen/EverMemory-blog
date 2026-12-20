@@ -532,6 +532,8 @@ export const en: Translation = {
 	[Key.adminEditLocked]:
 		"Editing pages are locked and read-only. Turn the lock off in production.",
 	[Key.adminEditLockTitle]: "Editing page locked",
+	[Key.adminTabLockedReadonly]:
+		"This page is open for editing in another tab; viewing only.",
 	[Key.adminEditLockBody]:
 		"This page is view-only. Turn off “Edit lock” in settings to make changes.",
 	[Key.adminEditLockView]: "View in read-only mode",

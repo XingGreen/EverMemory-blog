@@ -628,11 +628,11 @@ const immersiveWorkspace = $derived(
 );
 
 /**
- * 编辑页面锁定：只读模式下页面内容整块 inert（可滚动浏览，改不了数据）。
- * 设置页不锁——开关本身在那一页，锁上就再也关不掉；
- * 概览页只有状态卡与跳转、404 只有提示，都不是编辑面，也不锁。
+ * 本机「编辑页面锁定」是否作用于当前页：设置页不锁（开关本身在那一页，
+ * 锁上就再也关不掉），概览页只有状态卡与跳转、404 只有提示，都不是编辑面。
+ * 它只管「锁不锁」，不管锁上之后弹窗里有哪些按钮。
  */
-const contentLocked = $derived(
+const editLockApplies = $derived(
 	adminConfig.editLock === true &&
 		activePage !== "settings" &&
 		activePage !== "dashboard" &&
@@ -1546,10 +1546,17 @@ let routeLocked = $state("");
 let lockSeq = 0;
 
 /**
- * 只读确认：进入被锁定的编辑页先问一次，确认后才按只读模式放行浏览。
- * 按路由记住确认结果——换页（含换文章）重新询问，否则确认过一次就再也不会提醒。
- * 多标签页冲突弹窗正在显示时不叠第二个弹窗。
+ * 页面锁定弹窗：锁定的原因有两条（同路由已在其他标签页、本机开启了编辑页面锁定），
+ * 弹窗与只读浏览是同一套，只有文案不同。开关只管「锁不锁」，弹窗里的按钮固定是
+ * 「重新加载」+「坚持查看（只读模式）」。
+ *
+ * 确认结果按路由记住——换页（含换文章）重新询问，否则确认过一次就再也不会提醒。
  */
+const lockCause = $derived<"" | "tab" | "edit">(
+	routeLocked ? "tab" : editLockApplies ? "edit" : "",
+);
+/** 锁定态：页面内容整块 inert，可滚动浏览、改不了数据 */
+const contentLocked = $derived(lockCause !== "");
 let lockAcknowledgedRoute = $state("");
 const lockRouteKey = $derived(
 	"slug" in route
@@ -1557,7 +1564,7 @@ const lockRouteKey = $derived(
 		: `${route.page}:${activePage}`,
 );
 const lockAskOpen = $derived(
-	contentLocked && !routeLocked && lockAcknowledgedRoute !== lockRouteKey,
+	contentLocked && lockAcknowledgedRoute !== lockRouteKey,
 );
 /** 页面级数据加载的顶部进度条：设置页/环境变量页加载时点亮 */
 let navLoading = $state(false);
@@ -3279,7 +3286,9 @@ function formatDate(dateStr: string | null): string {
 					<!-- 只读态需要说清「为什么点不动」，提示留在 inert 层之外 -->
 					<div class="edit-lock-note" role="status">
 						<Icon icon="material-symbols:lock-outline" />
-						<span>{i18n(I18nKey.adminEditLocked)}</span>
+						<span>{lockCause === "tab"
+							? i18n(I18nKey.adminTabLockedReadonly)
+							: i18n(I18nKey.adminEditLocked)}</span>
 					</div>
 				{/if}
 				<!-- 只读锁定层：display: contents 不产生盒子，页面布局与直接放在 .admin-content
@@ -3630,22 +3639,18 @@ function formatDate(dateStr: string | null): string {
 	     只按原因换文案，按钮仍是原来的「重新加载」。只读锁这一路多一个
 	     「坚持查看（只读模式）」放行口：点了弹窗关闭、页面整块只读。 -->
 	<ConfirmDialog
-		open={Boolean(routeLocked) || lockAskOpen}
+		open={lockAskOpen}
 		icon="material-symbols:lock"
-		title={routeLocked
+		title={lockCause === "tab"
 			? "正在其他标签页中编辑"
 			: i18n(I18nKey.adminEditLockTitle)}
-		body={routeLocked
+		body={lockCause === "tab"
 			? "此页面正在其他标签页中编辑。关闭该标签页后，重新加载此页面即可编辑。"
 			: i18n(I18nKey.adminEditLockBody)}
-		confirmText={routeLocked
-			? "重新加载"
-			: i18n(I18nKey.adminEditLockView)}
-		onConfirm={routeLocked
-			? () => window.location.reload()
-			: () => (lockAcknowledgedRoute = lockRouteKey)}
-		cancelText={routeLocked ? "" : "重新加载"}
-		onCancel={routeLocked ? undefined : () => window.location.reload()}
+		confirmText={i18n(I18nKey.adminEditLockView)}
+		onConfirm={() => (lockAcknowledgedRoute = lockRouteKey)}
+		cancelText="重新加载"
+		onCancel={() => window.location.reload()}
 	/>
 
 	{#if navLoading}

@@ -516,6 +516,7 @@ export const zh_TW: Translation = {
 	[Key.adminEditLocked]:
 		"編輯頁面已鎖定，內容唯讀。生產環境請關閉「編輯頁面鎖定」。",
 	[Key.adminEditLockTitle]: "編輯頁面已鎖定",
+	[Key.adminTabLockedReadonly]: "此頁面正在其他標籤頁中編輯，目前為唯讀。",
 	[Key.adminEditLockBody]:
 		"此頁只能檢視，不能修改。需要編輯請先關閉「編輯頁面鎖定」。",
 	[Key.adminEditLockView]: "堅持檢視（唯讀模式）",

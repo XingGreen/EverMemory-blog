@@ -522,6 +522,8 @@ enum I18nKey {
 	adminEnvVarsIntro = "adminEnvVarsIntro",
 	/** 编辑页面锁定开启时内容区顶部的提示 */
 	adminEditLocked = "adminEditLocked",
+	/** 页面被其他标签页占用、选择只读查看时的提示 */
+	adminTabLockedReadonly = "adminTabLockedReadonly",
 	/** 编辑页面锁定：进入编辑页时的弹窗标题 */
 	adminEditLockTitle = "adminEditLockTitle",
 	/** 编辑页面锁定：弹窗说明（只能查看，不能修改） */
