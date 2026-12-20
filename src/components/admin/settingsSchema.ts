@@ -574,7 +574,6 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"music.mode": ["static", "dynamic"],
 	"imageOptimization.formats": ["avif", "webp", "both"],
 	// admin
-	"admin:appearance.themeColor.defaultMode.value": ["light", "dark", "system"],
 	"admin:appearance.wallpaper.mode.value": [
 		"banner",
 		"fullscreen",
@@ -583,7 +582,6 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	],
 	"admin:pageTransition.effect": ["slide-fade", "fade", "slide", "zoom"],
 	// 裸键回退（分组展开后路径可能不带文件名）
-	"appearance.themeColor.defaultMode.value": ["light", "dark", "system"],
 	"appearance.wallpaper.mode.value": [
 		"banner",
 		"fullscreen",

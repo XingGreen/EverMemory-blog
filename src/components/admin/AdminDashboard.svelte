@@ -274,13 +274,6 @@ const resolvedHue = clampHue(
 		: siteConfig.themeColor.hue,
 );
 
-/** 默认明暗模式：未存过主题选择时使用（跟随前台时读 siteConfig.themeColor.defaultMode） */
-const resolvedDefaultMode = optionValue(
-	appearance.themeColor?.defaultMode,
-	siteConfig.themeColor.defaultMode ?? "light",
-	"light",
-);
-
 /** 卡片描边：后台单独设置时按该项取值，否则由前台的 enable-card-border 类决定 */
 const adminCardBorder = isCustomOption(appearance.card?.border)
 	? appearance.card?.border?.value
@@ -580,19 +573,6 @@ function toggleTheme() {
 	});
 }
 
-/** 按外观的「默认模式」应用明暗主题（system 跟随系统偏好） */
-function applyThemeMode(mode: "light" | "dark" | "system") {
-	const root = document.documentElement;
-	const resolved =
-		mode === "system"
-			? window.matchMedia("(prefers-color-scheme: dark)").matches
-				? "dark"
-				: "light"
-			: mode;
-	root.classList.toggle("dark", resolved === "dark");
-	root.setAttribute("data-theme", resolved);
-	isDark = resolved === "dark";
-}
 // 侧边栏状态
 let isSidebarOpen = $state(false); // 移动端侧边栏抽屉是否打开
 let sidebarCollapsed = $state(false); // 桌面端侧边栏是否折叠（仅图标模式）
@@ -1790,10 +1770,6 @@ onMount(() => {
 });
 
 onMount(async () => {
-	// 未存过主题选择时，按外观「默认模式」决定初始明暗（后台单独设置优先）
-	if (localStorage.getItem("theme") === null) {
-		applyThemeMode(resolvedDefaultMode);
-	}
 	// 同步当前主题状态（深浅切换按钮图标）
 	isDark = document.documentElement.classList.contains("dark");
 	// 侧边栏底部用户卡片展示的管理员用户名（与会话接口同一来源）；

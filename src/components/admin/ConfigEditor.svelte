@@ -618,9 +618,8 @@ const sections = $derived(resolveSections(fileKey, data));
 		gap: 2rem;
 	}
 
-	/* ── 分组：卡内靠标题、缩进与间距分层，不再画横线 ──
-	   线不承担「卡片轮廓」职责（那是 card-base + card.border 的事），
-	   内容层级改由缩进表达：章节 0 / 子分组 0.75rem / 字段 1.5rem。 */
+	/* ── 分组：层级由标题、缩进与间距表达（章节 0 / 子分组 0.75rem / 字段 1.5rem）──
+	   章节与子分组之间不画线；只有同级相邻字段行之间用一条内缩低对比度分隔线辅助扫读。 */
 	.section-group {
 		display: flex;
 		flex-direction: column;
@@ -666,8 +665,16 @@ const sections = $derived(resolveSections(fileKey, data));
 		grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
 		align-items: center;
 		gap: 0.375rem 1rem;
-		padding: 0.625rem 0;
+		padding: 0.5rem 0;
 		margin-left: var(--field-extra-indent, 0rem);
+	}
+
+	/* 只在同级相邻字段行之间加内缩分隔线；不进章节/子分组，也不进数组卡片 */
+	.section-body > .field-row + .field-row,
+	.section-body > .obj-fields > .field-row + .field-row,
+	.subgroup-body > .field-row + .field-row,
+	.subgroup-body > .obj-fields > .field-row + .field-row {
+		border-top: 1px solid var(--line-color);
 	}
 
 	.field-row.stack {

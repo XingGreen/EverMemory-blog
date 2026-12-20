@@ -35,8 +35,6 @@ export type AppearanceOption<T> = {
 export type AppearanceThemeColor = {
 	/** 主题色相 0-360 */
 	hue?: AppearanceOption<number>;
-	/** 默认明暗模式 */
-	defaultMode?: AppearanceOption<"light" | "dark" | "system">;
 };
 
 /** 卡片（对应 siteConfig.card） */
