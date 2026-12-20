@@ -454,7 +454,7 @@ const sections = $derived(resolveSections(fileKey, data));
 					<h2 class="section-title">{section.title}</h2>
 				</header>
 			{/if}
-			<div class="section-card card-base">
+			<div class="section-card">
 				<div class="section-body">
 					{#each section.keys as key (key)}
 						{#if section.prefix && isObject(data[section.prefix])}
@@ -505,9 +505,10 @@ const sections = $derived(resolveSections(fileKey, data));
 		letter-spacing: 0.01em;
 	}
 
-	/* 分组即卡片：底色用前台的 --card-bg（card-base 提供），层级靠底色与页面底区分；
-	   描边与阴影由前台的 card.border 开关统一控制（html.enable-card-border .card-base），
-	   这里不再自己写 border——否则关掉开关后台仍然有描边。 */
+	/* 分组不是卡片：整页只有一张 card-base（由设置工作区提供），卡内靠分组标题与
+	   间距分层，与前台「一张卡片里直接排内容」的结构一致。
+	   这里不画底色也不画边框——否则要么与卡片同色看不出层次，要么得靠描边撑，
+	   而描边又不受 card.border 开关控制。 */
 	.section-card {
 		min-width: 0;
 	}

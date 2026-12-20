@@ -231,7 +231,7 @@ function updateActiveSection() {
 
 {#if nav}
 	{@const railNav = nav}
-	<div class="settings-workspace">
+	<div class="settings-workspace card-base">
 		<PageHeader {title} meta={intro} />
 		<div class="settings-main">
 			<!-- 20 多个配置项竖排会占满左侧一列，分组标题给出结构；
@@ -375,9 +375,8 @@ function updateActiveSection() {
 
 <style>
 	/* ── 工作区容器 ──
-	   纵向 flex；标题/导航/内容/保存栏各占一段。
-	   这里不是卡片：分组才是卡片（ConfigEditor 的 .section-card 用 card-base），
-	   页面底由前台的 --page-bg 提供，层级关系与前台一致（页面底 → 卡片）。
+	   与前台一致：页面底是 --page-bg，工作区是一张 card-base 卡片（--card-bg）。
+	   卡内不再套卡片——分组靠标题与间距分层，数组项用卡内次级表面（--btn-regular-bg）。
 	   关键：必须有确定高度（height:100% + min-height:0），
 	   否则高度被内容撑开，.settings-body 的 flex:1 拿不到可分配空间，
 	   overflow-y:auto 失效，滚动会落到外层 .admin-content 上。 */
