@@ -520,6 +520,16 @@ enum I18nKey {
 	adminUserCenter = "adminUserCenter",
 	adminEnvVars = "adminEnvVars",
 	adminEnvVarsIntro = "adminEnvVarsIntro",
+	/** 编辑页面锁定开启时内容区顶部的提示 */
+	adminEditLocked = "adminEditLocked",
+	/** 编辑页面锁定：进入编辑页时的弹窗标题 */
+	adminEditLockTitle = "adminEditLockTitle",
+	/** 编辑页面锁定：弹窗说明（只能查看，不能修改） */
+	adminEditLockBody = "adminEditLockBody",
+	/** 编辑页面锁定：弹窗主按钮「坚持查看（只读模式）」 */
+	adminEditLockView = "adminEditLockView",
+	/** 编辑页面锁定：弹窗次按钮「返回概览」 */
+	adminEditLockLeave = "adminEditLockLeave",
 	adminCategories = "adminCategories",
 	adminCategoriesIntro = "adminCategoriesIntro",
 	adminTags = "adminTags",
@@ -883,6 +893,8 @@ enum I18nKey {
 	configSecSidebar = "configSecSidebar",
 	configSecStats = "configSecStats",
 	configSecAdmin = "configSecAdmin",
+	/** 设置页分组标题：开发者选项（编辑页面锁定等） */
+	configSecDeveloper = "configSecDeveloper",
 	/** 外观项策略：跟随前台 */
 	configAppearanceFollow = "configAppearanceFollow",
 	/** 外观项策略：后台单独设置 */

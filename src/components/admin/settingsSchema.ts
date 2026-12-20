@@ -375,6 +375,11 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 			keys: ["pageTransition"],
 		},
 		{ id: "dialog", titleField: "dialogBlur", keys: ["dialogBlur"] },
+		{
+			id: "developer",
+			titleKey: I18nKey.configSecDeveloper,
+			keys: ["editLock"],
+		},
 	],
 };
 

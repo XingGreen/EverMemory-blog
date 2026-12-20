@@ -40,4 +40,6 @@ export const adminConfig: AdminConfig = {
 		enable: true,
 		radius: 6,
 	},
+	// 仅供开发使用，生产环境请关闭
+	editLock: false,
 };

@@ -528,6 +528,13 @@ export const ru: Translation = {
 	[Key.adminEnvVars]: "Переменные среды",
 	[Key.adminEnvVarsIntro]:
 		"Учётные данные для подключения сайта: запись в репозиторий, вход в админку и проверка на робота. Изменения сохраняются только в локальный .env.local и никуда не отправляются.",
+	[Key.adminEditLocked]:
+		"Страницы редактирования заблокированы и доступны только для чтения. Отключите блокировку в продакшене.",
+	[Key.adminEditLockTitle]: "Страница редактирования заблокирована",
+	[Key.adminEditLockBody]:
+		"Страница доступна только для просмотра. Чтобы редактировать, отключите блокировку в настройках.",
+	[Key.adminEditLockView]: "Открыть в режиме чтения",
+	[Key.adminEditLockLeave]: "К обзору",
 	[Key.adminCategories]: "Категории",
 	[Key.adminCategoriesIntro]:
 		"Управление категориями: создание, переименование и удаление обновляют связанные статьи",
@@ -889,6 +896,7 @@ export const ru: Translation = {
 	[Key.configSecSidebar]: "Компоненты сайдбара",
 	[Key.configSecStats]: "Базовая аналитика",
 	[Key.configSecAdmin]: "Оформление и стратегия",
+	[Key.configSecDeveloper]: "Параметры разработчика",
 	[Key.configAppearanceFollow]: "Как на сайте",
 	[Key.configAppearanceCustom]: "Только в админке",
 	[Key.configTransitionSlideFade]: "Сдвиг + затухание",

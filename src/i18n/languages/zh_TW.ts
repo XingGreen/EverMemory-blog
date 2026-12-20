@@ -513,6 +513,13 @@ export const zh_TW: Translation = {
 	[Key.adminEnvVars]: "環境變數",
 	[Key.adminEnvVarsIntro]:
 		"本頁管理站點接入所需的憑證，分為倉庫寫入、後台登入、人機驗證三類。修改僅儲存在本機的 .env.local 檔案中，不會上傳至遠端。",
+	[Key.adminEditLocked]:
+		"編輯頁面已鎖定，內容唯讀。生產環境請關閉「編輯頁面鎖定」。",
+	[Key.adminEditLockTitle]: "編輯頁面已鎖定",
+	[Key.adminEditLockBody]:
+		"此頁只能檢視，不能修改。需要編輯請先關閉「編輯頁面鎖定」。",
+	[Key.adminEditLockView]: "堅持檢視（唯讀模式）",
+	[Key.adminEditLockLeave]: "返回概覽",
 	[Key.adminCategories]: "分類管理",
 	[Key.adminCategoriesIntro]:
 		"管理文章分類：新建、重新命名、刪除會同步更新相關文章",
@@ -856,6 +863,7 @@ export const zh_TW: Translation = {
 	[Key.configSecSidebar]: "側邊欄元件",
 	[Key.configSecStats]: "基礎統計",
 	[Key.configSecAdmin]: "外觀與策略",
+	[Key.configSecDeveloper]: "開發者選項",
 	[Key.configAppearanceFollow]: "跟隨前台",
 	[Key.configAppearanceCustom]: "後台單獨設定",
 	[Key.configTransitionSlideFade]: "滑動 + 淡入",

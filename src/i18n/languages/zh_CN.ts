@@ -511,6 +511,13 @@ export const zh_CN: Translation = {
 	[Key.adminEnvVars]: "环境变量",
 	[Key.adminEnvVarsIntro]:
 		"本页管理站点接入所需的凭据，分为仓库写入、后台登录、人机验证三类。修改仅保存在本机的 .env.local 文件中，不会上传至远端。",
+	[Key.adminEditLocked]:
+		"编辑页面已锁定，内容只读。生产环境请关闭「编辑页面锁定」。",
+	[Key.adminEditLockTitle]: "编辑页面已锁定",
+	[Key.adminEditLockBody]:
+		"此页只能查看，不能修改。需要编辑请先关闭「编辑页面锁定」。",
+	[Key.adminEditLockView]: "坚持查看（只读模式）",
+	[Key.adminEditLockLeave]: "返回概览",
 	[Key.adminCategories]: "分类管理",
 	[Key.adminCategoriesIntro]:
 		"管理文章分类：新建、重命名、删除会同步更新相关文章",
@@ -854,6 +861,7 @@ export const zh_CN: Translation = {
 	[Key.configSecSidebar]: "侧边栏组件",
 	[Key.configSecStats]: "基础统计",
 	[Key.configSecAdmin]: "外观与策略",
+	[Key.configSecDeveloper]: "开发者选项",
 	[Key.configAppearanceFollow]: "跟随前台",
 	[Key.configAppearanceCustom]: "后台单独设置",
 	[Key.configTransitionSlideFade]: "滑动 + 淡入",

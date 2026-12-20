@@ -508,6 +508,13 @@ export const zaku: Translation = {
 	[Key.adminEnvVars]: "环境变量",
 	[Key.adminEnvVarsIntro]:
 		"这里管站点要用到的凭据，分仓库写入、后台登录、人机验证三类。改了只写本机的 .env.local，不会传上去。",
+	[Key.adminEditLocked]:
+		"编辑页面已锁定，内容只读。生产环境请关闭「编辑页面锁定」。",
+	[Key.adminEditLockTitle]: "编辑页面已锁定",
+	[Key.adminEditLockBody]:
+		"此页只能查看，不能修改。需要编辑请先关闭「编辑页面锁定」。",
+	[Key.adminEditLockView]: "坚持查看（只读模式）",
+	[Key.adminEditLockLeave]: "返回概览",
 	[Key.adminCategories]: "分类管管",
 	[Key.adminCategoriesIntro]:
 		"管理文章分类：新建、改名、删除都会同步更新相关文章哦",
@@ -851,6 +858,7 @@ export const zaku: Translation = {
 	[Key.configSecSidebar]: "侧边栏组件",
 	[Key.configSecStats]: "基础统计",
 	[Key.configSecAdmin]: "外观与策略",
+	[Key.configSecDeveloper]: "开发者选项",
 	[Key.configAppearanceFollow]: "跟随前台",
 	[Key.configAppearanceCustom]: "后台单独设置",
 	[Key.configTransitionSlideFade]: "滑动 + 淡入",

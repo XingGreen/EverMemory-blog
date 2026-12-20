@@ -529,6 +529,13 @@ export const en: Translation = {
 	[Key.adminEnvVars]: "Env Vars",
 	[Key.adminEnvVarsIntro]:
 		"Credentials the site needs to connect: repository write, admin sign-in and bot check. Changes are saved to .env.local on this machine only and are never uploaded.",
+	[Key.adminEditLocked]:
+		"Editing pages are locked and read-only. Turn the lock off in production.",
+	[Key.adminEditLockTitle]: "Editing page locked",
+	[Key.adminEditLockBody]:
+		"This page is view-only. Turn off “Edit lock” in settings to make changes.",
+	[Key.adminEditLockView]: "View in read-only mode",
+	[Key.adminEditLockLeave]: "Back to overview",
 	[Key.adminCategories]: "Categories",
 	[Key.adminCategoriesIntro]:
 		"Manage post categories: create, rename and delete update related posts",
@@ -890,6 +897,7 @@ export const en: Translation = {
 	[Key.configSecSidebar]: "Sidebar widgets",
 	[Key.configSecStats]: "Basic analytics",
 	[Key.configSecAdmin]: "Appearance & strategy",
+	[Key.configSecDeveloper]: "Developer options",
 	[Key.configAppearanceFollow]: "Follow site",
 	[Key.configAppearanceCustom]: "Admin-specific",
 	[Key.configTransitionSlideFade]: "Slide + fade",

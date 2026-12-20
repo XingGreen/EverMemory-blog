@@ -525,6 +525,13 @@ export const ja: Translation = {
 	[Key.adminEnvVars]: "環境変数",
 	[Key.adminEnvVarsIntro]:
 		"このページでは、リポジトリ書き込み・管理画面ログイン・ボット対策に必要な認証情報を管理します。変更は本機の .env.local にのみ保存され、アップロードされません。",
+	[Key.adminEditLocked]:
+		"編集ページはロックされており、読み取り専用です。本番環境ではオフにしてください。",
+	[Key.adminEditLockTitle]: "編集ページはロックされています",
+	[Key.adminEditLockBody]:
+		"このページは閲覧のみ可能です。編集するには「編集ページロック」をオフにしてください。",
+	[Key.adminEditLockView]: "読み取り専用で表示",
+	[Key.adminEditLockLeave]: "概要に戻る",
 	[Key.adminCategories]: "カテゴリ管理",
 	[Key.adminCategoriesIntro]:
 		"記事カテゴリを管理します。作成・名前変更・削除は関連記事にも反映されます",
@@ -880,6 +887,7 @@ export const ja: Translation = {
 	[Key.configSecSidebar]: "サイドバーコンポーネント",
 	[Key.configSecStats]: "基本統計",
 	[Key.configSecAdmin]: "外観と戦略",
+	[Key.configSecDeveloper]: "開発者向けオプション",
 	[Key.configAppearanceFollow]: "サイトに従う",
 	[Key.configAppearanceCustom]: "管理画面のみ設定",
 	[Key.configTransitionSlideFade]: "スライド + フェード",

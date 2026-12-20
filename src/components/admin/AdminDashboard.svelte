@@ -627,6 +627,18 @@ const immersiveWorkspace = $derived(
 	(activePage === "posts" && viewMode !== "list") || activePage === "history",
 );
 
+/**
+ * 编辑页面锁定：只读模式下页面内容整块 inert（可滚动浏览，改不了数据）。
+ * 设置页不锁——开关本身在那一页，锁上就再也关不掉；
+ * 概览页只有状态卡与跳转、404 只有提示，都不是编辑面，也不锁。
+ */
+const contentLocked = $derived(
+	adminConfig.editLock === true &&
+		activePage !== "settings" &&
+		activePage !== "dashboard" &&
+		activePage !== "404",
+);
+
 /** 配置草稿的快照序列化；循环引用等异常时退化为字符串比较 */
 function serializeSettings(value: unknown): string {
 	try {
@@ -1532,6 +1544,21 @@ async function importPosts(file: File) {
 
 let routeLocked = $state("");
 let lockSeq = 0;
+
+/**
+ * 只读确认：进入被锁定的编辑页先问一次，确认后才按只读模式放行浏览。
+ * 按路由记住确认结果——换页（含换文章）重新询问，否则确认过一次就再也不会提醒。
+ * 多标签页冲突弹窗正在显示时不叠第二个弹窗。
+ */
+let lockAcknowledgedRoute = $state("");
+const lockRouteKey = $derived(
+	"slug" in route
+		? `${route.page}:${route.slug}`
+		: `${route.page}:${activePage}`,
+);
+const lockAskOpen = $derived(
+	contentLocked && !routeLocked && lockAcknowledgedRoute !== lockRouteKey,
+);
 /** 页面级数据加载的顶部进度条：设置页/环境变量页加载时点亮 */
 let navLoading = $state(false);
 
@@ -3248,6 +3275,17 @@ function formatDate(dateStr: string | null): string {
 				activePage === "categories-and-tags"}
 			style={`--editor-max-page-width: ${editorConfig.maxPageWidth}`}
 		>
+				{#if contentLocked}
+					<!-- 只读态需要说清「为什么点不动」，提示留在 inert 层之外 -->
+					<div class="edit-lock-note" role="status">
+						<Icon icon="material-symbols:lock-outline" />
+						<span>{i18n(I18nKey.adminEditLocked)}</span>
+					</div>
+				{/if}
+				<!-- 只读锁定层：display: contents 不产生盒子，页面布局与直接放在 .admin-content
+				     里一致；inert 不能挂在 .admin-content 上——它同时是滚动容器，被 inert
+				     之后滚轮与焦点都拿不到它，整页就滚不动了。 -->
+				<div class="content-lock" inert={contentLocked}>
 				{#if activePage === "sync" && route.page === "sync"}
 					<SyncPage
 						slug={route.slug}
@@ -3500,6 +3538,7 @@ function formatDate(dateStr: string | null): string {
 				</AdminPage>
 			{/if}
 			</div>
+			</div>
 		</div>
 	</div>
 
@@ -3586,6 +3625,19 @@ function formatDate(dateStr: string | null): string {
 			{/each}
 		</div>
 	{/if}
+
+	<!-- 编辑页面锁定：进入编辑页先把「只能看、不能改」讲清，点「坚持查看（只读模式）」
+	     才放行，页面保持只读；否则退回概览。 -->
+	<ConfirmDialog
+		open={lockAskOpen}
+		icon="material-symbols:lock-outline"
+		title={i18n(I18nKey.adminEditLockTitle)}
+		body={i18n(I18nKey.adminEditLockBody)}
+		confirmText={i18n(I18nKey.adminEditLockView)}
+		cancelText={i18n(I18nKey.adminEditLockLeave)}
+		onConfirm={() => (lockAcknowledgedRoute = lockRouteKey)}
+		onCancel={() => navigate(DASHBOARD_PATH)}
+	/>
 
 	<!-- 多标签页路由冲突：阻断式弹窗，进入前就拦下，避免输入后无法保存 -->
 	{#if routeLocked}
@@ -4466,8 +4518,9 @@ function formatDate(dateStr: string | null): string {
 		color: var(--content-meta);
 	}
 
-	/* 存储降级提示条：半透明警告底色 + 低对比边框，不抢内容注意力 */
-	.storage-degraded {
+	/* 存储降级与只读锁提示条共用一套：半透明警告底色 + 低对比边框，不抢内容注意力 */
+	.storage-degraded,
+	.edit-lock-note {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -4660,6 +4713,12 @@ function formatDate(dateStr: string | null): string {
 	/* 设置详情页：页面本身不滚动，滚动交给内部 .settings-body */
 	.admin-content.content-fixed {
 		overflow-y: visible;
+	}
+
+	/* 编辑页面锁定的只读层：display: contents 不生成盒子，锁定前后布局完全一致，
+	   inert 只作用于页面子树，滚动仍由 .admin-content 承担。 */
+	.content-lock {
+		display: contents;
 	}
 
 	/* ── 仪表板首页 ──

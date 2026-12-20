@@ -29,6 +29,7 @@ const ZH_LABELS: Record<string, string> = {
 	duration: "动画时长（毫秒）",
 	dialogBlur: "对话框模糊",
 	radius: "模糊半径（px）",
+	editLock: "编辑页面锁定",
 	// 壁纸项
 	overlay: "遮罩不透明度",
 	// —— 站点（SiteConfig）——
