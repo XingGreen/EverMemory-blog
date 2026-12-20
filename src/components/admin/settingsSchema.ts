@@ -361,8 +361,13 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 	admin: [
 		{
 			id: "appearance",
+			titleField: "appearance",
+			keys: ["appearance"],
+		},
+		{
+			id: "shell",
 			titleKey: I18nKey.configSecAdmin,
-			keys: ["appearanceStrategy", "sidebarFlush", "squircleCorners"],
+			keys: ["sidebarFlush", "squircleCorners"],
 		},
 		{
 			id: "transition",
@@ -370,7 +375,6 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 			keys: ["pageTransition"],
 		},
 		{ id: "dialog", titleField: "dialogBlur", keys: ["dialogBlur"] },
-		{ id: "background", titleField: "background", keys: ["background"] },
 	],
 };
 
@@ -486,7 +490,20 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 	// admin
 	"admin:pageTransition.duration": { min: 0, max: 1500, step: 10, unit: "ms" },
 	"admin:dialogBlur.radius": { min: 0, max: 40, step: 1, unit: "px" },
-	"admin:background.overlay": { min: 0, max: 1, step: 0.01 },
+	"admin:appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
+	"appearance.wallpaper.value.overlay": { min: 0, max: 1, step: 0.01 },
+	"admin:appearance.layout.value.pageWidth": {
+		min: 60,
+		max: 160,
+		step: 1,
+		unit: "rem",
+	},
+	"appearance.layout.value.pageWidth": {
+		min: 60,
+		max: 160,
+		step: 1,
+		unit: "rem",
+	},
 	// analytics
 	"analytics:umamiAnalytics.replays.sampleRate": { min: 0, max: 1, step: 0.05 },
 	"analytics:umamiAnalytics.replays.maxDuration": {
@@ -533,12 +550,32 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	"music.mode": ["static", "dynamic"],
 	"imageOptimization.formats": ["avif", "webp", "both"],
 	// admin
-	"admin:appearanceStrategy": ["inherit", "custom"],
+	"admin:appearance.themeColor.source": ["follow", "custom"],
+	"admin:appearance.card.source": ["follow", "custom"],
+	"admin:appearance.wallpaper.source": ["follow", "custom"],
+	"admin:appearance.font.source": ["follow", "custom"],
+	"admin:appearance.layout.source": ["follow", "custom"],
+	"admin:appearance.themeColor.value.defaultMode": ["light", "dark", "system"],
+	"admin:appearance.wallpaper.value.mode": [
+		"banner",
+		"fullscreen",
+		"overlay",
+		"none",
+	],
 	"admin:pageTransition.effect": ["slide-fade", "fade", "slide", "zoom"],
-	"admin:background.source": ["inherit", "custom"],
-	"admin.appearanceStrategy": ["inherit", "custom"],
-	"admin.pageTransition.effect": ["slide-fade", "fade", "slide", "zoom"],
-	"admin.background.source": ["inherit", "custom"],
+	// 裸键回退（分组展开后路径可能不带文件名）
+	"appearance.themeColor.source": ["follow", "custom"],
+	"appearance.card.source": ["follow", "custom"],
+	"appearance.wallpaper.source": ["follow", "custom"],
+	"appearance.font.source": ["follow", "custom"],
+	"appearance.layout.source": ["follow", "custom"],
+	"appearance.themeColor.value.defaultMode": ["light", "dark", "system"],
+	"appearance.wallpaper.value.mode": [
+		"banner",
+		"fullscreen",
+		"overlay",
+		"none",
+	],
 	// navbar（含单独编辑时的裸键回退）
 	"navbar:menuAlign": ["left", "center"],
 	"navbar:mode": ["attached", "detached"],
@@ -587,6 +624,9 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	light: I18nKey.lightMode,
 	dark: I18nKey.darkMode,
 	system: I18nKey.systemMode,
+	// 外观项策略：跟随前台 / 后台单独设置
+	follow: I18nKey.configAppearanceFollow,
+	custom: I18nKey.configAppearanceCustom,
 };
 
 export function rangeFor(fileKey: string, path: string): RangeSpec | undefined {

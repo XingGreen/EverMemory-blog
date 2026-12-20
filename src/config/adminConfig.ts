@@ -1,8 +1,30 @@
 import type { AdminConfig } from "../types/adminConfig";
 
 export const adminConfig: AdminConfig = {
-	// 整体策略：inherit=复用前台配置；custom=后台独立配置
-	appearanceStrategy: "inherit",
+	// 逐项外观策略：默认全部跟随前台，按下开关后可单独为后台设置
+	appearance: {
+		themeColor: {
+			source: "follow",
+			value: { hue: 270, fixed: false, defaultMode: "system" },
+		},
+		card: {
+			source: "follow",
+			value: { border: false, followTheme: true },
+		},
+		wallpaper: {
+			source: "follow",
+			value: { mode: "banner", desktop: "", mobile: "", overlay: 0.82 },
+		},
+		font: {
+			source: "follow",
+			value: { family: "" },
+		},
+		layout: {
+			source: "follow",
+			// 0 = 内容区铺满可用宽度（后台默认形态）
+			value: { pageWidth: 0 },
+		},
+	},
 	// 侧边栏紧贴屏幕左缘（四角直角，内容区保持画布式空隙）；false = 悬浮卡片布局
 	sidebarFlush: false,
 	// 连续圆角（squircle）：默认关闭——影响性能，且部分环境下会导致渲染失败。
@@ -19,13 +41,5 @@ export const adminConfig: AdminConfig = {
 	dialogBlur: {
 		enable: true,
 		radius: 6,
-	},
-	// 背景图
-	background: {
-		// inherit=与前台对应（用前台壁纸图）；custom=用 customUrl
-		source: "inherit",
-		customUrl: "",
-		// 遮罩不透明度，越大背景越淡
-		overlay: 0.82,
 	},
 };

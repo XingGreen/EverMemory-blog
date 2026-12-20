@@ -6,8 +6,9 @@ import { profileConfig, siteConfig } from "@/config";
 import { adminConfig } from "@/config/adminConfig";
 import AdminLayout from "@/layouts/AdminLayout.astro";
 import { resolveAdminLogo } from "@/utils/admin-logo";
-import { resolveAdminAvatarUrl } from "@/utils/avatar-url";
+import { resolveAdminWallpaper } from "@/utils/admin-wallpaper";
 import { getAuthTokenFromRequest } from "@/utils/auth";
+import { resolveAdminAvatarUrl } from "@/utils/avatar-url";
 import { canBootstrap } from "@/utils/bootstrap-mode";
 
 // 服务端渲染：canBootstrap 读 Astro.request.headers 判断请求是否来自本机回环，
@@ -35,6 +36,7 @@ const description = `控制面板 - ${profileConfig.name}`;
 
 const avatarUrl = resolveAdminAvatarUrl();
 const logo = await resolveAdminLogo();
+const wallpaper = resolveAdminWallpaper();
 ---
 
 <AdminLayout title={title} description={description}>
@@ -55,6 +57,8 @@ const logo = await resolveAdminLogo();
 			logoUrl={logo.src}
 			logoAlt={logo.alt}
 			logoFollowTheme={logo.followTheme}
+			wallpaperDesktop={wallpaper.desktop}
+			wallpaperMobile={wallpaper.mobile}
 		/>
 	</div>
 </AdminLayout>

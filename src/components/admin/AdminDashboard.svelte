@@ -144,6 +144,8 @@ let {
 	logoUrl = null,
 	logoAlt = "",
 	logoFollowTheme = false,
+	wallpaperDesktop = "",
+	wallpaperMobile = "",
 }: {
 	avatarUrl?: string;
 	siteName?: string;
@@ -152,6 +154,10 @@ let {
 	logoUrl?: string | null;
 	logoAlt?: string;
 	logoFollowTheme?: boolean;
+	/** 前台壁纸首张（桌面）。src 目录图片由 resolveAdminWallpaper 在服务端解析成产物 URL */
+	wallpaperDesktop?: string;
+	/** 前台壁纸首张（移动）。为空时复用桌面图 */
+	wallpaperMobile?: string;
 } = $props();
 
 // 直接读取会话状态，避免后台页在未登录时先闪现登录表单
@@ -174,10 +180,14 @@ let configError = $state("");
 let storageDegraded = $state(false);
 
 /* ── 后台外观（src/config/adminConfig.ts 下发）─────────────────────────
-   appearanceStrategy = "inherit" 时复用前台配置：背景图取前台的桌面壁纸，
-   并跳过后台自定义的配色覆盖；"custom" 时完全按 adminConfig 的取值来。
-   页面切换动画与对话框模糊是后台自身的交互，不受策略影响，仍按各开关执行。 */
-const adminAppearanceStrategy = adminConfig.appearanceStrategy ?? "inherit";
+   外观按项独立取「跟随前台 / 后台单独设置」：source = follow 时读前台的
+   siteConfig / backgroundWallpaper / fontConfig，custom 时读该项的 value。
+   页面切换动画与对话框模糊是后台自身的交互，不参与外观策略，仍按各开关执行。 */
+const appearance = adminConfig.appearance ?? {};
+const followOr = <T,>(
+	item: { source?: string; value?: T } | undefined,
+): boolean => (item?.source ?? "follow") !== "custom";
+
 /** 侧边栏紧贴模式：贴左缘、全高、四角直角；内容区保持画布式空隙 */
 const sidebarFlush = adminConfig.sidebarFlush !== false;
 
@@ -194,18 +204,66 @@ const adminDialogBlur = (() => {
 /** 连续圆角：默认关闭。下发为 CSS 变量，由 admin.css 的通配规则消费。 */
 const adminCornerShape = adminConfig.squircleCorners ? "squircle" : "round";
 
-/** 后台背景图：inherit 取前台第一张桌面壁纸，custom 取自定义地址 */
-const adminBgUrl = (() => {
-	const conf = adminConfig.background ?? {};
-	const source = conf.source ?? "inherit";
-	if (source === "custom") return (conf.customUrl || "").trim();
-	// inherit：前台壁纸可能是单张或数组，取第一张
-	const desktop = backgroundWallpaper.desktop ?? "";
-	const first = Array.isArray(desktop) ? desktop[0] : desktop;
-	if (!first || typeof first !== "string") return "";
-	if (/^https?:\/\//.test(first) || first.startsWith("/")) return first;
-	return `${import.meta.env.BASE_URL ?? "/"}${first.replace(/^\//, "")}`;
-})();
+/** 壁纸：跟随前台时用服务端解析好的前台壁纸与模式，否则用该项的取值 */
+const wallpaperFollows = followOr(appearance.wallpaper);
+const wallpaperMode = wallpaperFollows
+	? backgroundWallpaper.mode
+	: (appearance.wallpaper?.value?.mode ?? "banner");
+
+/** 后台单独设置的地址可能是 public 路径、远程 URL 或相对路径，前两种原样用 */
+const wallpaperUrl = (raw: string): string => {
+	const value = raw.trim();
+	if (!value) return "";
+	if (/^https?:\/\//.test(value) || value.startsWith("/")) return value;
+	return `${import.meta.env.BASE_URL ?? "/"}${value.replace(/^\//, "")}`;
+};
+
+const wallpaperDesktopSrc = wallpaperFollows
+	? wallpaperDesktop.trim()
+	: wallpaperUrl(appearance.wallpaper?.value?.desktop ?? "");
+/** 移动端缺图时复用桌面图，避免窄屏只剩纯色底 */
+const wallpaperMobileSrc =
+	(wallpaperFollows
+		? wallpaperMobile.trim()
+		: wallpaperUrl(appearance.wallpaper?.value?.mobile ?? "")) ||
+	wallpaperDesktopSrc;
+
+/* 壁纸可见度：overlay 是「遮罩不透明度」，越大背景越淡，所以图层取它的补值。
+   跟随前台时沿用后台自己的压暗基准——前台那个压暗是给横幅标题文字服务的，
+   照搬会把内容区压得看不清。 */
+const wallpaperVeil = wallpaperFollows
+	? 0.82
+	: Math.min(1, Math.max(0, appearance.wallpaper?.value?.overlay ?? 0.82));
+const wallpaperOpacity = 1 - wallpaperVeil;
+
+const wallpaperOn =
+	wallpaperMode !== "none" &&
+	Boolean(wallpaperDesktopSrc || wallpaperMobileSrc);
+
+/** 主题色相：后台单独设置时覆写 --hue，否则沿用前台写在 html 上的值 */
+const adminHue = followOr(appearance.themeColor)
+	? ""
+	: String(appearance.themeColor?.value?.hue ?? "");
+
+/** 卡片描边：后台单独设置时按该项取值，否则由前台的 enable-card-border 类决定 */
+const adminCardBorder = followOr(appearance.card)
+	? ""
+	: appearance.card?.value?.border
+		? "on"
+		: "off";
+
+/** 字体：后台单独设置时覆盖 --font-sans 之外的正文族，跟随前台则留空 */
+const adminFontFamily = followOr(appearance.font)
+	? ""
+	: (appearance.font?.value?.family || "").trim();
+
+/* 内容区宽度上限：仅「后台单独设置」时生效。
+   前台 pageWidth 是给正文阅读栏用的，后台是工作台，跟随态保持铺满。 */
+const adminPageWidth = followOr(appearance.layout)
+	? ""
+	: Math.max(0, appearance.layout?.value?.pageWidth ?? 0) > 0
+		? `${appearance.layout?.value?.pageWidth}rem`
+		: "";
 
 /**
  * 页面切换动画类：**只在用户点击导航时挂上**。
@@ -2839,11 +2897,13 @@ function formatDate(dateStr: string | null): string {
 {:else}
 	<div
 		class="admin-layout"
-		data-admin-bg={adminBgUrl ? "on" : "off"}
-		data-appearance-strategy={adminAppearanceStrategy}
+		data-admin-bg={wallpaperOn ? "on" : "off"}
+		data-admin-bg-mode={wallpaperOn ? wallpaperMode : "none"}
+		data-admin-card-border={adminCardBorder}
+		data-admin-page-width={adminPageWidth ? "on" : "off"}
 		data-sidebar-flush={sidebarFlush ? "on" : "off"}
 		data-workspace={immersiveWorkspace ? "immersive" : "chrome"}
-		style={`--admin-bg-url: ${adminBgUrl ? `url('${adminBgUrl}')` : "none"}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}`}
+		style={`--admin-bg-url: ${wallpaperDesktopSrc ? `url('${wallpaperDesktopSrc}')` : "none"}; --admin-bg-url-mobile: ${wallpaperMobileSrc ? `url('${wallpaperMobileSrc}')` : "none"}; --admin-bg-opacity: ${wallpaperOpacity}; --admin-dialog-blur: ${adminDialogBlur}; --admin-view-duration: ${adminViewDuration}ms; --admin-corner-shape: ${adminCornerShape}${adminHue ? `; --hue: ${adminHue}` : ""}${adminFontFamily ? `; --font-sans: ${adminFontFamily}` : ""}${adminPageWidth ? `; --admin-content-max: ${adminPageWidth}` : ""}`}
 	>
 		<!-- 沉浸工作区不渲染全局侧栏与移动顶栏，由页面自带顶栏和退出键接管 -->
 		{#if !immersiveWorkspace}
@@ -4566,6 +4626,12 @@ function formatDate(dateStr: string | null): string {
 		}
 	}
 
+	/* 内容区宽度上限：只有「后台单独设置」才存在上限，跟随前台 = 铺满 */
+	.admin-layout[data-admin-page-width="on"] .admin-content {
+		max-width: var(--admin-content-max);
+		margin-inline: auto;
+	}
+
 	/* 设置详情页：页面本身不滚动，滚动交给内部 .settings-body */
 	.admin-content.content-fixed {
 		overflow-y: visible;
@@ -6015,8 +6081,11 @@ function formatDate(dateStr: string | null): string {
 		}
 	}
 
-	/* 背景图层：固定在视口，压暗后不吃点击 */
-	.admin-layout[data-admin-bg="on"]::before {
+	/* 背景图层：固定在视口，压暗后不吃点击。
+	   模式与前台一致：banner 只铺顶部一段（横幅），fullscreen / overlay 铺满视口。 */
+	.admin-layout[data-admin-bg-mode="banner"]::before,
+	.admin-layout[data-admin-bg-mode="fullscreen"]::before,
+	.admin-layout[data-admin-bg-mode="overlay"]::before {
 		content: "";
 		position: fixed;
 		inset: 0;
@@ -6024,8 +6093,33 @@ function formatDate(dateStr: string | null): string {
 		background-image: var(--admin-bg-url);
 		background-size: cover;
 		background-position: center;
-		opacity: 0.12;
+		opacity: var(--admin-bg-opacity, 0.18);
 		pointer-events: none;
+	}
+
+	/* 横幅模式：只占顶部 40vh，向下淡出，和前台横幅的范围对齐 */
+	.admin-layout[data-admin-bg-mode="banner"]::before {
+		bottom: auto;
+		height: 40vh;
+		-webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+		mask-image: linear-gradient(to bottom, #000 55%, transparent);
+	}
+
+	/* 窄屏换移动端壁纸（移动端缺图时变量已回退成桌面图） */
+	@media (max-width: 1023px) {
+		.admin-layout[data-admin-bg-mode="banner"]::before,
+		.admin-layout[data-admin-bg-mode="fullscreen"]::before,
+		.admin-layout[data-admin-bg-mode="overlay"]::before {
+			background-image: var(--admin-bg-url-mobile);
+		}
+	}
+
+	/* 全屏透明模式：卡片让出一点底并模糊壁纸，壁纸透出来但不干扰阅读。
+	   透明度只取 8%——文字仍然坐在 --card-bg 上，对比度变化在测量误差内。 */
+	.admin-layout[data-admin-bg-mode="overlay"] :global(.card-base) {
+		background: color-mix(in oklab, var(--card-bg) 92%, transparent);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
 	}
 
 	/* 壁纸层用 ::before 压在 z-index 0，侧栏与内容要抬到它上面。

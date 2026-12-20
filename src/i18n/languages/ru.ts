@@ -889,6 +889,8 @@ export const ru: Translation = {
 	[Key.configSecSidebar]: "Компоненты сайдбара",
 	[Key.configSecStats]: "Базовая аналитика",
 	[Key.configSecAdmin]: "Оформление и стратегия",
+	[Key.configAppearanceFollow]: "Как на сайте",
+	[Key.configAppearanceCustom]: "Только в админке",
 	[Key.configSecOther]: "Другое",
 	[Key.configSecAdvanced]: "Дополнительно",
 	[Key.configSecCover]: "Случайная обложка",
@@ -913,7 +915,7 @@ export const ru: Translation = {
 	[Key.configSidebar]: "Боковая панель",
 	[Key.configAdmin]: "Внешний вид панели",
 	[Key.configAdminDesc]:
-		"Анимация переходов, размытие диалогов, источник фона и общая стратегия оформления",
+		"Тема, карточки, обои, шрифт, анимация переходов; каждый пункт по умолчанию как на сайте",
 	[Key.configSiteDesc]:
 		"Заголовок сайта, описание, цвет темы, переключатели страниц, макет списка статей и другие базовые сведения",
 	[Key.configProfileDesc]: "Аватар, имя, подпись и ссылки на соцсети",

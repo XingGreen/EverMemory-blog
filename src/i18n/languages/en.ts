@@ -890,6 +890,8 @@ export const en: Translation = {
 	[Key.configSecSidebar]: "Sidebar widgets",
 	[Key.configSecStats]: "Basic analytics",
 	[Key.configSecAdmin]: "Appearance & strategy",
+	[Key.configAppearanceFollow]: "Follow site",
+	[Key.configAppearanceCustom]: "Admin-specific",
 	[Key.configSecOther]: "Other",
 	[Key.configSecAdvanced]: "Advanced",
 	[Key.configSecCover]: "Random cover",
@@ -914,7 +916,7 @@ export const en: Translation = {
 	[Key.configSidebar]: "Sidebar",
 	[Key.configAdmin]: "Admin appearance",
 	[Key.configAdminDesc]:
-		"Page transitions, dialog blur, background source and overall appearance strategy",
+		"Theme, cards, wallpaper, font, page transitions and dialog blur; each item follows the site by default",
 	[Key.configSiteDesc]:
 		"Basic info such as site title, description, theme color, page toggles and post list layout",
 	[Key.configProfileDesc]: "Avatar, nickname, signature and social links",

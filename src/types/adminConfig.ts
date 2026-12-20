@@ -2,9 +2,12 @@
  * 后台（管理面板）自身的外观配置。
  *
  * 与 siteConfig 分开：这些开关只影响 /admin/ 的观感，不影响前台站点。
- * 之所以做成独立配置文件，是为了让「后台独立配置」这个策略本身也是可配置的：
- * appearanceStrategy = "inherit" 时，后台尽量跟随前台（配色、背景图）；
- * "custom" 时才使用下面的独立取值。
+ *
+ * 每一项都有自己的策略（AppearanceSource）：
+ * - follow：跟随前台（取 siteConfig / backgroundWallpaper / fontConfig 的值）
+ * - custom：后台单独设置（取该项的 value）
+ *
+ * 默认全部 follow，即「后台长得像前台」；需要时逐项切换，不再有整体策略。
  */
 
 export type AdminPageTransitionEffect =
@@ -17,13 +20,68 @@ export type AdminPageTransitionEffect =
 	/** 缩放 */
 	| "zoom";
 
+/** 单项外观策略：跟随前台 / 后台单独设置 */
+export type AppearanceSource = "follow" | "custom";
+
+/** 一项可独立跟随的外观设置 */
+export type AppearanceItem<T> = {
+	/** 默认 follow */
+	source?: AppearanceSource;
+	/** source = custom 时生效 */
+	value?: T;
+};
+
+/** 主题与配色（对应 siteConfig.themeColor） */
+export type AppearanceThemeColor = {
+	/** 主题色相 0-360 */
+	hue?: number;
+	/** 是否对访问者隐藏主题色选择器 */
+	fixed?: boolean;
+	/** 默认明暗模式 */
+	defaultMode?: "light" | "dark" | "system";
+};
+
+/** 卡片（对应 siteConfig.card） */
+export type AppearanceCard = {
+	/** 卡片描边与阴影 */
+	border?: boolean;
+	/** 卡片是否跟随主题色相 */
+	followTheme?: boolean;
+};
+
+/** 壁纸（对应 backgroundWallpaper） */
+export type AppearanceWallpaper = {
+	/** 壁纸模式 */
+	mode?: "banner" | "fullscreen" | "overlay" | "none";
+	/** 桌面背景图地址（空则用前台壁纸） */
+	desktop?: string;
+	/** 移动背景图地址 */
+	mobile?: string;
+	/** 遮罩不透明度 0-1，越大背景越淡 */
+	overlay?: number;
+};
+
+/** 字体（对应 fontConfig） */
+export type AppearanceFont = {
+	/** 字体族，如 "system-ui, sans-serif" */
+	family?: string;
+};
+
+/** 布局（对应 siteConfig.pageWidth） */
+export type AppearanceLayout = {
+	/** 内容区最大宽度（rem）。0 表示铺满，即后台默认形态 */
+	pageWidth?: number;
+};
+
 export type AdminConfig = {
-	/**
-	 * 整体配置策略
-	 * - inherit：复用前台配置（背景图、配色跟随前台，动画与模糊仍按下方开关）
-	 * - custom：后台完全独立配置
-	 */
-	appearanceStrategy?: "inherit" | "custom";
+	/** 逐项外观策略（默认全部跟随前台） */
+	appearance?: {
+		themeColor?: AppearanceItem<AppearanceThemeColor>;
+		card?: AppearanceItem<AppearanceCard>;
+		wallpaper?: AppearanceItem<AppearanceWallpaper>;
+		font?: AppearanceItem<AppearanceFont>;
+		layout?: AppearanceItem<AppearanceLayout>;
+	};
 
 	/**
 	 * 侧边栏紧贴模式
@@ -57,19 +115,5 @@ export type AdminConfig = {
 		enable?: boolean;
 		/** 模糊半径（px） */
 		radius?: number;
-	};
-
-	/** 背景图 */
-	background?: {
-		/**
-		 * 图片来源
-		 * - inherit：与前台对应（使用 backgroundWallpaper 的桌面图）
-		 * - custom：使用下面的 customUrl
-		 */
-		source?: "inherit" | "custom";
-		/** 自定义背景图地址（source=custom 时生效） */
-		customUrl?: string;
-		/** 遮罩不透明度 0-1，越大背景越淡（保证后台文字可读） */
-		overlay?: number;
 	};
 };

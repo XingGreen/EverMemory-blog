@@ -883,6 +883,10 @@ enum I18nKey {
 	configSecSidebar = "configSecSidebar",
 	configSecStats = "configSecStats",
 	configSecAdmin = "configSecAdmin",
+	/** 外观项策略：跟随前台 */
+	configAppearanceFollow = "configAppearanceFollow",
+	/** 外观项策略：后台单独设置 */
+	configAppearanceCustom = "configAppearanceCustom",
 	configSecOther = "configSecOther",
 	configSecAdvanced = "configSecAdvanced",
 	configSecCover = "configSecCover",

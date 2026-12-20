@@ -313,3 +313,19 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
+
+/* 后台单独设置卡片描边（adminConfig.appearance.card）。
+   on：与前台 .enable-card-border 同款描边与阴影；
+   off：前台开着 enable-card-border 时，后台仍按这里的取值去掉描边。
+   取值来源是前台同一组 token，不引入后台专属色值。 */
+[data-admin-card-border="on"] .card-base,
+[data-admin-card-border="on"] .card-base-transparent {
+  border: 1px solid var(--line-divider);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+[data-admin-card-border="off"] .card-base,
+[data-admin-card-border="off"] .card-base-transparent {
+  border: none;
+  box-shadow: none;
+}

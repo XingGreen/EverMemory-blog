@@ -856,6 +856,8 @@ export const zh_TW: Translation = {
 	[Key.configSecSidebar]: "側邊欄元件",
 	[Key.configSecStats]: "基礎統計",
 	[Key.configSecAdmin]: "外觀與策略",
+	[Key.configAppearanceFollow]: "跟隨前台",
+	[Key.configAppearanceCustom]: "後台單獨設定",
 	[Key.configSecOther]: "其他",
 	[Key.configSecAdvanced]: "進階",
 	[Key.configSecCover]: "隨機封面",
@@ -879,7 +881,7 @@ export const zh_TW: Translation = {
 	[Key.configFooter]: "頁尾",
 	[Key.configSidebar]: "側邊欄",
 	[Key.configAdmin]: "後台外觀",
-	[Key.configAdminDesc]: "頁面切換動畫、對話框模糊、背景圖來源與整體設定策略",
+	[Key.configAdminDesc]: "主題、卡片、壁紙、字型與切換動畫；每項預設跟隨前台",
 	[Key.configSiteDesc]:
 		"站點標題、描述、主題色、頁面開關、文章列表佈局等基礎資訊",
 	[Key.configProfileDesc]: "頭像、暱稱、個人簽名與社交連結",

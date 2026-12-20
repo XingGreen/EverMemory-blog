@@ -880,6 +880,8 @@ export const ja: Translation = {
 	[Key.configSecSidebar]: "サイドバーコンポーネント",
 	[Key.configSecStats]: "基本統計",
 	[Key.configSecAdmin]: "外観と戦略",
+	[Key.configAppearanceFollow]: "サイトに従う",
+	[Key.configAppearanceCustom]: "管理画面のみ設定",
 	[Key.configSecOther]: "その他",
 	[Key.configSecAdvanced]: "詳細設定",
 	[Key.configSecCover]: "ランダムカバー",
@@ -904,7 +906,7 @@ export const ja: Translation = {
 	[Key.configSidebar]: "サイドバー",
 	[Key.configAdmin]: "管理画面の外観",
 	[Key.configAdminDesc]:
-		"ページ切替アニメーション、ダイアログのぼかし、背景画像のソースと全体的な外観戦略",
+		"テーマ、カード、壁紙、フォント、切替アニメーション。各項目は既定でサイトに従う",
 	[Key.configSiteDesc]:
 		"サイトタイトル、説明、テーマカラー、ページのオン/オフ、記事リストのレイアウトなどの基本情報",
 	[Key.configProfileDesc]: "アバター、ニックネーム、自己紹介とSNSリンク",
