@@ -1343,7 +1343,7 @@ $effect(() => {
 		height: calc(44 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
 		border-bottom: 1px solid var(--tx-rule);
-		background: var(--admin-card-surface);
+		background: var(--admin-panel-surface);
 		color: var(--content-meta);
 		font-size: calc(13 * var(--tx-unit));
 		font-weight: 500;

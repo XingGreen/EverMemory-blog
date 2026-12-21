@@ -77,7 +77,7 @@ let {
 		overflow-y: auto;
 		padding: 0.5rem 1.5rem 0.75rem;
 		border-top: 1px solid var(--line-divider);
-		background: var(--admin-card-surface);
+		background: var(--admin-inset-surface);
 	}
 
 	.dirty-item {

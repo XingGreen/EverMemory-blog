@@ -883,7 +883,7 @@ $effect(() => {
 		margin: 0;
 		padding: 1rem 1.25rem 0.75rem 2rem;
 		border-bottom: 1px solid var(--post-editor-rule);
-		background: var(--admin-card-surface);
+		background: var(--admin-inset-surface);
 		font-size: var(--admin-fs-meta, 0.875rem);
 		font-weight: 500;
 		color: var(--content-meta);

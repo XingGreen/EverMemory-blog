@@ -560,7 +560,9 @@ function updateActiveSection() {
 		z-index: 1;
 		margin: 0.625rem 0 0.1875rem;
 		padding: 0.25rem 0.5rem;
-		background: var(--admin-card-surface);
+		background: var(--admin-inset-surface);
+		-webkit-backdrop-filter: var(--admin-inset-blur);
+		backdrop-filter: var(--admin-inset-blur);
 		font-size: var(--admin-fs-data, 0.6875rem);
 		letter-spacing: 0.04em;
 		color: var(--content-meta);

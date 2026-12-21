@@ -162,7 +162,7 @@ let {
 		flex-wrap: wrap;
 		padding: 0.75rem 1.5rem;
 		border-top: 1px solid var(--line-divider);
-		background: var(--admin-card-surface);
+		background: var(--admin-inset-surface);
 	}
 
 	/* 未保存改动提示：警告色（琥珀），不是危险色。

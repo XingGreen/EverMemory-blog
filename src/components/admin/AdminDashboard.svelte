@@ -3947,7 +3947,7 @@ function formatDate(dateStr: string | null): string {
 		   page-bg 与 card-bg 之间。
 		   反例：曾混入 --deep-text，但它在暗色下是亮色(0.95)，会把侧栏抬得
 		   比内容区还亮，整条配色梯度倒置。 */
-		background: color-mix(in oklab, var(--page-bg) 22%, var(--admin-card-surface));
+		background: var(--admin-sidebar-bg);
 		-webkit-backdrop-filter: blur(12px);
 		backdrop-filter: blur(12px);
 		border: 1px solid transparent;
@@ -6283,22 +6283,31 @@ function formatDate(dateStr: string | null): string {
 	/* 全屏透明模式：卡片让出一点底并模糊壁纸，壁纸透出来但不干扰阅读。
 	   透明度只取 8%——文字仍然坐在卡片表面色上，对比度变化在测量误差内。 */
 	.admin-layout[data-admin-bg-mode="overlay"] {
+		--admin-sidebar-bg: color-mix(
+			in oklab,
+			color-mix(in oklab, var(--page-bg) 22%, var(--card-bg)) 92%,
+			transparent
+		);
 		--admin-card-surface: color-mix(in oklab, var(--card-bg) 92%, transparent);
+		/* 卡内面板叠在 92% 的卡片上：自身只保留 30% 透明色调，
+		   合起来约 94% 不透明，接近卡片本身而不是变成实心。 */
 		--admin-panel-surface: color-mix(
 			in oklab,
-			var(--btn-regular-bg) 92%,
+			var(--btn-regular-bg) 30%,
 			transparent
 		);
 		--admin-panel-surface-hover: color-mix(
 			in oklab,
-			var(--btn-regular-bg-hover) 92%,
+			var(--btn-regular-bg-hover) 30%,
 			transparent
 		);
 		--admin-panel-surface-active: color-mix(
 			in oklab,
-			var(--btn-regular-bg-active) 92%,
+			var(--btn-regular-bg-active) 30%,
 			transparent
 		);
+		--admin-inset-surface: transparent;
+		--admin-inset-blur: blur(10px);
 	}
 
 	.admin-layout[data-admin-bg-mode="overlay"] :global(.card-base) {
@@ -6313,6 +6322,31 @@ function formatDate(dateStr: string | null): string {
 	.admin-layout[data-admin-bg-mode="overlay"] .stat-card {
 		-webkit-backdrop-filter: blur(10px);
 		backdrop-filter: blur(10px);
+	}
+
+	/* 顶层卡片带色调时，先混出不透明底色再统一取 92%，避免透明度被混色抬高 */
+	.admin-layout[data-admin-bg-mode="overlay"] .welcome-banner {
+		background: color-mix(
+			in oklab,
+			color-mix(in oklab, var(--primary) 22%, var(--card-bg)) 92%,
+			transparent
+		);
+	}
+
+	:global(.dark) .admin-layout[data-admin-bg-mode="overlay"] .welcome-banner {
+		background: color-mix(
+			in oklab,
+			color-mix(in oklab, var(--primary) 20%, var(--card-bg)) 92%,
+			transparent
+		);
+	}
+
+	.admin-layout[data-admin-bg-mode="overlay"] .stat-card:hover {
+		background: color-mix(
+			in oklab,
+			color-mix(in oklab, var(--primary) 8%, var(--card-bg)) 92%,
+			transparent
+		);
 	}
 
 	/* 壁纸层用 ::before 压在 z-index 0，侧栏与内容要抬到它上面。

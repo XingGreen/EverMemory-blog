@@ -49,7 +49,7 @@
   /* 侧边栏底色必须与 --page-bg 拉开一档，否则导航栏会与页面背景完全融为一体。
      引用 --card-bg 而非写死色值：两种模式都取「比页面更亮的卡片色」保持同一套
      凸起语义，且只需在各自模式下改 --card-bg 一处，不会再出现两模式不同步。 */
-  --admin-sidebar-bg: var(--card-bg);
+  --admin-sidebar-bg: color-mix(in oklab, var(--page-bg) 22%, var(--card-bg));
 
   /* 卡片与卡内面板表面色：普通模式沿用前台 token；
      AdminDashboard 在 data-admin-bg-mode="overlay" 时覆盖为半透明版本，
@@ -58,6 +58,11 @@
   --admin-panel-surface: var(--btn-regular-bg);
   --admin-panel-surface-hover: var(--btn-regular-bg-hover);
   --admin-panel-surface-active: var(--btn-regular-bg-active);
+  /* 嵌在 .card-base 内部的结构性区域（保存栏、吸顶组标题、编辑器顶栏/分栏）：
+     普通模式与卡片同底，透明模式下改为透明，直接透出父卡片的 92% 表面，
+     避免再叠一层 92% 变成约 99% 不透明。 */
+  --admin-inset-surface: var(--card-bg);
+  --admin-inset-blur: none;
 
   /* 莫奈「睡莲池」色板（后台图标专用色，非文本，按 WCAG 1.4.11 需 ≥3:1）
      取自 Monet 柔彩 #F7CAC9/#92B6B0/#E8C547/#8ECAE6 的色相，
