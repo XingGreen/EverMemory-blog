@@ -11,7 +11,7 @@ type JsonValue =
 	| JsonValue[]
 	| { [k: string]: JsonValue };
 
-import { onDestroy } from "svelte";
+import { onDestroy, untrack } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
@@ -294,6 +294,31 @@ function toggleCollapsed(item: JsonValue) {
 		: [...collapsedIds, id];
 }
 
+/** Nested object/array groups inside a section collapse by path; default collapsed */
+let expandedGroupPaths = $state<string[]>([]);
+
+function isGroupExpanded(pathStr: string): boolean {
+	return expandedGroupPaths.includes(pathStr);
+}
+
+function toggleGroup(pathStr: string) {
+	expandedGroupPaths = expandedGroupPaths.includes(pathStr)
+		? expandedGroupPaths.filter((value) => value !== pathStr)
+		: [...expandedGroupPaths, pathStr];
+}
+
+function hasDirtyUnder(base: string): boolean {
+	const matches = (path: string) =>
+		path === base || path.startsWith(`${base}.`);
+	for (const path of dirtyPaths) {
+		if (matches(path)) return true;
+	}
+	for (const path of dirtyPathsStripped) {
+		if (matches(path)) return true;
+	}
+	return false;
+}
+
 /** 折叠时的摘要：对象取两三个标量字段，嵌套数组显示条目数 */
 function itemSummary(item: JsonValue, index: number): string {
 	if (Array.isArray(item)) {
@@ -451,6 +476,44 @@ function itemLabel(item: JsonValue, index: number): string {
 // ── 分组 ────────────────────────────────────────────────────────────────────
 // 解析逻辑放在 settingsSchema：章节导航要用同一份结果，不能各算一套。
 const sections = $derived(resolveSections(fileKey, data));
+
+let lastFileKey: string | undefined;
+$effect(() => {
+	const key = fileKey;
+	if (lastFileKey === undefined) {
+		lastFileKey = key;
+		return;
+	}
+	if (key === lastFileKey) return;
+	lastFileKey = key;
+	expandedGroupPaths = [];
+	collapsedIds = [];
+	lastDeleted = null;
+	if (undoTimer) {
+		clearTimeout(undoTimer);
+		undoTimer = undefined;
+	}
+});
+
+// Jumping from the dirty list expands any collapsed group on the way to the field
+$effect(() => {
+	const target = flashPath;
+	if (!target) return;
+	const segments = target.split(".");
+	const prefixes: string[] = [];
+	for (let i = 1; i <= segments.length; i++) {
+		prefixes.push(segments.slice(0, i).join("."));
+	}
+	const next = new Set(untrack(() => expandedGroupPaths));
+	let changed = false;
+	for (const prefix of prefixes) {
+		if (!next.has(prefix)) {
+			next.add(prefix);
+			changed = true;
+		}
+	}
+	if (changed) expandedGroupPaths = [...next];
+});
 </script>
 
 {#snippet renderSwitch(value: boolean, onUpdate: (v: JsonValue) => void, label: string)}
@@ -865,6 +928,49 @@ const sections = $derived(resolveSections(fileKey, data));
 	</div>
 {/snippet}
 
+{#snippet renderGroup(obj: Record<string, JsonValue>, key: string, depth: number, path: string[], label: string, hintText: string)}
+	{@const value = obj[key]}
+	{@const keyPath = [...path, key]}
+	{@const pathStr = keyPath.join(".")}
+	{@const expanded = isGroupExpanded(pathStr)}
+	{@const groupDirty = hasDirtyUnder(pathStr)}
+	<div
+		class="config-group-card"
+		class:collapsed={!expanded}
+		data-config-group={pathStr}
+	>
+		<button
+			type="button"
+			class="config-group-head"
+			aria-expanded={expanded}
+			onclick={() => toggleGroup(pathStr)}
+		>
+			<span class="array-toggle-icon" class:collapsed={!expanded}>
+				<Icon icon="material-symbols:expand-more" />
+			</span>
+			<span class="config-group-heading">
+				<span class="config-group-title" title={key}>{label}</span>
+				{#if !expanded}
+					<span class="config-group-summary">{itemSummary(value, 0)}</span>
+				{/if}
+			</span>
+			{#if groupDirty}
+				<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+			{/if}
+		</button>
+		{#if expanded}
+			<div class="config-group-body">
+				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
+				{#if Array.isArray(value)}
+					{@render renderArray(value, depth + 1, keyPath, label)}
+				{:else}
+					{@render renderObject(value as Record<string, JsonValue>, depth + 1, keyPath)}
+				{/if}
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
 {#snippet renderEntry(obj: Record<string, JsonValue>, key: string, depth: number, path: string[])}
 	{@const v = obj[key]}
 	{@const keyPath = [...path, key]}
@@ -911,11 +1017,7 @@ const sections = $derived(resolveSections(fileKey, data));
 		)}
 	{:else if isObject(v)}
 		{#if depth === 0}
-			<div class="subgroup">
-				<div class="subgroup-title" title={key}>{label}</div>
-				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
-				<div class="subgroup-body">{@render renderObject(v, depth + 1, keyPath)}</div>
-			</div>
+			{@render renderGroup(obj, key, depth, path, label, hintText)}
 		{:else}
 			<!-- 深层嵌套对象直接展平为字段行，不再形成新的“组” -->
 			{#each Object.keys(v) as childKey (childKey)}
@@ -962,13 +1064,7 @@ const sections = $derived(resolveSections(fileKey, data));
 				</div>
 			</div>
 		{:else if depth === 0}
-			<div class="subgroup">
-				<div class="subgroup-title" title={key}>{label}</div>
-				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
-				<div class="subgroup-body">
-					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
-				</div>
-			</div>
+			{@render renderGroup(obj, key, depth, path, label, hintText)}
 		{:else}
 			{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 		{/if}
@@ -1034,6 +1130,18 @@ const sections = $derived(resolveSections(fileKey, data));
 			<div class="section-card">
 				<div class="section-body">
 					{#each section.keys as key (key)}
+						{@const scope = section.prefix ? data[section.prefix] : data}
+						{@const sectionValue = isObject(scope) ? scope[key] : undefined}
+						{@const singleObject =
+							section.keys.length === 1 &&
+							isObject(sectionValue) &&
+							!(fileKey === "admin" && isAppearanceOption(sectionValue))}
+						{@const singleArray =
+							section.keys.length === 1 &&
+							Array.isArray(sectionValue) &&
+							sectionValue.some(
+								(item) => isObject(item) || Array.isArray(item),
+							)}
 						{#if section.prefix && isObject(data[section.prefix])}
 							{@render renderEntry(
 								data[section.prefix] as Record<string, JsonValue>,
@@ -1045,6 +1153,19 @@ const sections = $derived(resolveSections(fileKey, data));
 							{@render renderObject(data[key] as Record<string, JsonValue>, 0, [key])}
 						{:else if section.flatten && Array.isArray(data[key])}
 							{@render renderArray(data[key] as JsonValue[], 0, [key], section.title)}
+						{:else if singleObject}
+							{@render renderObject(
+								sectionValue as Record<string, JsonValue>,
+								0,
+								[key],
+							)}
+						{:else if singleArray}
+							{@render renderArray(
+								sectionValue as JsonValue[],
+								0,
+								[key],
+								section.title,
+							)}
 						{:else}
 							{@render renderEntry(data, key, 0, [])}
 						{/if}
@@ -1113,11 +1234,12 @@ const sections = $derived(resolveSections(fileKey, data));
 		margin-left: var(--field-extra-indent, 0rem);
 	}
 
-	/* 只在同级相邻字段行之间加内缩分隔线；不进章节/子分组，也不进数组卡片 */
+	/* Dividers only between adjacent fields at the same level; never inside
+	   nested group panels or array cards. */
 	.section-body > .field-row + .field-row,
 	.section-body > .obj-fields > .field-row + .field-row,
-	.subgroup-body > .field-row + .field-row,
-	.subgroup-body > .obj-fields > .field-row + .field-row {
+	.config-group-body > .field-row + .field-row,
+	.config-group-body > .obj-fields > .field-row + .field-row {
 		border-top: 1px solid var(--line-color);
 	}
 
@@ -1265,30 +1387,71 @@ const sections = $derived(resolveSections(fileKey, data));
 		max-width: 9rem;
 	}
 
-	/* ── 嵌套对象：轻量小标题，用 0.75rem 缩进与间距表达从属关系 ── */
-	.subgroup {
-		margin-top: 1.25rem;
-		padding: 0;
+	/* ── Nested objects/arrays: collapsible rows under the single section layer ──
+	   Collapsed by default; expanded body reveals fields inline without creating
+	   another permanent group heading. */
+	.config-group-card {
+		margin-top: 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border-radius: 0.625rem;
+		background: var(--admin-panel-surface);
 		min-width: 0;
-		/* 标题对齐到字段左侧 0.75rem 处：章节 0 / 子分组 0.75 / 字段 1.5 */
-		margin-left: -0.75rem;
 	}
 
-	.subgroup:first-child {
+	.config-group-card:first-child {
 		margin-top: 0;
 	}
 
-	.subgroup + .field-row {
-		margin-top: 0.75rem;
+	.config-group-head {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		width: 100%;
+		min-height: 1.75rem;
+		padding: 0;
+		border: none;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: inherit;
+		font-family: inherit;
+		text-align: left;
+		cursor: pointer;
 	}
 
-	.subgroup-title {
-		padding: 0 0 0.25rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+	.config-group-head:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	.config-group-heading {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+	}
+
+	.config-group-title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--admin-fs-body, 0.875rem);
 		font-weight: 600;
-		line-height: 1.4;
+		color: var(--deep-text);
+	}
+
+	.config-group-summary {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--content-meta);
-		letter-spacing: 0.01em;
+	}
+
+	.config-group-body {
+		padding-top: 0.25rem;
+		min-width: 0;
 	}
 
 	.subgroup-hint {
@@ -1296,11 +1459,6 @@ const sections = $derived(resolveSections(fileKey, data));
 		font-size: var(--admin-fs-meta, 0.75rem);
 		line-height: 1.5;
 		color: var(--content-meta);
-	}
-
-	.subgroup-body {
-		padding-left: 0.75rem;
-		min-width: 0;
 	}
 
 	/* ── 开关 ── */
@@ -1847,6 +2005,10 @@ const sections = $derived(resolveSections(fileKey, data));
 		.scalar-item .icon-btn {
 			width: 44px;
 			height: 44px;
+		}
+
+		.config-group-head {
+			min-height: 44px;
 		}
 
 		.add-btn {
