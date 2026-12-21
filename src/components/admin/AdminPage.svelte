@@ -87,8 +87,8 @@ $effect(() => {
 		scrollbar-gutter: stable;
 		display: flex;
 		flex-direction: column;
-		gap: var(--admin-block-gap, 1.25rem);
-		padding: var(--admin-block-gap, 1.25rem) var(--admin-gutter, 1.5rem)
+		gap: var(--admin-block-gap, 1.5rem);
+		padding: var(--admin-block-gap, 1.5rem) var(--admin-gutter, 1.5rem)
 			var(--admin-gutter, 1.5rem);
 	}
 

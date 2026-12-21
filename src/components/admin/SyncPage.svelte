@@ -764,7 +764,7 @@ $effect(() => {
 		flex-direction: column;
 		min-height: 0;
 		overflow: hidden;
-		padding: var(--admin-block-gap, 1.25rem) var(--admin-gutter, 1.5rem)
+		padding: var(--admin-block-gap, 1.5rem) var(--admin-gutter, 1.5rem)
 			var(--admin-gutter, 1.5rem);
 	}
 

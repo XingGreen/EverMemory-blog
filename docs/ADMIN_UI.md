@@ -19,7 +19,7 @@ Defined in `src/styles/admin.css` and inherited by everything inside `.admin-she
 | Token | Value | Use |
 | :--- | :--- | :--- |
 | `--admin-gutter` | `1.5rem` | page horizontal padding; list rows bleed to it |
-| `--admin-block-gap` | `1.25rem` | vertical gap between page blocks |
+| `--admin-block-gap` | `1.5rem` | vertical gap between page blocks |
 | `--admin-fs-page` | `1.75rem` | page title (default) |
 | `--admin-fs-page-dense` | `1.3125rem` | page title on list pages only |
 | `--admin-fs-item` | `1.0625rem` | row / card title |

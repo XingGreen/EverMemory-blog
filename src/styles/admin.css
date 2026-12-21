@@ -23,7 +23,7 @@
   /* 后台设计系统（docs/ADMIN_UI.md）：字号五级、间距六档。
      组件只引用这些 token，不另立数值——第六个字号就是分歧的起点。 */
   --admin-gutter: 1.5rem;
-  --admin-block-gap: 1.25rem;
+  --admin-block-gap: 1.5rem;
   --admin-fs-page: 1.75rem;
   --admin-fs-page-dense: 1.3125rem;
   --admin-fs-item: 1.0625rem;
