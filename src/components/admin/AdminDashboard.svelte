@@ -2015,6 +2015,10 @@ async function saveSettings() {
 		if (json.success) {
 			settingsBaselineData = serializeSettings(settingsData);
 			showToast(json.message || i18n(I18nKey.configSaved), "success");
+			// 后台外观配置决定外壳（侧栏、卡片描边等），保存后自动重载使其立即生效
+			if (key === "admin") {
+				setTimeout(() => window.location.reload(), 600);
+			}
 		} else {
 			showToast(json.message || i18n(I18nKey.configSaveFailed), "error", 10000);
 		}
