@@ -745,7 +745,6 @@ function updateActiveSection() {
 		line-height: 1.6;
 		color: var(--content-meta);
 		background: color-mix(in oklab, var(--primary) 8%, transparent);
-		border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
 	}
 
 	.settings-remote-banner :global(.icon) {
@@ -760,9 +759,8 @@ function updateActiveSection() {
 		flex-direction: column;
 		gap: 0.25rem;
 		padding: 0.75rem;
-		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-large, 0.75rem);
-		background: var(--card-bg);
+		background: var(--btn-regular-bg);
 	}
 
 	.field-results-title {

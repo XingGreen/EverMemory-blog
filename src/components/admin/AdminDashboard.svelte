@@ -3019,7 +3019,7 @@ function formatDate(dateStr: string | null): string {
 
 {#if !isVerified}
 	{#if configError}
-		<div class="config-error-card">
+		<div class="config-error-card card-base">
 			<Icon icon="material-symbols:error-outline" class="config-error-icon" />
 			<h2>后台无法启动</h2>
 			<p>{configError}</p>
@@ -4459,7 +4459,6 @@ function formatDate(dateStr: string | null): string {
 		width: max-content;
 		max-width: min(calc(100vw - 4rem), 19rem);
 		padding: 0.625rem 0.75rem;
-		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-md);
 		background: var(--float-panel-bg);
 		box-shadow: var(--shadow-lg);
@@ -4610,7 +4609,6 @@ function formatDate(dateStr: string | null): string {
 		padding: 0.625rem 1rem;
 		border-radius: var(--radius-large);
 		background: color-mix(in oklab, var(--warning) 10%, transparent);
-		border: 1px solid color-mix(in oklab, var(--warning) 22%, transparent);
 		color: var(--warning);
 		font-size: 0.8125rem;
 		line-height: 1.5;
@@ -6170,7 +6168,6 @@ function formatDate(dateStr: string | null): string {
 		color: var(--content-meta);
 		line-height: 1.6;
 		background: var(--btn-regular-bg);
-		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-sm);
 		padding: 0.75rem 1rem;
 	}
@@ -6319,8 +6316,6 @@ function formatDate(dateStr: string | null): string {
 		max-width: 34rem;
 		margin: 12vh auto 0;
 		padding: 1.5rem;
-		border: 1px solid var(--line-divider, rgb(0 0 0 / 0.12));
-		border-radius: 0.75rem;
 		text-align: center;
 	}
 

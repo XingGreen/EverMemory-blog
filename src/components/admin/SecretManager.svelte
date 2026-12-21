@@ -1078,7 +1078,7 @@ function answerConfirm(ok: boolean) {
 			onclick={() => (viewTarget = "")}
 		></button>
 		<div
-			class="dialog"
+			class="dialog card-base"
 			role="dialog"
 			aria-modal="true"
 			aria-label="私钥内容"
@@ -1251,14 +1251,14 @@ function answerConfirm(ok: boolean) {
 		gap: 0.625rem;
 		margin-bottom: 0.875rem;
 		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--line-divider);
 		border-radius: 10px;
+		background: var(--btn-regular-bg);
 		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--deep-text);
 	}
 
 	.note.warn {
-		border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+		background: color-mix(in oklab, var(--primary) 10%, transparent);
 		color: var(--primary);
 	}
 
@@ -1730,10 +1730,6 @@ function answerConfirm(ok: boolean) {
 		flex-direction: column;
 		width: min(46rem, 100%);
 		max-height: min(76vh, 40rem);
-		border: 1px solid var(--line-divider);
-		border-radius: 14px;
-		background: var(--card-bg);
-		overflow: hidden;
 	}
 
 	.dialog-head {

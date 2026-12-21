@@ -303,8 +303,7 @@ onMount(() => {
 		gap: 1rem;
 		padding: 0.875rem 1.125rem;
 		border-radius: 0.875rem;
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
+		background: var(--btn-regular-bg);
 		flex-wrap: wrap;
 	}
 
@@ -339,16 +338,16 @@ onMount(() => {
 		gap: 0.4rem;
 		padding: 0.45rem 0.875rem;
 		border-radius: 0.65rem;
-		border: 1px solid var(--line-divider);
-		background: var(--card-bg);
+		border: none;
+		background: var(--btn-regular-bg);
 		color: var(--deep-text);
 		font-size: var(--admin-fs-body, 0.875rem);
 		cursor: pointer;
-		transition: background 0.15s ease, border-color 0.15s ease;
+		transition: background 0.15s ease, color 0.15s ease;
 	}
 
 	.sec-btn:hover:not(:disabled) {
-		background: var(--btn-card-bg-hover);
+		background: var(--btn-regular-bg-hover);
 	}
 
 	.sec-btn:disabled {
@@ -357,7 +356,6 @@ onMount(() => {
 	}
 
 	.sec-btn.danger {
-		border-color: color-mix(in srgb, var(--destructive) 45%, var(--line-divider));
 		color: var(--destructive);
 	}
 
@@ -391,8 +389,7 @@ onMount(() => {
 		gap: 0.875rem;
 		padding: 0.9rem 1.125rem;
 		border-radius: 0.875rem;
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
+		background: var(--btn-regular-bg);
 	}
 
 	.session-card :global(.session-icon) {

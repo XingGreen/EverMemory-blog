@@ -2,8 +2,8 @@
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { clearLoggedOut, shouldAutoEnter } from "@/utils/auth-expired";
-import VerifyScreen from "./VerifyScreen.svelte";
 import AdminEntryVeil from "./AdminEntryVeil.svelte";
+import VerifyScreen from "./VerifyScreen.svelte";
 
 let { avatarUrl = "" }: { avatarUrl?: string } = $props();
 
@@ -77,7 +77,7 @@ onMount(async () => {
 {#if view === "loading"}
 	<div class="login-loading"></div>
 {:else if configError}
-	<div class="config-error-card">
+	<div class="config-error-card card-base">
 		<Icon icon="material-symbols:error-outline" class="config-error-icon" />
 		<h2>无法登录</h2>
 		<p>{configError}</p>
@@ -98,8 +98,6 @@ onMount(async () => {
 		max-width: 34rem;
 		margin: 12vh auto 0;
 		padding: 1.5rem;
-		border: 1px solid var(--line-divider, rgb(0 0 0 / 0.12));
-		border-radius: 0.75rem;
 		text-align: center;
 	}
 

@@ -421,7 +421,6 @@ function goBack() {
 		gap: 0.5rem;
 		padding: 0.625rem 0.875rem;
 		background: color-mix(in srgb, var(--destructive) 10%, transparent);
-		border: 1px solid color-mix(in srgb, var(--destructive) 30%, transparent);
 		border-radius: var(--radius-sm);
 		color: var(--destructive);
 		font-size: 0.8125rem;

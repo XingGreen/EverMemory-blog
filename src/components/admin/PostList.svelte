@@ -72,13 +72,6 @@ $effect(() => {
 	mq.addEventListener("change", onChange);
 	return () => mq.removeEventListener("change", onChange);
 });
-/** 生效中的筛选器个数：分类、标签，以及非默认排序 */
-const activeFilterCount = $derived(
-	(categoryFilter ? 1 : 0) +
-		tagFilters.length +
-		(sortKey !== "updated" ? 1 : 0),
-);
-
 /** 同步面板开关：点「同步文章」打开专门的面板，不再直接触发同步 */
 
 const showHeading = $derived(heading !== false);
@@ -209,6 +202,13 @@ let tagFilters = $state<string[]>([]);
 let sortKey = $state<SortKey>(DEFAULT_SORT);
 /* 回填完成前不写回，否则刚挂载就会用默认值盖掉已保存的筛选 */
 let filtersReady = $state(false);
+
+/** 生效中的筛选器个数：分类、标签，以及非默认排序 */
+const activeFilterCount = $derived(
+	(categoryFilter ? 1 : 0) +
+		tagFilters.length +
+		(sortKey !== "updated" ? 1 : 0),
+);
 
 /** 骨架行：列结构与真实行一致，只占位、不填充，加载完成后行高不变 */
 const SKELETON_ROWS = [
@@ -1992,7 +1992,7 @@ function actionLabel(action: string, title: string): string {
 			flex: 0 0 auto;
 		}
 
-		/* 胶囊外观：32px 高、12px 圆角、细描边、次要面板底 */
+		/* 胶囊外观：32px 高、12px 圆角、次要面板底 */
 		.filter-field :global(.select-trigger) {
 			position: relative;
 			width: auto;
@@ -2000,7 +2000,6 @@ function actionLabel(action: string, title: string): string {
 			min-height: 32px;
 			padding: 0 0.5rem;
 			gap: 0.25rem;
-			border: 1px solid var(--line-divider);
 			border-radius: 12px;
 			background: var(--btn-regular-bg);
 			color: var(--deep-text);

@@ -141,8 +141,7 @@ function handleConfirm() {
 
 	.confirm-instructions code {
 		padding: 0.5rem 0.75rem;
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
+		background: var(--btn-regular-bg);
 		border-radius: var(--radius-sm);
 		font-size: 0.8rem;
 		color: var(--destructive);

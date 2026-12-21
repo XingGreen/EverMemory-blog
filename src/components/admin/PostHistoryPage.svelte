@@ -397,7 +397,7 @@ $effect(() => {
 </script>
 
 <!-- 对应参考的 <div className="post-editor-workspace fuwari-card-base"> -->
-<div class="post-editor-workspace post-history-shell">
+<div class="post-editor-workspace post-history-shell card-base">
 	<header class="post-editor-header post-history-header">
 		<button class="post-editor-back" type="button" onclick={onLeave}>
 			<Icon icon="material-symbols:arrow-back" />
@@ -668,13 +668,8 @@ $effect(() => {
 		flex-direction: column;
 		min-width: 0;
 		min-height: 0;
-		/* fuwari-card-base 的等价物：卡片底 + 描边 + 大圆角 + 阴影 */
+		/* 卡片底 / 圆角 / 描边 / 阴影交给 .card-base，跟随后台卡片描边开关 */
 		height: var(--admin-viewport-h, calc(100vh - 3rem));
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		box-shadow: var(--shadow-card);
-		overflow: hidden;
 	}
 
 	/* 参考 .post-editor-header */

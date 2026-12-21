@@ -1,11 +1,11 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import AdminPage from "./AdminPage.svelte";
-import ConfirmDialog from "./ConfirmDialog.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import AdminPage from "./AdminPage.svelte";
+import ConfirmDialog from "./ConfirmDialog.svelte";
 
 /**
  * 媒体库。
@@ -888,7 +888,7 @@ onMount(() => {
 	   会让列在每次切换时左右横跳。 */
 	.media-table-scroll {
 		overflow-x: auto;
-		border: 1px solid var(--line-divider);
+		background: var(--btn-regular-bg);
 		border-radius: 0.75rem;
 	}
 
@@ -907,7 +907,7 @@ onMount(() => {
 		z-index: 1;
 		padding: 0.625rem 0.75rem;
 		border-bottom: 1px solid var(--line-divider);
-		background: var(--card-bg);
+		background: var(--btn-regular-bg);
 		/* Meta：列表头是标签，不是数据 */
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 500;

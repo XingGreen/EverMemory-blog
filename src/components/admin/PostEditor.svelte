@@ -2113,7 +2113,7 @@ $effect(() => {
 	onCancel={() => answerRestore("cancel")}
 />
 
-<div class="editor-shell" class:three-column={threeColumn} bind:this={editorShellEl}>
+<div class="editor-shell card-base" class:three-column={threeColumn} bind:this={editorShellEl}>
 	<header class="editor-header">
 		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
 		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
@@ -2604,10 +2604,6 @@ $effect(() => {
 		display: flex;
 		flex-direction: column;
 		height: var(--admin-viewport-h, calc(100vh - 3rem));
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-large);
-		box-shadow: var(--shadow-card);
 	}
 
 	/* 编辑页顶栏：shell 已限高，header 作为 flex 固定项不再需要 sticky */
