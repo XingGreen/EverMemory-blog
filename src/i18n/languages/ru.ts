@@ -472,9 +472,6 @@ export const ru: Translation = {
 	[Key.adminNewPost]: "Новая статья",
 	[Key.adminEditPost]: "Редактировать статью",
 	[Key.adminSettings]: "Конфигурация сайта",
-	[Key.configSettingsIntro]:
-		"Настройки сайта управляются здесь; изменения записываются в соответствующие файлы конфигурации",
-	[Key.adminSettingsOverview]: "Обзор конфигурации",
 	[Key.adminBackHome]: "На сайт",
 	[Key.adminMediaLibrary]: "Медиатека",
 	[Key.adminMediaReplace]: "Переименовать",
@@ -837,8 +834,6 @@ export const ru: Translation = {
 	[Key.deleteDeleting]: "Удаление...",
 	[Key.deleteConfirm]: "Подтвердить удаление",
 
-	[Key.settingsOverviewDesc]:
-		"Выберите пункт конфигурации ниже для онлайн-редактирования. После сохранения данные записываются в соответствующий файл конфигурации и автоматически синхронизируются с GitHub.",
 	[Key.configReload]: "Перезагрузить",
 	[Key.configSave]: "Сохранить конфигурацию",
 	[Key.configSaving]: "Сохранение...",
@@ -850,8 +845,6 @@ export const ru: Translation = {
 	[Key.configFile]: "Файл конфигурации: {file} (экспорт {exportName})",
 	[Key.configSectionUnknown]: "Неизвестный пункт конфигурации.",
 	[Key.configAdd]: "＋ Добавить",
-	[Key.configOn]: "Вкл.",
-	[Key.configOff]: "Выкл.",
 	[Key.configNullValue]: "(пустое значение)",
 	[Key.configEffectRuntime]:
 		"Изменения вступят в силу сразу после сохранения, пересборка не нужна",
@@ -876,6 +869,13 @@ export const ru: Translation = {
 	[Key.configPlaceholderTitle]: "Например: Заголовок",
 	[Key.configPlaceholderDescription]: "Например: Краткое описание",
 	[Key.configPlaceholderName]: "Например: Название",
+	[Key.configMoveUp]: "Вверх",
+	[Key.configMoveDown]: "Вниз",
+	[Key.configCollapseItem]: "Свернуть",
+	[Key.configExpandItem]: "Развернуть",
+	[Key.configItemDeleted]: "Удалено: «{label}»",
+	[Key.configUndoDelete]: "Отменить",
+	[Key.configItemCount]: "{count} эл.",
 	[Key.configFieldResults]: "Совпадающих полей: {count}",
 	[Key.configSectionNav]: "Разделы страницы",
 	[Key.configDiffRemoved]: "Строка удалена",

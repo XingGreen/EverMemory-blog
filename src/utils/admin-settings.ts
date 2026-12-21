@@ -402,7 +402,7 @@ export function getConfigGroup(key: string): ConfigGroup {
  *
  * 定义放在这里而非 runtime-config.ts：后者依赖 persist-store（含 node:fs /
  * node:path 等仅服务端可用的模块），而本常量是纯数据，会被客户端组件
- * （RuntimeConfigPanel）直接引用——若定义在 runtime-config.ts，会把服务端
+ * 直接引用——若定义在 runtime-config.ts，会把服务端
  * 模块拖进浏览器 bundle，导致 hydration 报 "node:path externalized" 崩溃。
  */
 export const RUNTIME_CONFIG_KEYS: string[] = CONFIG_ITEMS.filter(

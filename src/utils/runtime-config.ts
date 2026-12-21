@@ -13,7 +13,7 @@ import { getStore } from "./persist-store";
 
 // RUNTIME_CONFIG_KEYS 定义在 admin-settings.ts（纯数据模块），此处仅转出以保持
 // 既有 import 路径不变。若定义留在本文件，会把 persist-store 的 node:fs /
-// node:path 拖进客户端 bundle（RuntimeConfigPanel 会因此 hydration 崩溃）。
+// node:path 拖进客户端 bundle（客户端组件会因此 hydration 崩溃）。
 export { RUNTIME_CONFIG_KEYS };
 
 const PREFIX = "runtime-config:";

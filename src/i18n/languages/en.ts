@@ -472,9 +472,6 @@ export const en: Translation = {
 	[Key.adminNewPost]: "New Post",
 	[Key.adminEditPost]: "Edit Post",
 	[Key.adminSettings]: "Site Configuration",
-	[Key.configSettingsIntro]:
-		"Site configuration is managed here; changes are written to the matching config files",
-	[Key.adminSettingsOverview]: "Configuration Overview",
 	[Key.adminBackHome]: "Back to site",
 	[Key.adminMediaLibrary]: "Media library",
 	[Key.adminMediaReplace]: "Rename",
@@ -839,8 +836,6 @@ export const en: Translation = {
 	[Key.deleteDeleting]: "Deleting...",
 	[Key.deleteConfirm]: "Confirm Delete",
 
-	[Key.settingsOverviewDesc]:
-		"Select a configuration item below to edit online. Once saved, it will be written to the corresponding config file and automatically synced to GitHub.",
 	[Key.configReload]: "Reload",
 	[Key.configSave]: "Save Configuration",
 	[Key.configSaving]: "Saving...",
@@ -852,8 +847,6 @@ export const en: Translation = {
 	[Key.configFile]: "Config file: {file} (export {exportName})",
 	[Key.configSectionUnknown]: "Unknown configuration item.",
 	[Key.configAdd]: "＋ Add",
-	[Key.configOn]: "On",
-	[Key.configOff]: "Off",
 	[Key.configNullValue]: "(null)",
 	[Key.configEffectRuntime]:
 		"Takes effect as soon as you save — no rebuild needed",
@@ -877,6 +870,13 @@ export const en: Translation = {
 	[Key.configPlaceholderTitle]: "e.g. Sample title",
 	[Key.configPlaceholderDescription]: "e.g. A short introduction",
 	[Key.configPlaceholderName]: "e.g. Sample name",
+	[Key.configMoveUp]: "Move up",
+	[Key.configMoveDown]: "Move down",
+	[Key.configCollapseItem]: "Collapse",
+	[Key.configExpandItem]: "Expand",
+	[Key.configItemDeleted]: 'Deleted "{label}"',
+	[Key.configUndoDelete]: "Undo",
+	[Key.configItemCount]: "{count} items",
 	[Key.configFieldResults]: "Matching fields: {count}",
 	[Key.configSectionNav]: "Sections on this page",
 	[Key.configDiffRemoved]: "Line removed",

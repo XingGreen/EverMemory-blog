@@ -468,9 +468,6 @@ export const ja: Translation = {
 	[Key.adminNewPost]: "新規記事",
 	[Key.adminEditPost]: "記事を編集",
 	[Key.adminSettings]: "サイト設定",
-	[Key.configSettingsIntro]:
-		"サイト設定はここで管理され、変更は対応する設定ファイルに書き込まれます",
-	[Key.adminSettingsOverview]: "設定の概要",
 	[Key.adminBackHome]: "サイトに戻る",
 	[Key.adminMediaLibrary]: "メディアライブラリ",
 	[Key.adminMediaReplace]: "名前を変更",
@@ -830,8 +827,6 @@ export const ja: Translation = {
 	[Key.deleteDeleting]: "削除中...",
 	[Key.deleteConfirm]: "削除を確認",
 
-	[Key.settingsOverviewDesc]:
-		"下の設定項目を選択してオンライン編集し、保存すると対応する設定ファイルへ書き込まれ、GitHub に自動同期されます。",
 	[Key.configReload]: "再読み込み",
 	[Key.configSave]: "設定を保存",
 	[Key.configSaving]: "保存中…",
@@ -843,8 +838,6 @@ export const ja: Translation = {
 	[Key.configFile]: "設定ファイル: {file}（エクスポート: {exportName}）",
 	[Key.configSectionUnknown]: "未知の設定項目です。",
 	[Key.configAdd]: "＋ 追加",
-	[Key.configOn]: "オン",
-	[Key.configOff]: "オフ",
 	[Key.configNullValue]: "（空値）",
 	[Key.configEffectRuntime]: "保存するとすぐに反映されます。再ビルドは不要です",
 	[Key.configEffectRebuild]:
@@ -867,6 +860,13 @@ export const ja: Translation = {
 	[Key.configPlaceholderTitle]: "例：サンプルタイトル",
 	[Key.configPlaceholderDescription]: "例：短い紹介文",
 	[Key.configPlaceholderName]: "例：サンプル名",
+	[Key.configMoveUp]: "上へ移動",
+	[Key.configMoveDown]: "下へ移動",
+	[Key.configCollapseItem]: "折りたたむ",
+	[Key.configExpandItem]: "展開",
+	[Key.configItemDeleted]: "「{label}」を削除しました",
+	[Key.configUndoDelete]: "元に戻す",
+	[Key.configItemCount]: "{count} 件",
 	[Key.configFieldResults]: "一致する項目: {count}",
 	[Key.configSectionNav]: "このページのセクション",
 	[Key.configDiffRemoved]: "この行を削除",

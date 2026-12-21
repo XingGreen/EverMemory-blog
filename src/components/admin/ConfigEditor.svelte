@@ -11,6 +11,7 @@ type JsonValue =
 	| JsonValue[]
 	| { [k: string]: JsonValue };
 
+import { onDestroy } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
@@ -224,28 +225,163 @@ function focusFieldControl(event: MouseEvent) {
 	target?.focus();
 }
 
-function removeItem(arr: JsonValue[], idx: number) {
-	arr.splice(idx, 1);
+type DeletedItem = {
+	arr: JsonValue[];
+	index: number;
+	item: JsonValue;
+	label: string;
+};
+
+let lastDeleted = $state<DeletedItem | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+onDestroy(() => {
+	if (undoTimer) clearTimeout(undoTimer);
+});
+
+function removeItem(arr: JsonValue[], idx: number, label: string) {
+	const [item] = arr.splice(idx, 1);
+	if (item === undefined) return;
+	lastDeleted = { arr, index: idx, item, label };
+	if (undoTimer) clearTimeout(undoTimer);
+	undoTimer = setTimeout(() => {
+		lastDeleted = null;
+		undoTimer = undefined;
+	}, 8000);
 }
 
-// 新增数组项：以首项为模板（对象/数组用克隆，标量用同类型默认值）
-function addItem(arr: JsonValue[]) {
-	const template = arr[0];
-	if (isObject(template)) {
-		const copy: Record<string, JsonValue> = {};
-		for (const k of Object.keys(template)) copy[k] = template[k];
-		arr.push(copy as JsonValue);
-	} else if (Array.isArray(template)) {
-		arr.push([...(template as JsonValue[])] as JsonValue);
-	} else if (typeof template === "string") {
-		arr.push("" as JsonValue);
-	} else if (typeof template === "number") {
-		arr.push(0 as JsonValue);
-	} else if (typeof template === "boolean") {
-		arr.push(false as JsonValue);
-	} else {
-		arr.push(null as JsonValue);
+function undoDelete() {
+	if (!lastDeleted) return;
+	const { arr, index, item } = lastDeleted;
+	arr.splice(Math.min(index, arr.length), 0, item);
+	lastDeleted = null;
+	if (undoTimer) {
+		clearTimeout(undoTimer);
+		undoTimer = undefined;
 	}
+}
+
+function moveItem(arr: JsonValue[], idx: number, delta: number) {
+	const target = idx + delta;
+	if (target < 0 || target >= arr.length) return;
+	const [item] = arr.splice(idx, 1);
+	arr.splice(target, 0, item);
+}
+
+/** 数组项折叠状态：按对象身份记，排序后折叠状态跟着项走 */
+let nextItemId = 1;
+const itemIds = new WeakMap<object, number>();
+let collapsedIds = $state<number[]>([]);
+
+function itemId(item: JsonValue): number {
+	if (item === null || typeof item !== "object") return 0;
+	let id = itemIds.get(item);
+	if (!id) {
+		id = nextItemId++;
+		itemIds.set(item, id);
+	}
+	return id;
+}
+
+function isCollapsed(item: JsonValue): boolean {
+	return collapsedIds.includes(itemId(item));
+}
+
+function toggleCollapsed(item: JsonValue) {
+	const id = itemId(item);
+	collapsedIds = collapsedIds.includes(id)
+		? collapsedIds.filter((value) => value !== id)
+		: [...collapsedIds, id];
+}
+
+/** 折叠时的摘要：对象取两三个标量字段，嵌套数组显示条目数 */
+function itemSummary(item: JsonValue, index: number): string {
+	if (Array.isArray(item)) {
+		return i18n(I18nKey.configItemCount).replace(
+			"{count}",
+			String(item.length),
+		);
+	}
+	if (isObject(item)) {
+		const primary = ["name", "title", "id"].find(
+			(key) => typeof item[key] === "string" && item[key].trim(),
+		);
+		const parts: string[] = [];
+		for (const [key, value] of Object.entries(item)) {
+			if (key === primary || parts.length >= 2) continue;
+			if (value === null || typeof value === "object") continue;
+			const text = String(value).trim();
+			if (!text) continue;
+			const clipped = text.length > 40 ? `${text.slice(0, 40)}…` : text;
+			parts.push(`${configFieldLabel(key)}: ${clipped}`);
+		}
+		if (parts.length) return parts.join(" · ");
+		return i18n(I18nKey.configItemCount).replace(
+			"{count}",
+			String(Object.keys(item).length),
+		);
+	}
+	return `#${index + 1}`;
+}
+
+/** 空数组的新增模板：优先用已保存基准里的首项形状，其次按已知字段兜底 */
+const EMPTY_ARRAY_TEMPLATES: Record<string, JsonValue> = {
+	links: { name: "", url: "", icon: "" },
+	children: { name: "", url: "", icon: "" },
+	apps: {
+		name: "",
+		description: "",
+		tags: [],
+		visitUrl: "",
+		sourceCode: "",
+		icon: "",
+		platform: [],
+		priceType: "",
+	},
+};
+
+function emptyTemplate(value: JsonValue): JsonValue {
+	if (Array.isArray(value)) return [];
+	if (isObject(value)) {
+		const out: Record<string, JsonValue> = {};
+		for (const [key, child] of Object.entries(value)) {
+			out[key] = emptyTemplate(child);
+		}
+		return out;
+	}
+	if (typeof value === "string") return "";
+	if (typeof value === "number") return 0;
+	if (typeof value === "boolean") return false;
+	return null;
+}
+
+// 新增数组项：非空数组沿用首项形状（对象/数组深拷贝，标量用同类型默认值）；
+// 空数组从已保存基准或字段兜底模板生成，避免插入无法编辑的 null
+function addItem(arr: JsonValue[], path: string[] = []) {
+	const existing = arr[0];
+	if (existing !== undefined) {
+		if (isObject(existing) || Array.isArray(existing)) {
+			arr.push(cloneJson(existing));
+		} else if (typeof existing === "string") {
+			arr.push("");
+		} else if (typeof existing === "number") {
+			arr.push(0);
+		} else if (typeof existing === "boolean") {
+			arr.push(false);
+		} else {
+			arr.push(null);
+		}
+		return;
+	}
+	const leaf = path[path.length - 1] ?? "";
+	const saved = baseline
+		? getAtPath(baseline, path)
+		: { found: false, value: null };
+	const source =
+		saved.found && Array.isArray(saved.value) && saved.value.length
+			? saved.value[0]
+			: (EMPTY_ARRAY_TEMPLATES[leaf] ?? "");
+	arr.push(emptyTemplate(source));
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -380,11 +516,13 @@ const sections = $derived(resolveSections(fileKey, data));
 						type="button"
 						class="hue-preset"
 						class:active={Math.round(value) === preset}
-						style:background={`oklch(0.68 0.16 ${preset})`}
+						style:--preset-color={`oklch(0.68 0.16 ${preset})`}
 						aria-label={`${preset}°`}
 						aria-pressed={Math.round(value) === preset}
 						onclick={() => onUpdate(preset)}
-					></button>
+					>
+						<span class="hue-preset-dot"></span>
+					</button>
 				{/each}
 			</div>
 		</div>
@@ -543,57 +681,184 @@ const sections = $derived(resolveSections(fileKey, data));
 {/snippet}
 
 {#snippet renderArray(arr: JsonValue[], depth: number, path: string[], label: string)}
+	{@const pathStr = path.join(".")}
 	<div class="array-block">
 		{#each arr as item, i (i)}
+			{@const collapsed =
+				(isObject(item) || Array.isArray(item)) && isCollapsed(item)}
+			{@const itemName = isObject(item) ? itemLabel(item, i) : `#${i + 1}`}
 			{#if isObject(item)}
-				<div class="array-card">
+				<div class="array-card" class:collapsed>
 					<div class="array-card-head">
-						<span class="array-card-title">{itemLabel(item, i)}</span>
 						<button
-							class="icon-btn remove-btn"
 							type="button"
-							title={i18n(I18nKey.configDeleteItem)}
-							aria-label={i18n(I18nKey.configDeleteItem)}
-							onclick={() => removeItem(arr, i)}
+							class="array-toggle"
+							aria-expanded={!collapsed}
+							aria-label={collapsed
+								? i18n(I18nKey.configExpandItem)
+								: i18n(I18nKey.configCollapseItem)}
+							title={collapsed
+								? i18n(I18nKey.configExpandItem)
+								: i18n(I18nKey.configCollapseItem)}
+							onclick={() => toggleCollapsed(item)}
 						>
-							<Icon icon="material-symbols:close-rounded" />
+							<span class="array-toggle-icon" class:collapsed>
+								<Icon icon="material-symbols:expand-more" />
+							</span>
 						</button>
+						<div class="array-card-heading">
+							<span class="array-card-title">{itemName}</span>
+							{#if collapsed}
+								<span class="array-card-summary">{itemSummary(item, i)}</span>
+							{/if}
+						</div>
+						<div class="array-card-actions">
+							<button
+								class="icon-btn array-move-btn"
+								type="button"
+								disabled={i === 0}
+								title={i18n(I18nKey.configMoveUp)}
+								aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
+								onclick={() => moveItem(arr, i, -1)}
+							>
+								<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
+							</button>
+							<button
+								class="icon-btn array-move-btn"
+								type="button"
+								disabled={i === arr.length - 1}
+								title={i18n(I18nKey.configMoveDown)}
+								aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
+								onclick={() => moveItem(arr, i, 1)}
+							>
+								<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
+							</button>
+							<button
+								class="icon-btn remove-btn"
+								type="button"
+								title={i18n(I18nKey.configDeleteItem)}
+								aria-label={i18n(I18nKey.configDeleteItem)}
+								onclick={() => removeItem(arr, i, itemName)}
+							>
+								<Icon icon="material-symbols:close-rounded" />
+							</button>
+						</div>
 					</div>
-					{@render renderObject(item, depth + 1, [...path, String(i)])}
+					{#if !collapsed}
+						{@render renderObject(item, depth + 1, [...path, String(i)])}
+					{/if}
 				</div>
 			{:else if Array.isArray(item)}
-				<div class="array-card">
+				<div class="array-card" class:collapsed>
 					<div class="array-card-head">
-						<span class="array-card-title">{`#${i + 1}`}</span>
 						<button
-							class="icon-btn remove-btn"
 							type="button"
-							title={i18n(I18nKey.configDeleteItem)}
-							aria-label={i18n(I18nKey.configDeleteItem)}
-							onclick={() => removeItem(arr, i)}
+							class="array-toggle"
+							aria-expanded={!collapsed}
+							aria-label={collapsed
+								? i18n(I18nKey.configExpandItem)
+								: i18n(I18nKey.configCollapseItem)}
+							title={collapsed
+								? i18n(I18nKey.configExpandItem)
+								: i18n(I18nKey.configCollapseItem)}
+							onclick={() => toggleCollapsed(item)}
 						>
-							<Icon icon="material-symbols:close-rounded" />
+							<span class="array-toggle-icon" class:collapsed>
+								<Icon icon="material-symbols:expand-more" />
+							</span>
 						</button>
+						<div class="array-card-heading">
+							<span class="array-card-title">{itemName}</span>
+							{#if collapsed}
+								<span class="array-card-summary">{itemSummary(item, i)}</span>
+							{/if}
+						</div>
+						<div class="array-card-actions">
+							<button
+								class="icon-btn array-move-btn"
+								type="button"
+								disabled={i === 0}
+								title={i18n(I18nKey.configMoveUp)}
+								aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
+								onclick={() => moveItem(arr, i, -1)}
+							>
+								<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
+							</button>
+							<button
+								class="icon-btn array-move-btn"
+								type="button"
+								disabled={i === arr.length - 1}
+								title={i18n(I18nKey.configMoveDown)}
+								aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
+								onclick={() => moveItem(arr, i, 1)}
+							>
+								<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
+							</button>
+							<button
+								class="icon-btn remove-btn"
+								type="button"
+								title={i18n(I18nKey.configDeleteItem)}
+								aria-label={i18n(I18nKey.configDeleteItem)}
+								onclick={() => removeItem(arr, i, itemName)}
+							>
+								<Icon icon="material-symbols:close-rounded" />
+							</button>
+						</div>
 					</div>
-					{@render renderArray(item as JsonValue[], depth + 1, [...path, String(i)], label)}
+					{#if !collapsed}
+						{@render renderArray(item as JsonValue[], depth + 1, [...path, String(i)], label)}
+					{/if}
 				</div>
 			{:else}
-				<!-- 纯标量列表（如关键词）：输入框 + 删除按钮一行排列 -->
+				<!-- 纯标量列表（如关键词）：输入框 + 排序 / 删除按钮一行排列 -->
 				<div class="scalar-item">
-					{@render renderScalar(item, (nv) => (arr[i] = nv), path.join("."), label)}
+					{@render renderScalar(item, (nv) => (arr[i] = nv), pathStr, label)}
+					<button
+						class="icon-btn array-move-btn"
+						type="button"
+						disabled={i === 0}
+						title={i18n(I18nKey.configMoveUp)}
+						aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
+						onclick={() => moveItem(arr, i, -1)}
+					>
+						<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
+					</button>
+					<button
+						class="icon-btn array-move-btn"
+						type="button"
+						disabled={i === arr.length - 1}
+						title={i18n(I18nKey.configMoveDown)}
+						aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
+						onclick={() => moveItem(arr, i, 1)}
+					>
+						<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
+					</button>
 					<button
 						class="icon-btn remove-btn"
 						type="button"
 						title={i18n(I18nKey.configDeleteItem)}
 						aria-label={i18n(I18nKey.configDeleteItem)}
-						onclick={() => removeItem(arr, i)}
+						onclick={() => removeItem(arr, i, itemName)}
 					>
 						<Icon icon="material-symbols:close-rounded" />
 					</button>
 				</div>
 			{/if}
 		{/each}
-		<button class="add-btn" type="button" onclick={() => addItem(arr)}>
+		{#if lastDeleted?.arr === arr}
+			<div class="array-undo" role="status">
+				<span
+					>{i18n(I18nKey.configItemDeleted).replace(
+						"{label}",
+						lastDeleted.label,
+					)}</span
+				>
+				<button type="button" class="array-undo-btn" onclick={undoDelete}>
+					{i18n(I18nKey.configUndoDelete)}
+				</button>
+			</div>
+		{/if}
+		<button class="add-btn" type="button" onclick={() => addItem(arr, path)}>
 			<Icon icon="material-symbols:add-rounded" />
 			{i18n(I18nKey.configAdd)}
 		</button>
@@ -1238,20 +1503,32 @@ const sections = $derived(resolveSections(fileKey, data));
 	}
 
 	.hue-preset {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		width: 1.125rem;
 		height: 1.125rem;
 		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.hue-preset-dot {
+		width: 100%;
+		height: 100%;
 		border: 2px solid transparent;
 		border-radius: 50%;
-		cursor: pointer;
+		background: var(--preset-color);
 		transition: transform 0.15s;
 	}
 
-	.hue-preset:hover {
+	.hue-preset:hover .hue-preset-dot {
 		transform: scale(1.12);
 	}
 
-	.hue-preset.active {
+	.hue-preset.active .hue-preset-dot {
 		border-color: var(--card-bg);
 		box-shadow: 0 0 0 2px var(--primary);
 	}
@@ -1335,9 +1612,55 @@ const sections = $derived(resolveSections(fileKey, data));
 	.array-card-head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
+		gap: 0.375rem;
 		margin-bottom: 0.25rem;
+		min-width: 0;
+	}
+
+	.array-card.collapsed .array-card-head {
+		margin-bottom: 0;
+	}
+
+	.array-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		padding: 0;
+		border: none;
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--content-meta);
+		cursor: pointer;
+	}
+
+	.array-toggle:hover {
+		color: var(--deep-text);
+	}
+
+	.array-toggle:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+	}
+
+	.array-toggle-icon {
+		display: inline-flex;
+		font-size: 1.125rem;
+		transition: transform 0.15s;
+	}
+
+	.array-toggle-icon.collapsed {
+		transform: rotate(-90deg);
+	}
+
+	.array-card-heading {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
 	}
 
 	.array-card-title {
@@ -1348,6 +1671,56 @@ const sections = $derived(resolveSections(fileKey, data));
 		font-size: 0.75rem;
 		font-weight: 600;
 		color: var(--content-meta);
+	}
+
+	.array-card-summary {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.75rem;
+		color: var(--content-meta);
+	}
+
+	.array-card-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		flex: none;
+	}
+
+	.array-undo {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border-radius: 0.5rem;
+		background: var(--btn-regular-bg);
+		color: var(--content-meta);
+		font-size: 0.75rem;
+		line-height: 1.4;
+	}
+
+	.array-undo-btn {
+		flex: none;
+		padding: 0.125rem 0.5rem;
+		border: none;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: var(--primary);
+		font-family: inherit;
+		font-size: 0.75rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.array-undo-btn:hover {
+		background: color-mix(in oklab, var(--primary) 12%, transparent);
+	}
+
+	.array-undo-btn:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	.scalar-item {
@@ -1386,6 +1759,15 @@ const sections = $derived(resolveSections(fileKey, data));
 
 	.icon-btn:hover {
 		color: var(--destructive);
+	}
+
+	.icon-btn:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.icon-btn:disabled:hover {
+		color: var(--content-meta);
 	}
 
 	.add-btn {
@@ -1431,6 +1813,44 @@ const sections = $derived(resolveSections(fileKey, data));
 
 		.segmented {
 			width: 100%;
+		}
+	}
+
+	/* 触屏 / 窄屏把点按热区补到 44px（后台根字号 14px，rem 不足 44px） */
+	@media (max-width: 640px), (pointer: coarse) {
+		.switch::after {
+			content: "";
+			position: absolute;
+			inset: -12.5px -6px;
+		}
+
+		.hue-presets {
+			gap: 0.25rem;
+		}
+
+		.hue-preset {
+			width: 44px;
+			height: 44px;
+		}
+
+		.hue-preset-dot {
+			width: 1.125rem;
+			height: 1.125rem;
+		}
+
+		.segmented button {
+			min-height: 44px;
+		}
+
+		.array-toggle,
+		.array-card-actions .icon-btn,
+		.scalar-item .icon-btn {
+			width: 44px;
+			height: 44px;
+		}
+
+		.add-btn {
+			min-height: 44px;
 		}
 	}
 </style>
