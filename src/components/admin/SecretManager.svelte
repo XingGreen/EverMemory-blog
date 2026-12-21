@@ -1539,8 +1539,8 @@ function answerConfirm(ok: boolean) {
 		width: 100%;
 		min-height: 2.625rem;
 		padding: 0 0.875rem;
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
+		background: var(--admin-input-bg);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
 	}
 

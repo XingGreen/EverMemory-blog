@@ -284,19 +284,24 @@ function handleOutside(e: PointerEvent) {
 		width: 100%;
 		height: 2.625rem;
 		padding: 0 0.875rem;
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
-		background: var(--card-bg);
+		background: var(--admin-input-bg);
 		color: var(--deep-text);
 		font-family: inherit;
 		font-size: 0.875rem;
 		text-align: left;
 		cursor: pointer;
-		transition: border-color 0.15s;
+		transition: background-color 0.15s;
+	}
+
+	.select-trigger:hover:not(:disabled) {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.select-trigger:focus {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.select-trigger:focus-visible {

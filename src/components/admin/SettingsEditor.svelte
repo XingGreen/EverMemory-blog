@@ -152,18 +152,23 @@ $effect(() => {
 		font-size: var(--admin-fs-body, 0.875rem);
 		line-height: 1.6;
 		color: var(--deep-text);
-		background: var(--card-bg);
-		border: 1px solid var(--line-divider);
+		background: var(--admin-input-bg);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
 		resize: vertical;
 		box-sizing: border-box;
-		transition: border-color 0.15s;
+		transition: background-color 0.15s;
 		tab-size: 2;
+	}
+
+	.json-editor:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.json-editor:focus {
 		outline: none;
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.json-editor:focus-visible {

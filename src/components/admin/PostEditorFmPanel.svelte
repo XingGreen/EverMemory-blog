@@ -1184,15 +1184,20 @@ function answerConfirm(ok: boolean) {
 		min-height: 2.625rem;
 		width: 100%;
 		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
-		background: var(--card-bg);
+		background: var(--admin-input-bg);
 		cursor: text;
-		transition: border-color 0.15s;
+		transition: background-color 0.15s;
+	}
+
+	.tag-selector-box:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.tag-selector-box:focus-within {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.tag-chip {

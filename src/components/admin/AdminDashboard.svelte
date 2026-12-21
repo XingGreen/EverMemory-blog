@@ -4579,23 +4579,22 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.search-box {
-		/* ui-base 提供 .ui-search 基础形状,这里只保留设置区特有的展开宽度;
-		   底色覆盖为 flare 的「内嵌搜索槽」,与前台导航搜索栏区分 */
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
+		/* 与后台输入框共用无描边软底；宽度固定，不做前台搜索栏的拉伸动画 */
+		background: var(--admin-input-bg);
+		border-color: transparent;
 		width: 100%;
 		max-width: 260px;
 	}
 
 	.search-box:hover {
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
-		border-color: var(--line-color);
+		background: var(--admin-input-bg-hover);
+		border-color: transparent;
 	}
 
 	.search-box.focused,
 	.search-box:focus-within {
-		background: color-mix(in srgb, var(--page-bg) 25%, var(--card-bg));
-		box-shadow: 0 0 0 2px var(--btn-regular-bg);
-		max-width: 300px;
+		background: var(--admin-input-bg-focus);
+		border-color: transparent;
 	}
 
 	.search-box:focus-within :global(.ui-search-icon) {

@@ -86,13 +86,18 @@ let focused = $state(false);
 	.field textarea {
 		width: 100%;
 		padding: 1rem 0.875rem 0.5rem;
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
 		font-size: 0.875rem;
-		transition: border-color 0.2s;
-		background: var(--card-bg);
+		transition: background-color 0.2s;
+		background: var(--admin-input-bg);
 		color: var(--deep-text);
 		font-family: inherit;
+	}
+
+	.field input:hover,
+	.field textarea:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	/* 前置图标：占住左侧，输入文字与标签一起向右避让 */
@@ -120,7 +125,8 @@ let focused = $state(false);
 	.field input:focus,
 	.field textarea:focus {
 		outline: none;
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.field input.mono,
@@ -159,7 +165,7 @@ let focused = $state(false);
 		transform: translateY(-50%) scale(0.8);
 		transform-origin: left center;
 		color: var(--primary);
-		background: var(--card-bg);
+		background: transparent;
 		padding: 0 0.25rem;
 	}
 
@@ -169,13 +175,14 @@ let focused = $state(false);
 		transform: translateY(-50%) scale(0.8);
 		transform-origin: left center;
 		color: var(--primary);
-		background: var(--card-bg);
+		background: transparent;
 		padding: 0 0.25rem;
 	}
 
 	.field.focused input,
 	.field.focused textarea {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.field input:-webkit-autofill,

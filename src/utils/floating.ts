@@ -72,7 +72,7 @@ export function floatingStyle(pos: FloatingPosition): string {
 		`bottom: ${unit(pos.bottom)}`,
 		`left: ${unit(pos.left)}`,
 		`right: ${unit(pos.right)}`,
-		... (pos.width === undefined
+		...(pos.width === undefined
 			? []
 			: [`width: ${pos.width}px`, "min-width: 0", "max-width: none"]),
 		`zoom: ${pos.zoom}`,
@@ -100,6 +100,9 @@ const SHELL_SCOPED_TOKENS = [
 	"--admin-fs-body",
 	"--admin-fs-meta",
 	"--admin-fs-data",
+	"--admin-input-bg",
+	"--admin-input-bg-hover",
+	"--admin-input-bg-focus",
 ];
 
 /**

@@ -503,14 +503,19 @@ function updateActiveSection() {
 		gap: 0.5rem;
 		margin-bottom: 0.75rem;
 		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
-		background: var(--card-bg);
-		transition: border-color 0.15s;
+		background: var(--admin-input-bg);
+		transition: background-color 0.15s;
+	}
+
+	.settings-rail-search:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.settings-rail-search:focus-within {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.settings-rail-search :global(.inline-icon) {

@@ -1217,11 +1217,15 @@ $effect(() => {
 		min-width: 0;
 		min-height: calc(42 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
-		background: var(--card-bg);
+		background: var(--admin-input-bg);
 		color: var(--content-meta);
-		transition: border-color 150ms;
+		transition: background-color 150ms;
+	}
+
+	.taxonomy-search:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.taxonomy-post-controls > .taxonomy-search {
@@ -1261,7 +1265,8 @@ $effect(() => {
 	}
 
 	.taxonomy-search:focus-within {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 	}
 
 	.taxonomy-nav-search {
@@ -1281,18 +1286,23 @@ $effect(() => {
 	.taxonomy-sort-trigger {
 		min-height: calc(42 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
-		border: 1px solid var(--line-divider);
+		border: 1px solid transparent;
 		border-radius: 0.75rem;
 		color: var(--deep-text);
-		background: var(--card-bg);
+		background: var(--admin-input-bg);
 		font-family: inherit;
 		font-size: calc(14 * var(--tx-unit));
 		cursor: pointer;
-		transition: border-color 0.15s;
+		transition: background-color 0.15s;
+	}
+
+	.taxonomy-sort-trigger:hover {
+		background: var(--admin-input-bg-hover);
 	}
 
 	.taxonomy-sort-trigger:focus {
-		border-color: var(--primary);
+		border-color: transparent;
+		background: var(--admin-input-bg-focus);
 		outline: none;
 	}
 
