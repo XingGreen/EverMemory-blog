@@ -888,7 +888,7 @@ onMount(() => {
 	   会让列在每次切换时左右横跳。 */
 	.media-table-scroll {
 		overflow-x: auto;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		border-radius: 0.75rem;
 	}
 
@@ -907,7 +907,7 @@ onMount(() => {
 		z-index: 1;
 		padding: 0.625rem 0.75rem;
 		border-bottom: 1px solid var(--line-divider);
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		/* Meta：列表头是标签，不是数据 */
 		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 500;
@@ -1156,7 +1156,7 @@ onMount(() => {
 			max-height: min(80dvh, 40rem);
 			padding: 1.25rem;
 			border-radius: var(--radius-large, 0.75rem);
-			background: var(--card-bg);
+			background: var(--admin-card-surface);
 			box-shadow: 0 12px 32px rgb(0 0 0 / 0.24);
 		}
 	}

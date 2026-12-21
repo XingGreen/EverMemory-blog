@@ -560,7 +560,7 @@ function updateActiveSection() {
 		z-index: 1;
 		margin: 0.625rem 0 0.1875rem;
 		padding: 0.25rem 0.5rem;
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		font-size: var(--admin-fs-data, 0.6875rem);
 		letter-spacing: 0.04em;
 		color: var(--content-meta);
@@ -760,7 +760,7 @@ function updateActiveSection() {
 		gap: 0.25rem;
 		padding: 0.75rem;
 		border-radius: var(--radius-large, 0.75rem);
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 	}
 
 	.field-results-title {

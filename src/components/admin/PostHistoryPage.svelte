@@ -883,7 +883,7 @@ $effect(() => {
 		margin: 0;
 		padding: 1rem 1.25rem 0.75rem 2rem;
 		border-bottom: 1px solid var(--post-editor-rule);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		font-size: var(--admin-fs-meta, 0.875rem);
 		font-weight: 500;
 		color: var(--content-meta);
@@ -976,7 +976,7 @@ $effect(() => {
 		width: min(clamp(420px, 30vw, 520px), calc(100% - 32px));
 		padding: clamp(24px, 1.5vw, 32px);
 		border-radius: var(--radius-large);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
 	}
 

@@ -303,7 +303,7 @@ onMount(() => {
 		gap: 1rem;
 		padding: 0.875rem 1.125rem;
 		border-radius: 0.875rem;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		flex-wrap: wrap;
 	}
 
@@ -389,7 +389,7 @@ onMount(() => {
 		gap: 0.875rem;
 		padding: 0.9rem 1.125rem;
 		border-radius: 0.875rem;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 	}
 
 	.session-card :global(.session-icon) {

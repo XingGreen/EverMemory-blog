@@ -2667,7 +2667,7 @@ $effect(() => {
 		min-height: 4.5rem;
 		padding: 0.75rem var(--admin-gutter, 1.5rem);
 		border-bottom: 1px solid var(--line-divider);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		border-radius: var(--radius-large) var(--radius-large) 0 0;
 	}
 
@@ -3059,7 +3059,7 @@ $effect(() => {
 		flex-direction: column;
 		min-height: 0;
 		min-width: 0;
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 	}
 	/* 两侧栏的描边按位置给，不按内容给：换内容时描边不会跟着跑到中间 */
 	.workspace-side-start {
@@ -3179,7 +3179,7 @@ $effect(() => {
 		display: flex;
 		flex-direction: column;
 		width: min(100%, 22rem);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		border-left: 1px solid var(--line-divider);
 		box-shadow: -12px 0 24px rgb(0 0 0 / 0.06);
 	}

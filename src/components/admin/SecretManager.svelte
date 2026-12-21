@@ -1252,7 +1252,7 @@ function answerConfirm(ok: boolean) {
 		margin-bottom: 0.875rem;
 		padding: 0.5rem 0.75rem;
 		border-radius: 10px;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--deep-text);
 	}

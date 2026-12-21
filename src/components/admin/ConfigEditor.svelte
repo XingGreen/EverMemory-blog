@@ -1600,7 +1600,7 @@ const sections = $derived(resolveSections(fileKey, data));
 	.array-card {
 		padding: 0.5rem 0.75rem 0.625rem;
 		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		min-width: 0;
 	}
 
@@ -1695,7 +1695,7 @@ const sections = $derived(resolveSections(fileKey, data));
 		gap: 0.5rem;
 		padding: 0.5rem 0.75rem;
 		border-radius: 0.5rem;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		color: var(--content-meta);
 		font-size: 0.75rem;
 		line-height: 1.4;

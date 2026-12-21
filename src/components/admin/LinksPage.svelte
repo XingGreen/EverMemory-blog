@@ -657,7 +657,7 @@ $effect(() => {
 		flex-wrap: wrap;
 		padding: 0.875rem 1.5rem;
 		border-top: 1px solid var(--line-divider);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 	}
 
 	.savebar-text {

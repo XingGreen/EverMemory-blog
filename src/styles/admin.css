@@ -51,6 +51,14 @@
      凸起语义，且只需在各自模式下改 --card-bg 一处，不会再出现两模式不同步。 */
   --admin-sidebar-bg: var(--card-bg);
 
+  /* 卡片与卡内面板表面色：普通模式沿用前台 token；
+     AdminDashboard 在 data-admin-bg-mode="overlay" 时覆盖为半透明版本，
+     让未使用 .card-base 的卡片也随透明壁纸设置一起生效。 */
+  --admin-card-surface: var(--card-bg);
+  --admin-panel-surface: var(--btn-regular-bg);
+  --admin-panel-surface-hover: var(--btn-regular-bg-hover);
+  --admin-panel-surface-active: var(--btn-regular-bg-active);
+
   /* 莫奈「睡莲池」色板（后台图标专用色，非文本，按 WCAG 1.4.11 需 ≥3:1）
      取自 Monet 柔彩 #F7CAC9/#92B6B0/#E8C547/#8ECAE6 的色相，
      原色 L 在 0.75~0.88，压到白底只有 1.3~1.9:1，图标会看不见，故按同色相压深。 */

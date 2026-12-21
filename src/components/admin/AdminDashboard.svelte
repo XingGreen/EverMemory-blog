@@ -3947,7 +3947,7 @@ function formatDate(dateStr: string | null): string {
 		   page-bg 与 card-bg 之间。
 		   反例：曾混入 --deep-text，但它在暗色下是亮色(0.95)，会把侧栏抬得
 		   比内容区还亮，整条配色梯度倒置。 */
-		background: color-mix(in oklab, var(--page-bg) 22%, var(--card-bg));
+		background: color-mix(in oklab, var(--page-bg) 22%, var(--admin-card-surface));
 		-webkit-backdrop-filter: blur(12px);
 		backdrop-filter: blur(12px);
 		border: 1px solid transparent;
@@ -4823,7 +4823,7 @@ function formatDate(dateStr: string | null): string {
 	.welcome-banner {
 		position: relative;
 		overflow: hidden;
-		background: color-mix(in oklab, var(--primary) 22%, var(--card-bg));
+		background: color-mix(in oklab, var(--primary) 22%, var(--admin-card-surface));
 		color: var(--deep-text);
 		border-radius: var(--radius-large);
 		padding: 1.75rem 2rem;
@@ -4834,7 +4834,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	:global(.dark) .welcome-banner {
-		background: color-mix(in oklab, var(--primary) 20%, var(--card-bg));
+		background: color-mix(in oklab, var(--primary) 20%, var(--admin-card-surface));
 	}
 
 	.welcome-content {
@@ -4920,13 +4920,13 @@ function formatDate(dateStr: string | null): string {
 		min-width: 0;
 		padding: 1.25rem 1.25rem 1.75rem;
 		border-radius: var(--radius-large);
-		background: var(--card-bg);
+		background: var(--admin-card-surface);
 		transition: background 0.15s;
 	}
 
 	/* state layer：悬浮时才浮出淡色调 */
 	.stat-card:hover {
-		background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+		background: color-mix(in oklab, var(--primary) 8%, var(--admin-card-surface));
 	}
 
 	.stat-title {
@@ -5048,7 +5048,7 @@ function formatDate(dateStr: string | null): string {
 		gap: 0.625rem;
 		padding: 1.125rem 0.75rem;
 		border-radius: var(--radius-2xl);
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		/* 前台 --btn-content(0.55) 压这个底只有 4.3:1，13px 需 4.5；
 		   改用同用途且已压深的 --title-active(0.52)，4.89:1。 */
 		color: var(--title-active);
@@ -5061,11 +5061,11 @@ function formatDate(dateStr: string | null): string {
 
 	/* state layer 三档直接复用前台的 btn-regular 三档 token */
 	.action-card:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
+		background: var(--admin-panel-surface-hover);
 	}
 
 	.action-card:active:not(:disabled) {
-		background: var(--btn-regular-bg-active);
+		background: var(--admin-panel-surface-active);
 	}
 
 	.action-card:disabled {
@@ -6171,7 +6171,7 @@ function formatDate(dateStr: string | null): string {
 		font-size: var(--admin-fs-meta, 0.75rem);
 		color: var(--content-meta);
 		line-height: 1.6;
-		background: var(--btn-regular-bg);
+		background: var(--admin-panel-surface);
 		border-radius: var(--radius-sm);
 		padding: 0.75rem 1rem;
 	}
@@ -6281,9 +6281,36 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	/* 全屏透明模式：卡片让出一点底并模糊壁纸，壁纸透出来但不干扰阅读。
-	   透明度只取 8%——文字仍然坐在 --card-bg 上，对比度变化在测量误差内。 */
+	   透明度只取 8%——文字仍然坐在卡片表面色上，对比度变化在测量误差内。 */
+	.admin-layout[data-admin-bg-mode="overlay"] {
+		--admin-card-surface: color-mix(in oklab, var(--card-bg) 92%, transparent);
+		--admin-panel-surface: color-mix(
+			in oklab,
+			var(--btn-regular-bg) 92%,
+			transparent
+		);
+		--admin-panel-surface-hover: color-mix(
+			in oklab,
+			var(--btn-regular-bg-hover) 92%,
+			transparent
+		);
+		--admin-panel-surface-active: color-mix(
+			in oklab,
+			var(--btn-regular-bg-active) 92%,
+			transparent
+		);
+	}
+
 	.admin-layout[data-admin-bg-mode="overlay"] :global(.card-base) {
-		background: color-mix(in oklab, var(--card-bg) 92%, transparent);
+		background: var(--admin-card-surface);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+	}
+
+	/* 未包在 .card-base 里的顶层卡片自带模糊；嵌在 .card-base 内的面板
+	   直接透出父卡片的模糊背景，无需重复声明 backdrop-filter。 */
+	.admin-layout[data-admin-bg-mode="overlay"] .welcome-banner,
+	.admin-layout[data-admin-bg-mode="overlay"] .stat-card {
 		-webkit-backdrop-filter: blur(10px);
 		backdrop-filter: blur(10px);
 	}
