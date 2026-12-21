@@ -654,6 +654,75 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	"admin:pageTransition.effect#fade": I18nKey.configTransitionFade,
 	"admin:pageTransition.effect#slide": I18nKey.configTransitionSlide,
 	"admin:pageTransition.effect#zoom": I18nKey.configTransitionZoom,
+	// 站点配置：布局、标题、图片与订阅
+	"site:postListLayout.defaultMode#list": I18nKey.postListLayoutList,
+	"site:postListLayout.defaultMode#grid": I18nKey.postListLayoutGrid,
+	"site:postListLayout.mobileDefaultMode#list": I18nKey.postListLayoutList,
+	"site:postListLayout.mobileDefaultMode#grid": I18nKey.postListLayoutGrid,
+	"site:post.titleFallback.mode#extract": I18nKey.configTitleFallbackExtract,
+	"site:post.titleFallback.mode#filename": I18nKey.configTitleFallbackFilename,
+	"site:post.titleFallback.mode#require": I18nKey.configTitleFallbackRequire,
+	"site:bangumi.mode#static": I18nKey.musicStaticMode,
+	"site:bangumi.mode#dynamic": I18nKey.musicDynamicMode,
+	"site:music.mode#static": I18nKey.musicStaticMode,
+	"site:music.mode#dynamic": I18nKey.musicDynamicMode,
+	"site:imageOptimization.formats#both": I18nKey.configImageFormatBoth,
+	"site:feed.contentMode#full": I18nKey.configFeedFull,
+	// 导航栏（独立配置页与站点配置内嵌的 navbar 对象）
+	"navbar:menuAlign#left": I18nKey.configAlignLeft,
+	"navbar:menuAlign#center": I18nKey.configAlignCenter,
+	"navbar:mode#attached": I18nKey.configNavbarAttached,
+	"navbar:mode#detached": I18nKey.configNavbarDetached,
+	"navbar:logo.type#image": I18nKey.configLogoLocalImage,
+	"navbar:logo.type#url": I18nKey.configLogoRemoteImage,
+	"site:navbar.menuAlign#left": I18nKey.configAlignLeft,
+	"site:navbar.menuAlign#center": I18nKey.configAlignCenter,
+	"site:navbar.mode#attached": I18nKey.configNavbarAttached,
+	"site:navbar.mode#detached": I18nKey.configNavbarDetached,
+	"site:navbar.logo.type#image": I18nKey.configLogoLocalImage,
+	"site:navbar.logo.type#url": I18nKey.configLogoRemoteImage,
+	// 壁纸
+	"wallpaper:common.playerMode#order": I18nKey.configPlayOrder,
+	"wallpaper:common.playerMode#random": I18nKey.configPlayRandom,
+	"wallpaper:common.navbar.transparentMode#semi": I18nKey.configTransparentSemi,
+	"wallpaper:common.navbar.transparentMode#semifull":
+		I18nKey.configTransparentSemiFull,
+	"wallpaper:common.navbar.transparentMode#full": I18nKey.configTransparentFull,
+	"wallpaper:common.carousel.transitionEffect#fade": I18nKey.configCarouselFade,
+	"wallpaper:common.carousel.transitionEffect#zoom":
+		I18nKey.configTransitionZoom,
+	"wallpaper:common.carousel.transitionEffect#slide":
+		I18nKey.configTransitionSlide,
+	"wallpaper:common.carousel.transitionEffect#kenburns":
+		I18nKey.configCarouselKenBurns,
+	// 音乐
+	"music:mode#local": I18nKey.configMusicLocal,
+	"music:playMode#list": I18nKey.configMusicPlayList,
+	"music:playMode#one": I18nKey.configMusicPlayOne,
+	"music:playMode#random": I18nKey.configPlayRandom,
+	// 评论
+	"comment:type#none": I18nKey.configCommentDisabled,
+	// 统计
+	"analytics:umamiAnalytics.replays.maskLevel#moderate":
+		I18nKey.configMaskModerate,
+	"analytics:umamiAnalytics.replays.maskLevel#strict": I18nKey.configMaskStrict,
+	// 侧边栏
+	"sidebar:position#left": I18nKey.configSidebarLeft,
+	"sidebar:position#right": I18nKey.configSidebarRight,
+	"sidebar:position#both": I18nKey.configSidebarBoth,
+	"sidebar:tabletSidebar#left": I18nKey.configSidebarLeft,
+	"sidebar:tabletSidebar#right": I18nKey.configSidebarRight,
+	// 桌宠位置与菜单
+	"pio-spine:position.corner#bottom-left": I18nKey.configCornerBottomLeft,
+	"pio-spine:position.corner#bottom-right": I18nKey.configCornerBottomRight,
+	"pio-spine:position.corner#top-left": I18nKey.configCornerTopLeft,
+	"pio-spine:position.corner#top-right": I18nKey.configCornerTopRight,
+	"pio-live2d:position#bottom-left": I18nKey.configCornerBottomLeft,
+	"pio-live2d:position#bottom-right": I18nKey.configCornerBottomRight,
+	"pio-live2d:transitionType#slide": I18nKey.configTransitionSlide,
+	"pio-live2d:transitionType#fade": I18nKey.configTransitionFade,
+	"pio-live2d:menus.align#left": I18nKey.configAlignLeft,
+	"pio-live2d:menus.align#right": I18nKey.configAlignRight,
 };
 
 export function rangeFor(fileKey: string, path: string): RangeSpec | undefined {
