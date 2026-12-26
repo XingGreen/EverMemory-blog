@@ -1,15 +1,20 @@
 <script lang="ts">
+import { tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n, i18nComment } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
 import { normalizeConfigPath } from "@/utils/config-comments";
+import { fieldLabelForPath } from "@/utils/config-field-label";
 import AdminPage from "./AdminPage.svelte";
 import ConfigSaveBar, { type ConfigSaveBarProps } from "./ConfigSaveBar.svelte";
 import Select from "./Select.svelte";
 import SettingsEditor from "./SettingsEditor.svelte";
-import { resolveSections } from "./settingsSchema";
+import {
+	resolveSections,
+	sectionIdForPath,
+	useSectionTabs,
+} from "./settingsSchema";
 import PageHeader from "./ui/PageHeader.svelte";
 
 /** 交给 SettingsEditor 的配置项与加载状态（两者字段一一对应） */
@@ -97,7 +102,7 @@ function pushField(
 	const rawHint = hints[normalizeConfigPath(full)] ?? "";
 	out.push({
 		path: full,
-		label: configFieldLabel(path[path.length - 1]),
+		label: fieldLabelForPath(full, path[path.length - 1]),
 		hint: rawHint ? i18nComment(rawHint) : "",
 	});
 }
@@ -173,20 +178,42 @@ const fieldMatches = $derived.by(() => {
 		.slice(0, 12);
 });
 
-/* ── 章节导航 ──
-   长页（site 8 组、pio-live2d 7 组）滚过首屏后只剩字段，不知道自己在哪一段。
-   chips 只是加速入口：分组标题仍在正文里，隐藏 chips 也不丢信息。 */
+/* ── 章节导航：section 数达阈值时升级为页签切换，否则保持单页锚点滚动 ──
+   两者共用 resolveSections 一份结果，不新增第二套分类。 */
 let bodyEl = $state<HTMLElement | null>(null);
 let activeSection = $state("");
 
-/** 与表单同源的解析结果；分组的标题由 resolveSections 统一翻译 */
-const sectionChips = $derived.by(() => {
+/** 与表单同源的完整解析结果；分组的标题由 resolveSections 统一翻译 */
+const allSections = $derived.by(() => {
 	const data = editor.data;
 	if (!data || typeof data !== "object") return [];
-	return resolveSections(
-		editor.item.key,
-		data as Record<string, unknown>,
-	).filter((section) => section.title);
+	return resolveSections(editor.item.key, data as Record<string, unknown>);
+});
+
+/** section 多且都有标题时启用页签：一次只渲染一个 section，不再长页堆叠 */
+const tabMode = $derived(useSectionTabs(allSections));
+
+/** chips / 页签列表：页签模式含全部 section（bare 也要有页签），单页模式排除 bare */
+const sectionChips = $derived(
+	tabMode
+		? allSections
+		: allSections.filter((section) => section.title && !section.bare),
+);
+
+/**
+ * 传给 ConfigEditor 的当前 section：页签模式只挂载激活项，
+ * 单页模式传空串让编辑器渲染全部（滚动由锚点负责）。
+ */
+const activeSectionId = $derived(tabMode ? activeSection : "");
+
+/** 哪些 section 下有未保存字段：在页签上标小圆点，避免切页后漏看别的页的改动 */
+const dirtySectionIds = $derived.by(() => {
+	const ids = new Set<string>();
+	for (const path of editor.dirtyPaths) {
+		const id = sectionIdForPath(allSections, path);
+		if (id) ids.add(id);
+	}
+	return ids;
 });
 
 // 切换配置项后分组换了，高亮回到第一段（否则会停在上一页的 id 上）
@@ -196,7 +223,21 @@ $effect(() => {
 	if (!ids.includes(activeSection)) activeSection = ids[0];
 });
 
-/** 点 chips：把该分组滚到内容区顶部 */
+/** 从脏清单 / 字段搜索跳过来时，自动切到该字段所在的页签 */
+$effect(() => {
+	const path = editor.flashPath;
+	if (!path || !tabMode) return;
+	const id = sectionIdForPath(allSections, path);
+	if (id) activeSection = id;
+});
+
+/** 点页签：切换挂载的 section，并把滚动区复位到顶部 */
+function selectSection(id: string) {
+	activeSection = id;
+	bodyEl?.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/** 单页模式点 chips：把该分组滚到内容区顶部 */
 function scrollToSection(id: string) {
 	if (!bodyEl) return;
 	const target = bodyEl.querySelector<HTMLElement>(
@@ -212,9 +253,37 @@ function scrollToSection(id: string) {
 	activeSection = id;
 }
 
-/** 滚动时高亮「最后一个越过内容区顶部的分组」 */
+/** 窄屏下拉选项：加「分组 · 项名」前缀，避免 20+ 项平铺在一个下拉里难以区分 */
+const pickerOptions = $derived.by(() => {
+	if (!nav) return [];
+	return nav.tabs.map((tab) => {
+		const group = nav.groups.find((g) =>
+			g.items.some((item) => item.id === tab.id),
+		);
+		return {
+			value: tab.id,
+			label: group
+				? `${i18n(group.labelKey)} · ${i18n(tab.labelKey)}`
+				: i18n(tab.labelKey),
+		};
+	});
+});
+
+/** 字段搜索命中：先切到目标页签，等 DOM 挂载后再让宿主滚动 + 高亮 */
+async function jumpToField(path: string) {
+	if (tabMode) {
+		const id = sectionIdForPath(allSections, path);
+		if (id && id !== activeSection) {
+			activeSection = id;
+			await tick();
+		}
+	}
+	onJumpToField?.(path);
+}
+
+/** 滚动时高亮「最后一个越过内容区顶部的分组」；页签模式不需要滚动联动 */
 function updateActiveSection() {
-	if (!bodyEl) return;
+	if (!bodyEl || tabMode) return;
 	const top = bodyEl.getBoundingClientRect().top + 12;
 	let current = sectionChips[0]?.id ?? "";
 	for (const el of bodyEl.querySelectorAll<HTMLElement>(
@@ -238,6 +307,7 @@ function updateActiveSection() {
 		dirtyPaths={editor.dirtyPaths}
 		flashPath={editor.flashPath}
 		baseline={editor.baseline}
+		{activeSectionId}
 		onUpdate={editor.onUpdate}
 		onRetry={editor.onRetry}
 	/>
@@ -245,6 +315,45 @@ function updateActiveSection() {
 
 {#snippet saveBar()}
 	<ConfigSaveBar {...savebar} />
+{/snippet}
+
+{#snippet sectionNav()}
+	<!-- 章节导航：页签模式一次只渲染一个 section，单页模式仅作锚点加速入口 -->
+	{#if sectionChips.length > 1}
+		<nav
+			class="section-chips"
+			class:tabs={tabMode}
+			role={tabMode ? "tablist" : undefined}
+			aria-label={i18n(I18nKey.configSectionNav)}
+		>
+			{#each sectionChips as section (section.id)}
+				<button
+					type="button"
+					class="section-chip"
+					class:active={activeSection === section.id}
+					role={tabMode ? "tab" : undefined}
+					aria-selected={tabMode
+						? activeSection === section.id
+						: undefined}
+					aria-current={!tabMode && activeSection === section.id
+						? "location"
+						: undefined}
+					onclick={() =>
+						tabMode
+							? selectSection(section.id)
+							: scrollToSection(section.id)}
+				>
+					{section.title}
+					{#if dirtySectionIds.has(section.id)}
+						<span
+							class="section-chip-dot"
+							title={i18n(I18nKey.secretsUnsaved)}
+						></span>
+					{/if}
+				</button>
+			{/each}
+		</nav>
+	{/if}
 {/snippet}
 
 {#snippet searchBox(query: string, onQuery: (value: string) => void)}
@@ -344,32 +453,12 @@ function updateActiveSection() {
 						<Select
 							value={railNav.active}
 							ariaLabel={i18n(I18nKey.adminSettings)}
-							options={railNav.tabs.map((tab) => ({
-								value: tab.id,
-								label: i18n(tab.labelKey),
-							}))}
+							options={pickerOptions}
 							onChange={(v) => railNav.onSelect(v)}
 						/>
 					{/if}
 				</div>
-				<!-- 章节 chips：只做加速入口，正文里的分组标题才是唯一来源 -->
-				{#if sectionChips.length > 1}
-					<nav class="section-chips" aria-label={i18n(I18nKey.configSectionNav)}>
-						{#each sectionChips as section (section.id)}
-							<button
-								type="button"
-								class="section-chip"
-								class:active={activeSection === section.id}
-								aria-current={activeSection === section.id
-									? "location"
-									: undefined}
-								onclick={() => scrollToSection(section.id)}
-							>
-								{section.title}
-							</button>
-						{/each}
-					</nav>
-				{/if}
+				{@render sectionNav()}
 				<div
 					class="settings-body"
 					bind:this={bodyEl}
@@ -388,7 +477,7 @@ function updateActiveSection() {
 								<button
 									type="button"
 									class="field-result"
-									onclick={() => onJumpToField?.(field.path)}
+									onclick={() => void jumpToField(field.path)}
 								>
 									<span class="field-result-label">{field.label}</span>
 									<span class="field-result-path">{field.path}</span>
@@ -429,14 +518,16 @@ function updateActiveSection() {
 <style>
 	/* ── 工作区容器 ──
 	   与前台一致：页面底是 --page-bg，工作区是一张 card-base 卡片（--card-bg）。
-	   卡内不再套卡片——分组靠标题与间距分层，数组项用卡内次级表面（--btn-regular-bg）。
+	   分组靠标题与间距分层，数组项用卡内次级表面（--btn-regular-bg）。
 	   关键：必须有确定高度（height:100% + min-height:0），
 	   否则高度被内容撑开，.settings-body 的 flex:1 拿不到可分配空间，
 	   overflow-y:auto 失效，滚动会落到外层 .admin-content 上。 */
 	.settings-workspace {
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		/* 用视口变量而不是 100%：窄屏 .admin-content 是 flex 分配高度，
+		   百分比在 display: contents 链路里解析不到，页面会缩成内容高 */
+		height: var(--admin-viewport-h, calc(100vh - 3rem));
 		min-height: 0;
 		overflow: hidden;
 		padding: 0;
@@ -460,8 +551,9 @@ function updateActiveSection() {
 		scrollbar-gutter: stable;
 		display: flex;
 		flex-direction: column;
-		gap: 1.25rem;
-		padding: 1.5rem;
+		gap: 1rem;
+		/* 桌面 1.5rem，窄屏由 .admin-layout 把两个 token 收到 1rem */
+		padding: var(--admin-block-gap, 1.5rem) var(--admin-gutter, 1.5rem);
 	}
 
 	.settings-body > :global(*) {
@@ -471,7 +563,7 @@ function updateActiveSection() {
 	.settings-rail {
 		display: flex;
 		flex-direction: column;
-		gap: 0.125rem;
+		gap: 0.25rem;
 		width: 13.5rem;
 		flex-shrink: 0;
 		padding: 0.75rem 0.75rem 1rem var(--admin-gutter, 1.5rem);
@@ -502,11 +594,11 @@ function updateActiveSection() {
 		align-items: center;
 		gap: 0.5rem;
 		margin-bottom: 0.75rem;
-		padding: 0.375rem 0.625rem;
-		border: 1px solid transparent;
+		padding: 0.5rem 0.5rem;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		background: var(--admin-input-bg);
-		transition: background-color 0.15s;
+		transition: background-color 0.15s, border-color 0.15s;
 	}
 
 	.settings-rail-search:hover {
@@ -514,7 +606,7 @@ function updateActiveSection() {
 	}
 
 	.settings-rail-search:focus-within {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 
@@ -563,7 +655,7 @@ function updateActiveSection() {
 		position: sticky;
 		top: 0;
 		z-index: 1;
-		margin: 0.625rem 0 0.1875rem;
+		margin: 0.5rem 0 0.25rem;
 		padding: 0.25rem 0.5rem;
 		background: var(--admin-inset-surface);
 		-webkit-backdrop-filter: var(--admin-inset-blur);
@@ -588,9 +680,9 @@ function updateActiveSection() {
 	.settings-rail-item {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.5rem;
 		width: 100%;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: none;
 		border-radius: var(--radius-xl);
 		background: none;
@@ -612,6 +704,9 @@ function updateActiveSection() {
 
 	.settings-rail-item.active {
 		background: color-mix(in oklab, var(--primary) 18%, transparent);
+		/* 选中态与主侧栏 .nav-item.active 一致：主色文字 + 600 字重。
+		   亮色后台主色已压到 oklch(0.50)，在 18% 主色浅底上约 4.8:1；
+		   暗色 0.75 主色约 5.2:1，两主题都不必退回深墨色。 */
 		color: var(--primary);
 		font-weight: 600;
 	}
@@ -654,9 +749,10 @@ function updateActiveSection() {
 		min-height: 0;
 	}
 
-	/* ── 章节 chips ──
+	/* ── 章节导航 ──
 	   常驻在滚动区之上（不是 sticky 在滚动区内）：这样不必用负边距把底色
-	   铺到内容区留白上，滚动内容也不会从 chips 两侧的空隙里穿过。 */
+	   铺到内容区留白上，滚动内容也不会从 chips 两侧的空隙里穿过。
+	   页签模式（.tabs）贴合底部一条细线，明确「切换页面」而非锚点跳转。 */
 	.section-chips {
 		display: flex;
 		gap: 0.5rem;
@@ -665,6 +761,12 @@ function updateActiveSection() {
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 		scrollbar-width: none;
+	}
+
+	.section-chips.tabs {
+		gap: 0.25rem;
+		padding-bottom: 0;
+		border-bottom: 1px solid var(--line-divider);
 	}
 
 	.section-chips::-webkit-scrollbar {
@@ -679,7 +781,7 @@ function updateActiveSection() {
 		background: var(--card-bg);
 		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-body, 0.875rem);
 		font-weight: 500;
 		white-space: nowrap;
 		cursor: pointer;
@@ -698,13 +800,42 @@ function updateActiveSection() {
 	.section-chip.active {
 		background: color-mix(in oklab, var(--primary) 18%, transparent);
 		border-color: color-mix(in oklab, var(--primary) 35%, transparent);
-		color: var(--primary);
+		color: var(--deep-text);
 		font-weight: 600;
+	}
+
+	/* 页签：去掉胶囊描边，选中态用底部主色条表达「当前页」 */
+	.section-chips.tabs .section-chip {
+		border: none;
+		border-bottom: 2px solid transparent;
+		border-radius: 0;
+		background: none;
+		padding: 0.5rem 0.75rem;
+	}
+
+	.section-chips.tabs .section-chip:hover {
+		background: var(--btn-regular-bg);
+	}
+
+	.section-chips.tabs .section-chip.active {
+		background: none;
+		border-bottom-color: var(--primary);
 	}
 
 	.section-chip:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
+	}
+
+	/* 页签未保存圆点：提示其它页签也有未保存改动，避免切页后漏存 */
+	.section-chip-dot {
+		display: inline-block;
+		width: 0.375rem;
+		height: 0.375rem;
+		margin-left: 0.5rem;
+		vertical-align: middle;
+		border-radius: 50%;
+		background: var(--primary);
 	}
 
 	/* 窄屏：竖排导航收起，换成一个下拉（一行放不下 20 多项，也不该横滑找） */
@@ -732,7 +863,7 @@ function updateActiveSection() {
 		.picker-results {
 			display: flex;
 			flex-direction: column;
-			gap: 0.125rem;
+			gap: 0.25rem;
 			max-height: 50vh;
 			overflow-y: auto;
 			overscroll-behavior: contain;
@@ -744,7 +875,7 @@ function updateActiveSection() {
 	.settings-remote-banner {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.5rem;
 		padding: 0.75rem 1rem;
 		margin-bottom: 1rem;
 		border-radius: 0.75rem;

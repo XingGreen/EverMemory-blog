@@ -43,7 +43,9 @@ async function load() {
 	if (loaded) return;
 	loading = true;
 	try {
-		const res = await fetch("/api/admin/media/?root=posts&sort=mtime", { cache: "no-store" });
+		const res = await fetch("/api/admin/media/?root=posts&sort=mtime", {
+			cache: "no-store",
+		});
 		const data = await res.json();
 		if (data.success) items = data.items ?? [];
 		loaded = true;
@@ -65,7 +67,7 @@ function onKeydown(event: KeyboardEvent) {
 
 {#if open}
 	<div
-		class="picker-overlay"
+		class="picker-overlay ui-modal-overlay"
 		role="presentation"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) onClose();
@@ -111,20 +113,7 @@ function onKeydown(event: KeyboardEvent) {
 {/if}
 
 <style>
-	.picker-overlay {
-		position: fixed;
-		inset: 0;
-		/* 与 ConfirmDialog 同层：都在内容编辑弹窗之上 */
-		z-index: 12000;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
-	}
-
+	/* 遮罩走 ui-modal-overlay 基座；卡片表面/宽度按选择器自身规格保留 */
 	.picker-modal {
 		display: flex;
 		flex-direction: column;

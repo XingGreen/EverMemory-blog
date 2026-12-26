@@ -741,7 +741,7 @@ $effect(() => {
 									: i18n(I18nKey.taxonomyNoPosts)}
 							</p>
 							{#if postSearch.trim()}
-								<button type="button" onclick={clearPostSearch}>
+								<button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" onclick={clearPostSearch}>
 									{i18n(I18nKey.taxonomyClearFilters)}
 								</button>
 							{:else}
@@ -792,7 +792,7 @@ $effect(() => {
 
 {#if dialogMode}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="dialog"
 		aria-modal="true"
 		tabindex="-1"
@@ -805,7 +805,7 @@ $effect(() => {
 	>
 		<div class="modal-card card-base">
 			<div class="modal-head">
-				<h3>
+				<h3 class="ui-modal-title">
 					{dialogMode === "create"
 						? i18n(I18nKey.taxonomyCreateTitle)
 						: dialogMode === "edit"
@@ -835,7 +835,7 @@ $effect(() => {
 				{#if dialogError}
 					<p class="modal-error">{dialogError}</p>
 				{/if}
-				<div class="modal-actions">
+				<div class="modal-actions ui-modal-footer">
 					<button
 						class="ui-btn ui-btn-soft"
 						type="button"
@@ -877,10 +877,10 @@ $effect(() => {
 					{#if dialogError}
 						<p class="modal-error">{dialogError}</p>
 					{/if}
-					<div class="modal-actions">
+					<div class="modal-actions ui-modal-footer">
 						{#if dialogMode === "edit"}
 							<button
-								class="modal-delete"
+								class="ui-btn ui-btn-ghost danger modal-delete"
 								type="button"
 								disabled={dialogBusy}
 								onclick={() => openDelete(dialogOriginal)}
@@ -915,7 +915,7 @@ $effect(() => {
 <!-- 删除确认：叠加在主弹窗之上，不替换它（取消后原弹窗仍在，可继续改名/新建） -->
 {#if deleteTarget}
 	<div
-		class="modal-overlay is-stacked"
+		class="modal-overlay is-stacked ui-modal-overlay"
 		role="dialog"
 		aria-modal="true"
 		tabindex="-1"
@@ -928,7 +928,7 @@ $effect(() => {
 	>
 		<div class="modal-card card-base">
 			<div class="modal-head">
-				<h3>{i18n(I18nKey.taxonomyDeleteTitle)}</h3>
+				<h3 class="ui-modal-title">{i18n(I18nKey.taxonomyDeleteTitle)}</h3>
 			</div>
 			<p class="modal-desc">
 				{i18n(I18nKey.taxonomyDeleteConfirm)
@@ -938,7 +938,7 @@ $effect(() => {
 			{#if deleteError}
 				<p class="modal-error">{deleteError}</p>
 			{/if}
-			<div class="dialog-actions">
+			<div class="dialog-actions ui-modal-footer">
 				<button
 					class="ui-btn ui-btn-soft"
 					type="button"
@@ -1217,11 +1217,11 @@ $effect(() => {
 		min-width: 0;
 		min-height: calc(42 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		background: var(--admin-input-bg);
 		color: var(--content-meta);
-		transition: background-color 150ms;
+		transition: background-color 150ms, border-color 150ms;
 	}
 
 	.taxonomy-search:hover {
@@ -1265,7 +1265,7 @@ $effect(() => {
 	}
 
 	.taxonomy-search:focus-within {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 
@@ -1286,14 +1286,14 @@ $effect(() => {
 	.taxonomy-sort-trigger {
 		min-height: calc(42 * var(--tx-unit));
 		padding: 0 calc(12 * var(--tx-unit));
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		color: var(--deep-text);
 		background: var(--admin-input-bg);
 		font-family: inherit;
 		font-size: calc(14 * var(--tx-unit));
 		cursor: pointer;
-		transition: background-color 0.15s;
+		transition: background-color 0.15s, border-color 0.15s;
 	}
 
 	.taxonomy-sort-trigger:hover {
@@ -1301,7 +1301,7 @@ $effect(() => {
 	}
 
 	.taxonomy-sort-trigger:focus {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 		outline: none;
 	}
@@ -1497,7 +1497,7 @@ $effect(() => {
 		text-align: center;
 	}
 
-	.taxonomy-empty :is(button, a) {
+	.taxonomy-empty a {
 		color: var(--primary);
 	}
 
@@ -1517,17 +1517,9 @@ $effect(() => {
 	}
 
 	/* ── 弹窗 ── */
+	/* 遮罩基座走 ui-modal-overlay；主弹窗 9999、删除确认叠加层 10000 */
 	.modal-overlay {
-		position: fixed;
-		inset: 0;
 		z-index: 9999;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
 	}
 
 	/* 叠加层：删除确认盖在主弹窗之上，主弹窗保持打开 */
@@ -1536,17 +1528,8 @@ $effect(() => {
 		background: rgb(0 0 0 / 0.38);
 	}
 
-	/* 弹窗内按钮按参考 .fuwari-btn-regular 的规格（0.5rem 1rem / 0.875rem） */
 	.dialog-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 		margin-top: 1rem;
-	}
-
-	.dialog-actions :global(.ui-btn) {
-		padding: 0.5rem 1rem;
-		font-size: var(--admin-fs-body, 0.875rem);
 	}
 
 	.modal-card {
@@ -1565,31 +1548,6 @@ $effect(() => {
 		align-items: center;
 		justify-content: space-between;
 		margin-bottom: 1rem;
-	}
-
-	.modal-head h3 {
-		font-size: var(--admin-fs-item, 1.0625rem);
-		font-weight: 600;
-		color: var(--deep-text);
-	}
-
-	.modal-close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 2rem;
-		height: 2rem;
-		padding: 0;
-		border: none;
-		border-radius: 6px;
-		background: transparent;
-		color: var(--content-meta);
-		cursor: pointer;
-	}
-
-	.modal-close:hover {
-		background: var(--btn-plain-bg-hover);
-		color: var(--deep-text);
 	}
 
 	.modal-desc {
@@ -1622,47 +1580,14 @@ $effect(() => {
 	}
 
 	.modal-actions {
-		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		justify-content: flex-end;
 	}
 
+	/* 危险动作退到操作栏左侧：只做布局对齐，尺寸/配色/字重走 ui-btn-ghost.danger */
 	.modal-delete {
 		margin-right: auto;
-		/* 之前 padding 只有上下，左右为 0 → 实测按钮宽仅 26px（与文字等宽），
-		   文字紧贴边缘看着像溢出。补左右内边距，再用负外边距抵消，
-		   保证文字左缘仍与弹窗内容对齐。 */
-		padding: 0.5rem 0.75rem;
-		margin-left: -0.75rem;
-		border: none;
-		background: transparent;
-		color: var(--destructive);
-		font-size: var(--admin-fs-meta, 0.8125rem);
-		font-family: inherit;
-		cursor: pointer;
-		opacity: 0.85;
-		transition: opacity 0.15s ease;
-	}
-
-	.modal-delete:hover:not(:disabled) {
-		opacity: 1;
-	}
-
-	.modal-delete:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
-	}
-
-	.ui-btn.danger {
-		background: var(--destructive);
-		color: var(--primary-foreground);
-	}
-
-	/* 危险按钮的 hover 必须留在红色系：原先没有这条规则，会继承
-	   .ui-btn-primary 的主色 hover，鼠标移上去变成主题色，语义完全跑偏 */
-	.ui-btn.danger:hover:not(:disabled) {
-		background: color-mix(in oklab, var(--destructive) 84%, black);
+		margin-left: -1rem;
 	}
 
 	@media (max-width: 900px) {

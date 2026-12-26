@@ -1,9 +1,10 @@
 ---
 import SetupPage from "@/components/setup/SetupPage.svelte";
-import AdminLayout from "@/layouts/AdminLayout.astro";
-import { canBootstrap } from "@/utils/bootstrap-mode";
-import { resolveAdminLogo } from "@/utils/admin-logo";
 import { hasIcon } from "@/constants/icons";
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { resolveAdminLogo } from "@/utils/admin-logo";
+import { canBootstrap } from "@/utils/bootstrap-mode";
+import { resolveLogoKind } from "@/utils/logo-utils";
 
 // 首次引导：无会话的独立入口，与 /admin/env/ 彻底分开。
 // 只在本机、必填项未齐、非生产时可见；一旦不需要引导，服务端直接送登录页，
@@ -19,7 +20,7 @@ const description = "首次配置控制面板所需的密钥";
 const logo = await resolveAdminLogo();
 // 图标型 Logo 必须在打包集合内，否则渲染成占位圆圈（LOGO 丢失）
 const logoValue =
-	logo.type === "icon" && !hasIcon(logo.value)
+	resolveLogoKind(logo.value) === "icon" && !hasIcon(logo.value)
 		? "material-symbols:home"
 		: logo.value;
 ---

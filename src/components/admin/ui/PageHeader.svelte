@@ -31,7 +31,7 @@ let {
 } = $props();
 </script>
 
-<header class="page-header" class:dense class:bordered>
+<header class="page-header" class:dense class:bordered class:bare={!rail && !actions}>
 	<div class="page-header-title">
 		<h1>{title}</h1>
 		{#if meta}
@@ -60,6 +60,8 @@ let {
 		align-items: center;
 		gap: 1.5rem;
 		flex-shrink: 0;
+		/* 纵向 1.25rem(20px) 超出后台 4/8/12/16/24/32 间距闭合集：沿用页头既有高度，
+		   横向才走 --admin-gutter(24px)；改为 16/24 会牵动所有后台页的首屏高度，暂不吸附。 */
 		padding: 1.25rem var(--admin-gutter, 1.5rem);
 	}
 
@@ -131,7 +133,7 @@ let {
 		.page-header {
 			flex-wrap: wrap;
 			gap: 0.75rem 1rem;
-			padding: 0.75rem 1.125rem;
+			padding: 0.75rem var(--admin-gutter, 16px);
 		}
 
 		.page-header-title {
@@ -149,6 +151,12 @@ let {
 		.page-header-actions {
 			order: 2;
 			flex: 1 1 100%;
+		}
+
+		/* 既没有轨道也没有操作时，页头只剩一圈内距和一条细线。顶栏已经带着页名，
+		   这条空条不再占高度，也不再画第二条线。 */
+		.page-header.bare {
+			display: none;
 		}
 	}
 </style>

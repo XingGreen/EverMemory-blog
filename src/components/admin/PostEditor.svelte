@@ -2118,7 +2118,7 @@ $effect(() => {
 		<!-- 顶栏按样张的发布工作流组织：身份（返回/标题/路径）在左，
 		     状态在中部，动作（预览/保存草稿/发布）在右。 -->
 		<div class="header-left">
-			<button class="editor-back" onclick={requestExit} aria-label={i18n(I18nKey.adminPostList)}>
+			<button class="ui-btn ui-btn-ghost editor-back" onclick={requestExit} aria-label={i18n(I18nKey.adminPostList)}>
 				<Icon icon="material-symbols:arrow-back" class="text-sm" />
 				<span>{i18n(I18nKey.adminPostList)}</span>
 			</button>
@@ -2137,7 +2137,7 @@ $effect(() => {
 			{/if}
 			<!-- 「导入文章」只在新建态出现 -->
 			{#if mode === "create" && onImport}
-				<button class="editor-import" onclick={() => importInput?.click()}>
+				<button class="ui-btn ui-btn-ghost editor-import" onclick={() => importInput?.click()}>
 					<Icon icon="material-symbols:upload" class="text-sm" />
 					{i18n(I18nKey.postImport)}
 				</button>
@@ -2246,7 +2246,7 @@ $effect(() => {
 			<!-- 面板开关：宽屏收放左右栏，窄屏开合抽屉。
 			     入口放在顶栏而不是栏里——栏收起来之后，栏内的按钮会跟着消失。 -->
 			<button
-				class="editor-text-btn"
+				class="ui-btn ui-btn-ghost editor-text-btn"
 				class:is-active={threeColumn ? !railLeftCollapsed : drawer === "info"}
 				aria-expanded={threeColumn ? !railLeftCollapsed : drawer === "info"}
 				onclick={() => (threeColumn ? toggleRail("left") : toggleDrawer("info"))}
@@ -2255,7 +2255,7 @@ $effect(() => {
 				{i18n(I18nKey.postBasicInfo)}
 			</button>
 			<button
-				class="editor-text-btn"
+				class="ui-btn ui-btn-ghost editor-text-btn"
 				class:is-active={threeColumn ? !railRightCollapsed : drawer === "toc"}
 				aria-expanded={threeColumn ? !railRightCollapsed : drawer === "toc"}
 				onclick={() => (threeColumn ? toggleRail("right") : toggleDrawer("toc"))}
@@ -2263,7 +2263,7 @@ $effect(() => {
 				<Icon icon="material-symbols:toc" class="text-sm" />
 				{i18n(I18nKey.postToc)}
 			</button>
-			<!-- 顶栏动作沿用原有实现：历史版本、保存草稿是 .editor-text-btn，发布是 .editor-top-btn.primary。
+			<!-- 顶栏动作统一走 ui-btn：历史版本、保存草稿是 ghost，发布是 primary。
 			     预览不在此重复出现——中栏的「预览」标签就是它。
 			     草稿本来就会自动落盘，这颗按钮给的是「现在就要确认它存下来了」的即时回执。 -->
 			{#if mode === "edit" && post?.slug}
@@ -2271,7 +2271,7 @@ $effect(() => {
 				     跳转前先把草稿刷到本地/云端并清脏，否则 beforeunload 会把这次主动导航
 				     当成「离开未保存页面」而弹提示。 -->
 				<button
-					class="editor-text-btn"
+					class="ui-btn ui-btn-ghost editor-text-btn"
 					onclick={async () => {
 						await flushAutoSave();
 						dirty = false;
@@ -2285,7 +2285,7 @@ $effect(() => {
 			{/if}
 			{#if mode === "edit"}
 				<button
-					class="editor-text-btn"
+					class="ui-btn ui-btn-ghost editor-text-btn"
 					onclick={() => void saveDraftNow()}
 					disabled={draftSaving}
 				>
@@ -2295,7 +2295,7 @@ $effect(() => {
 				</button>
 			{/if}
 			<button
-				class="editor-top-btn primary"
+				class="ui-btn ui-btn-primary editor-top-btn"
 				onclick={handlePublish}
 				disabled={isSaving}
 			>
@@ -2308,7 +2308,7 @@ $effect(() => {
 			</button>
 			{#if mode === "edit" && onDelete}
 				<button
-					class="editor-text-btn editor-more-btn"
+					class="ui-btn ui-btn-ghost editor-text-btn editor-more-btn"
 					bind:this={moreBtnEl}
 					aria-haspopup="menu"
 					aria-expanded={moreOpen}
@@ -2388,7 +2388,7 @@ $effect(() => {
 		<div class="content-load-error" role="alert">
 			<Icon icon="material-symbols:cloud-off-outline" />
 			<span>{contentLoadError}</span>
-			<button type="button" onclick={() => loadContent()}>{i18n(I18nKey.postRetry)}</button>
+			<button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" onclick={() => loadContent()}>{i18n(I18nKey.postRetry)}</button>
 		</div>
 	{/if}
 
@@ -2580,21 +2580,6 @@ $effect(() => {
 		min-width: 0;
 	}
 
-	.content-load-error button {
-		border: none;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		font-weight: 600;
-		text-decoration: underline;
-		cursor: pointer;
-		flex-shrink: 0;
-	}
-
-	.content-load-error button:hover {
-		color: color-mix(in srgb, var(--warning) 75%, var(--deep-text));
-	}
-
 	/* 工作区：单张卡片，header 与书写区同处其内，用一条分隔线区分。
 	   高度与左侧边栏同步：用 --admin-viewport-h（由 AdminDashboard 定义，
 	   已在 .admin-content 的 zoom 内做过反算），避免被放大 43px。
@@ -2735,40 +2720,6 @@ $effect(() => {
 		background: var(--primary);
 	}
 
-	/* 顶栏发布工作流：只有发布是实心主色 */
-	.editor-top-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		height: 2.25rem;
-		padding: 0 0.875rem;
-		border: 1px solid var(--line-divider);
-		border-radius: 8px;
-		background: transparent;
-		color: var(--deep-text);
-		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 500;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.editor-top-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg);
-	}
-	.editor-top-btn.primary {
-		background: var(--primary);
-		border-color: transparent;
-		color: var(--primary-foreground, #fff);
-		font-weight: 600;
-	}
-	.editor-top-btn.primary:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--primary) 86%, white);
-	}
-	.editor-top-btn:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
 	@media (max-width: 1023px) {
 		.header-doc-title,
 		.header-doc-path {
@@ -2880,39 +2831,7 @@ $effect(() => {
 		}
 	}
 
-	/* 左侧返回 / 导入 + 右侧文字按钮：共用无底色样式，hover 才浮现浅底（对齐参考 header 的层级）。
-	   「导入文章」与「返回」同级同形——它们都是顶栏的次要动作，
-	   另起一套样式只会让这一行出现两种次要按钮。 */
-	.editor-back,
-	.editor-import,
-	.editor-text-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		height: 2.75rem;
-		padding: 0 0.875rem;
-		border: none;
-		border-radius: 10px;
-		background: transparent;
-		color: var(--content-meta);
-		font-family: inherit;
-		font-size: 0.875rem;
-		font-weight: 500;
-		line-height: 1;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background-color 0.15s,
-			color 0.15s;
-	}
-
-	.editor-back:hover,
-	.editor-import:hover,
-	.editor-text-btn:hover {
-		background: var(--btn-regular-bg);
-		color: var(--btn-content);
-	}
-
+	/* 左侧返回 / 导入 + 右侧文字按钮：统一走 ui-btn-ghost，仅保留面板激活态 */
 	.editor-text-btn.is-active {
 		background: color-mix(in srgb, var(--primary) 14%, transparent);
 		color: var(--primary);
@@ -3269,13 +3188,6 @@ $effect(() => {
 		border-top: 1px solid var(--line-color);
 	}
 
-	/* footer 按钮对齐参考（fuwari-btn-regular h-9 rounded-lg px-4 text-sm） */
-	.drawer-foot .ui-btn {
-		height: 2.25rem;
-		padding: 0 1rem;
-		font-size: 0.875rem;
-	}
-
 	@media (max-width: 768px) {
 		/* 高度基准已由 .admin-layout 在窄屏把 --admin-viewport-h 改写为 100%
 		   （移动端多了 .mobile-topbar，按视口算会多出顶栏高度）。
@@ -3283,7 +3195,8 @@ $effect(() => {
 		.editor-shell {
 			height: 100%;
 			min-height: 0;
-			border-radius: var(--radius-large);
+			/* 窄屏圆角由外壳统一抹平（AdminDashboard 的 content-lock 规则），
+			   这里不再重复声明半径 */
 		}
 
 		.editor-header {
@@ -3291,7 +3204,7 @@ $effect(() => {
 			align-items: stretch;
 			gap: 0.75rem;
 			/* 顶栏在小屏不必留大内边距，省下的高度全给正文 */
-			padding: 0.875rem 1rem;
+			padding: 0.875rem var(--admin-gutter, 16px);
 		}
 
 		.editor-back {

@@ -1540,7 +1540,7 @@ function answerConfirm(ok: boolean) {
 		min-height: 2.625rem;
 		padding: 0 0.875rem;
 		background: var(--admin-input-bg);
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 	}
 

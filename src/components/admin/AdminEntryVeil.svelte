@@ -1,7 +1,8 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { siteConfig } from "@/config";
 import IntroSplash from "@/components/common/IntroSplash.svelte";
+import { siteConfig } from "@/config";
+import { isDirectImageSrc } from "@/utils/logo-utils";
 
 /**
  * 进入后台的开屏幕布。
@@ -34,14 +35,11 @@ const navLogo = siteConfig.navbar.logo;
 const resolvedType = $derived(logoType ?? navLogo?.type ?? "icon");
 const resolvedValue = $derived(logoValue ?? navLogo?.value ?? "");
 const resolvedAlt = $derived(logoAlt ?? navLogo?.alt ?? siteConfig.title);
-/* image/url 类型且值是绝对路径或外链时可直接当 src 用；
+/* 远程 / public 路径可直接当 src 用；
    src 目录的相对图片没经过 astro 优化拿不到 URL，交给 Icon 之外的 img 会 404，
-   因此只在值是 URL 形态时才传 src。 */
+   因此只在值是直接图片 URL 形态时才传 src。 */
 const resolvedSrc = $derived(
-	logoSrc ??
-		(resolvedType !== "icon" && /^(https?:|\/)/.test(resolvedValue)
-			? resolvedValue
-			: null),
+	logoSrc ?? (isDirectImageSrc(resolvedValue) ? resolvedValue : null),
 );
 
 /* 开屏动画总开关（2026-11-30 由 owner 要求暂时关闭）。

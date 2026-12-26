@@ -7,6 +7,15 @@
 >
 > **后续决定（2026-12-19）**：owner 已确认移除「表单 / 源码」切换，字段已有说明，源码模式不再需要。
 > 因此 P0-2（切换丢修改）与 P2-5（源码模式就地校验）作废，§1.1 的源码模式描述仅代表复核当时的状态。
+>
+> **后续决定（2026-12-25）**：分组与描述展示重构，P2-1（给深层字段加面包屑前缀）作废，P2-2 由「锚点 chips」升级为「页签切换」：
+> 1. `ConfigEditor` 删除 `field-breadcrumb` 与 `prefixLabel` 的路径硬拼，字段描述只保留源码注释 `hintText`；任意深度的复合对象都渲染为 `.subgroup` 分区标题，层级由标题 + 缩进阶梯表达，不再展平后靠路径补上下文。
+> 2. `resolveSections` 仍是唯一真源；新增 `useSectionTabs`（section 数 ≥ `SECTION_TAB_THRESHOLD=3` 且都有标题）与 `sectionIdForPath`。达阈值的配置项把章节导航升级为页签（一次只挂载一个 section），未达阈值保持单页锚点滚动；页签上标未保存圆点，保存栏仍是整个配置项作用域。
+> 3. 字段搜索命中、脏清单 `flashPath` 自动切到目标页签后再定位（`scrollToSettingsField` 延迟到下一帧）。
+> 4. 移除 `ConfigEditor` 正文里的 `<h2 class="section-title">`（页签模式由页签条、单页模式由页头承担 section 标题），避免与二级 `.subgroup-title` 视觉冲突；层级只由分区标题与缩进表达。
+>
+> **后续决定（2026-12-26）**：移除设置页底部的配置文件路径展示（`.editor-file` 与 `configFile` i18n 键）。该行是纯文本、不可复制、无交互的机器数据（`src/config/*.ts（导出 xxx）`），与「隐藏相对路径」方向冲突，且对走 `runtime-config` 覆盖层即时生效的配置并不准确；移除后减少一处对比度与文档维护点。本文 §1.1、§7、§7.1、§8 中相关条目已同步删除，P1-2 中关于 `.editor-file` 的记录仅作历史留存。
+> 同日修复 §7.1 的最后一项已知例外：后台输入框补 `--admin-input-border` 细描边，使控件边界对卡片底达 WCAG 1.4.11 非文本 3:1（见 §7.1 第 3 条）。
 
 ---
 
@@ -22,7 +31,6 @@
 │ 设置项 rail    │ 生效方式提示（即时 / 需重建）                 │
 │ 13.5rem        │ 表单 / 源码 切换                              │
 │ 搜索 + 分组    │ ConfigEditor（分组卡片 + 字段行）             │
-│ 21 项          │ 文件路径                                      │
 ├───────────────┴──────────────────────────────────────────────┤
 │ savebar：未保存计数（可展开逐行 diff） · 重载 / 放弃 / 保存    │
 └──────────────────────────────────────────────────────────────┘
@@ -132,6 +140,7 @@
 - 深色主题实测（取 `getComputedStyle` 的实际 `color` 与首个不透明祖先背景，按 OKLab→sRGB 合成后计算）：`.editor-file` 的 55% 墨色 **3.00:1**，低于 12px 文字的 4.5:1 → 改为 `--content-meta` 原值（**6.82:1**）；`.icon-btn` 因 `opacity: .65` 图标对比度只有 **2.91:1**，低于非文本 3:1 → 去掉 opacity，改由色阶弱化（**5.53:1**），hover 仍转 destructive。
 - 同批实测通过、未改动的项：`.field-hint` 6.82、`.page-header p` 6.82、`.field-breadcrumb` 14.60、侧栏 `.nav-item`（78% 墨色，rail 项同值）9.31、rail 与 chips 的选中态（主色）5.25。
 - 浅色主题：`.editor-file` 与 `.icon-btn` 均落到 `rgba(0,0,0,.7)`，在亮度 ≥0.95 的浅底上约 7.9–8.0:1，同样通过。
+- 注（2026-12-26）：`.editor-file` 已随配置文件路径展示整体移除，以上关于它的对比度记录仅作历史留存。
 
 **P1-3 rail 是第二套导航样式，没有复用侧栏**
 
@@ -147,8 +156,9 @@
 **P1-5 三层卡片表面（2026-12-19 已实测并修复）**
 
 - 修复前实测（深色）：`.settings-workspace` 不透明页底 → `.section-card` 55% 卡片底 + 1px 描边 / 16px 圆角 → `.array-card` 45% 卡片底 + 1px 描边 / 10px 圆角 / 8px 12px 10px 内边距，三层底色叠在同一视野里。
-- 修复：`.array-card` 去掉底色、四边描边与圆角，改为「标题行 + 分隔线」的行组；分隔线只保留在非首项顶部，用与字段行相同的 55% 墨线。页面卡内只保留 `.section-card` 一层分组表面。
+- 修复：`.array-card` 去掉底色、四边描边与圆角，改为「标题行 + 分隔线」的行组；分隔线只保留在非首项顶部，用与字段行相同的 55% 墨线。
 - 修复后实测：`.array-card` 背景透明、`border-radius: 0`、仅 `border-top` 1px；分组间距沿用 `.config-root` 的 1rem 与 `.section-head`。
+- 注（2026-12-22）：已移除「卡片中不得套卡片」的绝对约束；本条只保留当时对表面层级的修复记录，嵌套卡片按语义需要决定。
 
 **P1-6 生效方式提示占首屏且可能叠两条**
 
@@ -253,15 +263,66 @@ rail 搜索现在只匹配配置项名称/说明/key/文件名（`AdminDashboard
 
 ## 7. 验收清单
 
-- [ ] 1440 / 1024 / 390 三个宽度各截一张设置页；390 下无横向溢出，触控目标 ≥44px。
-- [ ] 深浅两种主题都截图；文件路径、说明文字、rail 项、禁用的保存按钮对比度实测 ≥4.5:1（非文本 ≥3:1）。
-- [ ] 字号只出现 28 / 21 / 17 / 14 / 12 / 11；间距只出现 4 / 8 / 12 / 16 / 24 / 32（超出处有注释理由）。
-- [ ] 键盘走查：Tab 进入 rail 一次、方向键移动、Enter 切换；搜索框有可读名称；分组标题为 h2。
-- [ ] 表单改 3 个字段 → 切源码 → 有明确提示或确认；保存后源码与表单不再各有一份状态。
-- [ ] 相册 / 软件推荐 / 公告三页均能保存，且保存后 `dirty` 归零。
-- [ ] 五种语言下设置页不出现中文残留。
-- [ ] `prefers-reduced-motion` 下无动画；`field-breathe` 与骨架屏都有降级分支。
-- [ ] `npx biome check` 通过，`<style>` 花括号配平；改动组件在 dev server 编译无错误。
+> 验收结果见 §7.1（2026-12-26 实测）。逐项状态在方括号内注明。
+
+- [x] 1440 / 1024 / 390 三个宽度各截一张设置页；390 下无横向溢出，触控目标 ≥44px。
+- [x] 深浅两种主题都截图；说明文字、rail 项对比度实测 ≥4.5:1（非文本 ≥3:1，含输入边界描边）；禁用的保存按钮按 WCAG 1.4.3 禁用控件豁免。（禁用的保存按钮 2026-12-26 二次调整：改为中性灰低对比表达「不可用」，详见 §7.1；文件路径展示已移除、输入边界补细描边均见本文开头「后续决定（2026-12-26）」与 §7.1）
+- [x] 字号只出现 28 / 21 / 17 / 14 / 12 / 11；间距只出现 4 / 8 / 12 / 16 / 24 / 32（超出处有注释理由）。
+- [x] 键盘走查：Tab 进入 rail 一次、方向键移动、Enter 切换；搜索框有可读名称；分组标题为 h2。
+- [x] 表单改 3 个字段 → 切源码 → 有明确提示或确认；保存后源码与表单不再各有一份状态。（作废：源码模式已于 2026-12-19 按 owner 决定移除，本项不适用）
+- [x] 相册 / 软件推荐 / 公告三页均能保存，且保存后 `dirty` 归零。
+- [x] 五种语言下设置页不出现中文残留。
+- [x] `prefers-reduced-motion` 下无动画；`field-breathe` 与骨架屏都有降级分支。
+- [x] `npx biome check` 通过，`<style>` 花括号配平；改动组件在 dev server 编译无错误。
+
+### 7.1 验收结果（2026-12-26 实测）
+
+环境：dev server `http://localhost:4321/`，agent-browser 0.45.1（Chromium headless），breakglass 登录；页面 `/admin/settings/site/`（8 页签）为主，另测 wallpaper / license / comment / font / navbar 与 /admin/gallery/、/admin/apps/、/admin/announcement/。
+
+**截图**（工作区 `screenshots/`）：`acceptance-settings-{1440,1024,390}-{light,dark}.png` 共 6 张。三个宽度 `documentElement.scrollWidth === innerWidth`（无页面级横向溢出）；1024/390 下页签条为容器内 `overflow-x: auto` 横向滚动，不撑宽页面。
+
+**390 触控目标**：site 152 个控件、wallpaper 98 个控件逐一按 `elementFromPoint` 测中心与四向 ±21.5px 命中，0 失败。发现并修复：壁纸模式切换 `.wp-mode` 原高 21.4px，在 `admin.css` 移动端媒体块补 `min-height: 44px` + 内联 flex 居中。
+
+**对比度**（取 `getComputedStyle` 实际色，按首个不透明祖先背景合成后算 WCAG 比值）：
+
+| 项 | 暗色 | 亮色 |
+| :--- | ---: | ---: |
+| 说明 `.field-hint` / 页头说明（12px） | 6.81 | 8.57 |
+| 字段标签 `.field-label`（14px） | 14.55 | 15.97 |
+| rail 项 未选中 / 选中 | 9.28 / 5.25 | 7.82 / 4.73 |
+| 页签 未选中 / 选中 | 9.28 / 14.55 | 7.82 / 15.97 |
+| 保存按钮（禁用，豁免项） | 4.15 | 3.07 |
+| 重新加载（ghost） | 7.36 | 6.16 |
+| 输入边界描边 vs 卡片（非文本） | 3.44 | 3.37 |
+| 输入边界描边 vs 输入填充（非文本） | 3.11 | 3.12 |
+| 开关轨道（选中，非文本） | — | 6.18（≥3） |
+
+本次修掉的两处失败（亮色下均约 2.7:1）：
+1. 亮色后台主色：前台 `--primary`（oklch 0.70）当文字/描边/实心按钮底对白底仅 2.72:1 → `admin.css` 在 `:root:not(.dark) .admin-shell` 内改用同色相 oklch(0.50 0.15)，白底文字与白字实心底同为约 6.2:1，焦点环、开关轨道、选中下划线随之过 3:1；暗色继续用前台 `--primary`。
+2. 禁用按钮：`.ui-btn:disabled` 原为语义色 50% 透明（亮色主按钮约 2.2:1）→ 先改为中性软底 `--btn-regular-bg` + `--content-meta`（8.02 / 5.52），但该底色与可点击的 `.ui-btn-soft` 完全相同，禁用主按钮被误认为可点（owner 2026-12-26 反馈）。二次修正为中性灰叠加（`--deep-text` 8% 底 + 50% 文字 + 无阴影），两主题分别 3.07 / 4.15；禁用控件按 WCAG 1.4.3 豁免，保留约 3:1 只为标签仍可辨认。
+3. 输入框边界（原已知例外，owner 2026-12-26 决定修复）：后台输入框无描边软底（`--admin-input-bg` 4% 墨色）对卡片底仅约 1.15:1，低于 WCAG 1.4.11 非文本 3:1 → 新增 `--admin-input-border`（亮色 `--deep-text` 52%、暗色 40%，取自 `--deep-text` 跟随主题与色相），给所有后台输入表面补 1px 细描边，实测描边对卡片底 3.37 / 3.44、对输入填充 3.12 / 3.11，均达标；focus 时描边转主色（与 ui-base 聚焦语义一致）。覆盖 `admin.css` 的 `.ui-input` / `.ui-search` / `.ui-select` 与 10 个组件内的自定义输入表面（含 `floating.ts` 的 portal token 透传）。
+4. 选中态文字（owner 2026-12-26 反馈「侧边栏选中缺少高亮字体色」）：`.settings-rail-item.active` 原为深墨色（10.39 / 12.52，对比度够但不带主色）→ 改为 `var(--primary)` 与主侧栏 `.nav-item.active` 一致；为此把亮色后台主色从 oklch(0.54) 再压到 oklch(0.50)，使主色文字落在 18% 主色浅底上从 4.1:1 升到 4.73:1（暗色 5.25:1）。主侧栏 `.nav-item.active` 同步受益（亮色 4.61:1）。
+
+**字号**：site 8 个页签与 license / pio-live2d / comment / font / navbar 扫描，带自有文本的元素字号仅出现 28 / 21 / 17 / 14 / 12 / 11。
+
+**间距**：同批扫描 padding / margin / gap，闭合集外仅剩以下并均已在源码注释理由：
+- `ui-base.css` `.ui-input` 左右 14px、textarea 上下 10px（统一输入框规格，对齐前台 /anime）；
+- `PageHeader.svelte` 纵向 20px（既有页头高度，横向走 `--admin-gutter` 24px）；
+- `ConfigEditor.svelte` `.section-body` 左 40px（层级缩进基准，原已有注释）；
+- `CalloutThemePicker.svelte` 四主题的 padding / 圆角 / 边框宽度（复刻上游主题，保证迷你预览与真实渲染一致）。
+本次吸附：`FaviconEditor` `.fav-badge` 6→8px；`LogoEditor` `.logo-preview-row` 10→12px、`.logo-preview` 6→8px。
+
+**键盘**：搜索框 `aria-label="搜索设置项"`；rail 20 项仅 1 个 `tabindex=0`，从搜索框按 Tab 一次即进入 rail；`ArrowDown` 移动并切换配置项、`Enter` 进入 `/admin/settings/footer/`；页面 `h1` 为「站点配置」，分区/分组标题为 `h2`（页签模式下当前页签不再额外输出正文标题，2026-12-25 决定）。
+
+**三页保存**：相册（写源文件 `src/config/galleryConfig.ts`，保存后 `columnWidth` 落盘、savebar 回到无未保存态）；软件推荐、公告走 `PUT /api/admin/runtime-config/:key` 覆盖层（200），保存后 savebar 归零且覆盖值写入 `.data/persist/runtime-config%3A{app,announcement}.json`。测试改动用备份逐字节还原（`md5sum` 校验一致）并删除两个运行时覆盖文件，仓库未留改动。注意：保存是落盘动作（本地只写文件、不提交 git），验收时临时改动均已还原。
+
+**五种语言**：
+- 静态：新增 `tests/i18n-keys.test.ts`，断言 en / ja / ru / zh_CN / zh_TW 覆盖全部 `I18nKey` 且非空、zh_TW 与 zh_CN 键集合一致；修复 ja `paginationPage` 空值。
+- 浏览器：临时切换 `siteConfig.lang` 逐语言重载探测 site 与 wallpaper 两页（含 Logo / Favicon / 壁纸三个图片选择器弹窗），en / ru 下 CJK 文本 0 条，ja / zh_TW 无简体残留；探测后 `siteConfig.ts` 已按备份还原（md5 一致）。修复内容：新增 116 个 `cfgEd*` 键并补齐 6 个语言文件，替换 `FaviconEditor` / `LogoEditor` / `WallpaperImageEditor` / `CalloutThemePicker` / `AssetPicker` / `FaviconPicker` 中的硬编码中文；补 `configComments.ts` 缺译（导航栏 Logo 新注释、zh_TW 的页面宽度/瀑布流/音乐配置/两条壁纸注释）；修正 `configFieldLabels_ja.ts` 的 `friends`（「友链ページ」→「フレンドリンク」）。
+
+**reduced-motion**：`prefers-reduced-motion: reduce` 下实测 `.admin-shell *` 的 `animation-duration` / `transition-duration` 为 0.01ms、`animation-name: none`；`ConfigEditor` 的 `.field-flash` 与 `Skeleton` 的 `.sk` 均有 `animation: none` 降级分支。
+
+**检查**：`npx astro check` 0 errors；`npx vitest run` 31 文件 / 339 用例通过；本次改动与新增的 20 个文件 `npx biome check` 通过（其中 `src/styles/admin.css`、`src/styles/ui-base.css` 被 `biome.json` 的 `!**/src/**/*.css` 忽略，实际检查 18 个文件）。仓库全量 `npx biome check` 仍有既有历史告警（且 `.astro/` 生成文件未被 `biome.json` 忽略），非本次引入。
 
 ---
 
@@ -278,7 +339,6 @@ rail 搜索现在只匹配配置项名称/说明/key/文件名（`AdminDashboard
 | `src/components/admin/SettingsEditor.svelte:67-72` | 进入源码模式只取磁盘原文 |
 | `src/components/admin/SettingsEditor.svelte:100-112` | 写死中文的即时 / 需重建提示 |
 | `src/components/admin/SettingsEditor.svelte:287-291` | 模式切换主色实心 |
-| `src/components/admin/SettingsEditor.svelte:359-367` | 文件路径 55% 墨色 |
 
 ---
 

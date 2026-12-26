@@ -1,10 +1,35 @@
 import { backgroundWallpaper } from "../config";
+import type { WallpaperSource } from "../types/backgroundWallpaper";
 
-// 将单个值或数组统一为数组
-const toArray = (src: string | string[] | undefined): string[] => {
+/** 把 string / string[] / { fixed, images } 统一归一化为图片数组 */
+export const normalizeSource = (src: WallpaperSource | undefined): string[] => {
 	if (!src) return [];
+	if (typeof src === "string") return [src];
 	if (Array.isArray(src)) return src;
-	return [src];
+	if (src.fixed) return [src.fixed];
+	return src.images ?? [];
+};
+
+// 类型守卫函数：区分「按端分别配置」与「单一来源」
+export const isBannerSrcObject = (
+	src:
+		| WallpaperSource
+		| {
+				desktop?: WallpaperSource;
+				mobile?: WallpaperSource;
+				playerUrl?: string | string[];
+		  },
+): src is {
+	desktop?: WallpaperSource;
+	mobile?: WallpaperSource;
+	playerUrl?: string | string[];
+} => {
+	return (
+		typeof src === "object" &&
+		src !== null &&
+		!Array.isArray(src) &&
+		("desktop" in src || "mobile" in src || "playerUrl" in src)
+	);
 };
 
 // 背景图片处理工具函数
@@ -12,46 +37,22 @@ const toArray = (src: string | string[] | undefined): string[] => {
 export const getBackgroundImages = () => {
 	const bgSrc = backgroundWallpaper.src;
 
-	if (
-		typeof bgSrc === "object" &&
-		bgSrc !== null &&
-		!Array.isArray(bgSrc) &&
-		("desktop" in bgSrc || "mobile" in bgSrc)
-	) {
-		const srcObj = bgSrc as {
-			desktop?: string | string[];
-			mobile?: string | string[];
-		};
-		const desktopImages = toArray(srcObj.desktop);
-		const mobileImages = toArray(srcObj.mobile);
+	if (isBannerSrcObject(bgSrc)) {
+		const desktopImages = normalizeSource(bgSrc.desktop);
+		const mobileImages = normalizeSource(bgSrc.mobile);
 		return {
 			desktop: desktopImages.length > 0 ? desktopImages : mobileImages,
 			mobile: mobileImages.length > 0 ? mobileImages : desktopImages,
 			isMultiple: desktopImages.length > 1 || mobileImages.length > 1,
 		};
 	}
-	// 如果是字符串或数组，同时用于桌面端和移动端
-	const images = toArray(bgSrc as string | string[]);
+	// 如果是单一来源（字符串 / 数组 / { fixed, images }），同时用于桌面端和移动端
+	const images = normalizeSource(bgSrc as WallpaperSource);
 	return {
 		desktop: images,
 		mobile: images,
 		isMultiple: images.length > 1,
 	};
-};
-
-// 类型守卫函数
-export const isBannerSrcObject = (
-	src:
-		| string
-		| string[]
-		| { desktop?: string | string[]; mobile?: string | string[] },
-): src is { desktop?: string | string[]; mobile?: string | string[] } => {
-	return (
-		typeof src === "object" &&
-		src !== null &&
-		!Array.isArray(src) &&
-		("desktop" in src || "mobile" in src)
-	);
 };
 
 // 获取默认背景图片（返回第一张，用于 SEO 等场景）

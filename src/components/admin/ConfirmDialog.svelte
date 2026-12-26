@@ -78,7 +78,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 {#if open}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="presentation"
 		use:portalToBody
 		onclick={(e) => {
@@ -86,7 +86,7 @@ function handleKeydown(e: KeyboardEvent) {
 		}}
 	>
 		<div
-			class="modal-content"
+			class="modal-content ui-modal-card"
 			class:wide
 			role="alertdialog"
 			aria-modal="true"
@@ -99,10 +99,10 @@ function handleKeydown(e: KeyboardEvent) {
 				<Icon {icon} class="modal-icon" aria-hidden="true" />
 			{/if}
 			<div class="modal-header">
-				<h2 id="confirm-dialog-title">{title}</h2>
+				<h2 id="confirm-dialog-title" class="ui-modal-title">{title}</h2>
 				{#if onTertiary}
 					<button
-						class="close-btn"
+						class="close-btn ui-modal-close"
 						type="button"
 						onclick={onTertiary}
 						aria-label={i18n(I18nKey.announcementClose)}
@@ -125,7 +125,7 @@ function handleKeydown(e: KeyboardEvent) {
 			{/if}
 
 			{#if (confirmText && onConfirm) || (cancelText && onCancel) || (tertiaryText && onTertiary)}
-				<div class="modal-footer">
+				<div class="modal-footer ui-modal-footer">
 					{#if tertiaryText && onTertiary}
 						<button class="ui-btn ui-btn-ghost" type="button" onclick={onTertiary}>
 							{tertiaryText}
@@ -154,21 +154,8 @@ function handleKeydown(e: KeyboardEvent) {
 {/if}
 
 <style>
+	/* 遮罩/卡片表面/标题/关闭钮/操作栏走 ui-modal-* 基座；这里只留尺寸、纵排与动画 */
 	.modal-overlay {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		/* 高于内容编辑弹窗（10000）：确认框是被它触发的，必须盖在它上面 */
-		z-index: 12000;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
 		animation: fadeIn 0.2s ease-out;
 	}
 
@@ -189,10 +176,6 @@ function handleKeydown(e: KeyboardEvent) {
 		max-height: min(85vh, 900px);
 		display: flex;
 		flex-direction: column;
-		background: var(--float-panel-bg);
-		border-radius: var(--radius-large);
-		box-shadow: var(--shadow-card-hover);
-		overflow: hidden;
 		animation: slideIn 0.3s ease-out;
 	}
 
@@ -231,29 +214,7 @@ function handleKeydown(e: KeyboardEvent) {
 	}
 
 	.close-btn {
-		display: grid;
-		place-items: center;
-		width: 1.75rem;
-		height: 1.75rem;
 		margin: -0.25rem -0.25rem 0 0;
-		border: none;
-		border-radius: 0.375rem;
-		background: transparent;
-		color: var(--content-meta);
-		cursor: pointer;
-		flex-shrink: 0;
-	}
-
-	.close-btn:hover {
-		background: var(--btn-plain-bg-hover);
-		color: var(--deep-text);
-	}
-
-	.modal-header h2 {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 600;
-		color: var(--deep-text);
 	}
 
 	.modal-body {
@@ -278,20 +239,7 @@ function handleKeydown(e: KeyboardEvent) {
 		color: var(--content-meta);
 	}
 
-	/* 项目没有 ui-btn-danger：破坏性操作在这里覆盖主按钮配色 */
-	.ui-btn.danger {
-		background: var(--destructive, #d33);
-		color: #fff;
-	}
-
-	.ui-btn.danger:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--destructive, #d33) 85%, #000);
-	}
-
 	.modal-footer {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 		padding: 0 1.5rem 1.5rem;
 		flex-shrink: 0;
 	}

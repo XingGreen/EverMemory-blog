@@ -11,24 +11,29 @@
  * 这里是「目录级」操作，供媒体库页使用。职责不重叠。
  */
 
+import { getCollection } from "astro:content";
 import fs from "node:fs";
 import path from "node:path";
-import { imageSize } from "@/utils/image-size";
-import { getCollection } from "astro:content";
 import { requireAuth } from "@/utils/auth";
 import { IS_PROD_BUILD } from "@/utils/env";
+import { imageSize } from "@/utils/image-size";
 
 export const prerender = false;
 
-/** 媒体库管理的两个根；相对仓库根 */
+/** 媒体库管理的三个根；相对仓库根
+ *  - posts：文章配图
+ *  - public：站点静态资源（含 favicon）
+ *  - assets：src 主图片资源库（壁纸 / 头像 / 封面 / Logo，走 Astro 构建优化）
+ */
 const ROOTS = {
 	posts: "src/content/posts/images",
 	public: "public",
+	assets: "src/assets",
 } as const;
 
 type RootKey = keyof typeof ROOTS;
 
-/** 允许上传的类型：与前台可渲染的图片格式一致 */
+/** 允许上传的类型：与前台可渲染的图片格式一致（含站点图标用的 .ico） */
 const ALLOWED_EXT = new Set([
 	".avif",
 	".webp",
@@ -37,6 +42,7 @@ const ALLOWED_EXT = new Set([
 	".jpeg",
 	".gif",
 	".svg",
+	".ico",
 ]);
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -47,6 +53,7 @@ const MIME_BY_EXT: Record<string, string> = {
 	".jpeg": "image/jpeg",
 	".gif": "image/gif",
 	".svg": "image/svg+xml",
+	".ico": "image/x-icon",
 };
 
 interface MediaItem {
@@ -68,7 +75,7 @@ interface MediaItem {
 }
 
 function isRootKey(value: string): value is RootKey {
-	return value === "posts" || value === "public";
+	return value === "posts" || value === "public" || value === "assets";
 }
 
 /** 把用户给的相对名拼成仓库内路径，并拒绝任何跳出根的尝试 */
@@ -109,7 +116,9 @@ async function buildUsageMap(): Promise<Map<string, string[]>> {
 	for (const post of posts) {
 		const title = post.data.title ?? post.id;
 		const haystack = `${post.body ?? ""}\n${post.data.image ?? ""}`;
-		for (const match of haystack.matchAll(/[\w.-]+\.(?:avif|webp|png|jpe?g|gif|svg)/gi)) {
+		for (const match of haystack.matchAll(
+			/[\w.-]+\.(?:avif|webp|png|jpe?g|gif|svg)/gi,
+		)) {
 			const name = match[0];
 			const list = usage.get(name) ?? [];
 			if (!list.includes(title)) list.push(title);
@@ -119,33 +128,65 @@ async function buildUsageMap(): Promise<Map<string, string[]>> {
 	return usage;
 }
 
-/** 从磁盘读一个目录下的图片列表（不递归子目录，媒体库按单层管理） */
-function listDir(rootKey: RootKey, usage: Map<string, string[]>): MediaItem[] {
-	const dir = path.join(process.cwd(), ROOTS[rootKey]);
+/**
+ * 从磁盘读一个目录下的图片列表。
+ * - posts / public 默认单层（沿用媒体库既有约定，public 可用 subdir 指定子目录）；
+ * - assets 根递归列举（壁纸按 DesktopWallpaper / MobileWallpaper 等子目录组织）。
+ */
+function listDir(
+	rootKey: RootKey,
+	usage: Map<string, string[]>,
+	subdir = "",
+	recursive = false,
+): MediaItem[] {
+	const cleanSubdir = subdir
+		.replace(/\\/g, "/")
+		.replace(/^\/+|\/+$/g, "")
+		.split("/")
+		.filter((s) => s && s !== "." && s !== "..")
+		.join("/");
+	const dirRel = cleanSubdir
+		? `${ROOTS[rootKey]}/${cleanSubdir}`
+		: ROOTS[rootKey];
+	const dir = path.join(process.cwd(), dirRel);
 	if (!fs.existsSync(dir)) return [];
 	const items: MediaItem[] = [];
-	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-		if (!entry.isFile()) continue;
-		const ext = path.extname(entry.name).toLowerCase();
-		if (!ALLOWED_EXT.has(ext)) continue;
-		const abs = path.join(dir, entry.name);
+	const walk = (currentDir: string, relDir: string) => {
+		let entries: fs.Dirent[];
 		try {
-			const st = fs.statSync(abs);
-			const dims = imageSize(abs);
-			items.push({
-				path: `${ROOTS[rootKey]}/${entry.name}`,
-				name: entry.name,
-				size: st.size,
-				mtime: st.mtimeMs,
-				root: rootKey,
-				usedBy: usage.get(entry.name) ?? [],
-				width: dims?.width ?? null,
-				height: dims?.height ?? null,
-			});
+			entries = fs.readdirSync(currentDir, { withFileTypes: true });
 		} catch {
-			// 单个文件读不到就跳过，不影响整张列表
+			return;
 		}
-	}
+		for (const entry of entries) {
+			if (entry.isDirectory()) {
+				if (recursive)
+					walk(path.join(currentDir, entry.name), `${relDir}/${entry.name}`);
+				continue;
+			}
+			if (!entry.isFile()) continue;
+			const ext = path.extname(entry.name).toLowerCase();
+			if (!ALLOWED_EXT.has(ext)) continue;
+			const abs = path.join(currentDir, entry.name);
+			try {
+				const st = fs.statSync(abs);
+				const dims = imageSize(abs);
+				items.push({
+					path: `${relDir}/${entry.name}`,
+					name: entry.name,
+					size: st.size,
+					mtime: st.mtimeMs,
+					root: rootKey,
+					usedBy: usage.get(entry.name) ?? [],
+					width: dims?.width ?? null,
+					height: dims?.height ?? null,
+				});
+			} catch {
+				// 单个文件读不到就跳过，不影响整张列表
+			}
+		}
+	};
+	walk(dir, dirRel);
 	return items;
 }
 
@@ -164,12 +205,26 @@ export async function GET({ request, url }: { request: Request; url: URL }) {
 	const rootParam = url.searchParams.get("root") ?? "all";
 	const search = (url.searchParams.get("search") ?? "").trim().toLowerCase();
 	const sort = url.searchParams.get("sort") ?? "mtime";
+	const dirParam = url.searchParams.get("dir") ?? "";
 
 	const keys: RootKey[] =
-		rootParam === "all" ? (Object.keys(ROOTS) as RootKey[]) : isRootKey(rootParam) ? [rootParam] : [];
+		rootParam === "all"
+			? (Object.keys(ROOTS) as RootKey[])
+			: isRootKey(rootParam)
+				? [rootParam]
+				: [];
 
 	const usage = await buildUsageMap();
-	let items = keys.flatMap((k) => listDir(k, usage));
+	// dir 可用于 public（如 favicon）与 assets（如 images/DesktopWallpaper）子目录；
+	// assets 根递归列举，其余根保持单层平铺。
+	const listRoot = (k: RootKey) =>
+		listDir(
+			k,
+			usage,
+			k === "public" || k === "assets" ? dirParam : "",
+			k === "assets",
+		);
+	let items = keys.flatMap(listRoot);
 
 	if (search) {
 		items = items.filter((i) => i.name.toLowerCase().includes(search));
@@ -187,7 +242,7 @@ export async function GET({ request, url }: { request: Request; url: URL }) {
 
 	/* 两个计数一次给全：tab 上要同时显示「全部 N」与「未引用 M」，
 	   不能只回当前筛选后的长度，否则另一侧永远是未知。 */
-	const allItems = keys.flatMap((k) => listDir(k, usage));
+	const allItems = keys.flatMap(listRoot);
 	const unusedCount = allItems.filter((i) => i.usedBy.length === 0).length;
 	const totalBytes = allItems.reduce((sum, i) => sum + i.size, 0);
 
@@ -221,14 +276,17 @@ export async function POST({ request }: { request: Request }) {
 		data?: string;
 	} | null;
 
-	if (!body?.action) return json({ success: false, message: "缺少 action" }, 400);
+	if (!body?.action)
+		return json({ success: false, message: "缺少 action" }, 400);
 
 	const rootKey = body.root ?? "posts";
-	if (!isRootKey(rootKey)) return json({ success: false, message: "未知目录" }, 400);
+	if (!isRootKey(rootKey))
+		return json({ success: false, message: "未知目录" }, 400);
 
 	if (body.action === "upload") {
 		const target = resolveInRoot(rootKey, body.name ?? "");
-		if (!target) return json({ success: false, message: "文件名或类型不允许" }, 400);
+		if (!target)
+			return json({ success: false, message: "文件名或类型不允许" }, 400);
 
 		const abs = path.join(process.cwd(), target);
 		const rel = path.relative(process.cwd(), abs);
@@ -241,11 +299,18 @@ export async function POST({ request }: { request: Request }) {
 
 		const base64 = (body.data ?? "").replace(/^data:[^;]+;base64,/, "");
 		if (!base64) return json({ success: false, message: "缺少文件内容" }, 400);
+		const buffer = Buffer.from(base64, "base64");
+		if (buffer.length > 5 * 1024 * 1024) {
+			return json({ success: false, message: "文件过大（上限 5MB）" }, 413);
+		}
 
 		try {
 			fs.mkdirSync(path.dirname(abs), { recursive: true });
-			fs.writeFileSync(abs, Buffer.from(base64, "base64"));
-			return json({ success: true, item: { path: target, name: path.basename(target), root: rootKey } });
+			fs.writeFileSync(abs, buffer);
+			return json({
+				success: true,
+				item: { path: target, name: path.basename(target), root: rootKey },
+			});
 		} catch (error) {
 			console.error("[Media] upload failed:", error);
 			return json({ success: false, message: "写入失败" }, 500);
@@ -255,16 +320,22 @@ export async function POST({ request }: { request: Request }) {
 	// rename
 	const from = resolveInRoot(rootKey, body.from ?? "");
 	const to = resolveInRoot(rootKey, body.to ?? "");
-	if (!from || !to) return json({ success: false, message: "文件名或类型不允许" }, 400);
+	if (!from || !to)
+		return json({ success: false, message: "文件名或类型不允许" }, 400);
 
 	const fromAbs = path.join(process.cwd(), from);
 	const toAbs = path.join(process.cwd(), to);
-	if (!fs.existsSync(fromAbs)) return json({ success: false, message: "原文件不存在" }, 404);
-	if (fs.existsSync(toAbs)) return json({ success: false, message: "目标名已存在" }, 409);
+	if (!fs.existsSync(fromAbs))
+		return json({ success: false, message: "原文件不存在" }, 404);
+	if (fs.existsSync(toAbs))
+		return json({ success: false, message: "目标名已存在" }, 409);
 
 	try {
 		fs.renameSync(fromAbs, toAbs);
-		return json({ success: true, item: { path: to, name: path.basename(to), root: rootKey } });
+		return json({
+			success: true,
+			item: { path: to, name: path.basename(to), root: rootKey },
+		});
 	} catch (error) {
 		console.error("[Media] rename failed:", error);
 		return json({ success: false, message: "重命名失败" }, 500);
@@ -280,13 +351,16 @@ export async function DELETE({ request }: { request: Request }) {
 		return json({ success: false, message: "生产环境不可删除本地资源" }, 403);
 	}
 
-	const body = (await request.json().catch(() => null)) as { path?: string } | null;
+	const body = (await request.json().catch(() => null)) as {
+		path?: string;
+	} | null;
 	const raw = (body?.path ?? "").replace(/\\/g, "/");
 
-	const match = (Object.entries(ROOTS) as Array<[RootKey, string]>).find(([, dir]) =>
-		raw.startsWith(`${dir}/`),
+	const match = (Object.entries(ROOTS) as Array<[RootKey, string]>).find(
+		([, dir]) => raw.startsWith(`${dir}/`),
 	);
-	if (!match) return json({ success: false, message: "路径不在允许的目录内" }, 400);
+	if (!match)
+		return json({ success: false, message: "路径不在允许的目录内" }, 400);
 
 	const [rootKey, dir] = match;
 	const name = raw.slice(dir.length + 1);
@@ -300,7 +374,8 @@ export async function DELETE({ request }: { request: Request }) {
 	if (rel.startsWith("..") || path.isAbsolute(rel)) {
 		return json({ success: false, message: "路径越界" }, 400);
 	}
-	if (!fs.existsSync(abs)) return json({ success: false, message: "文件不存在" }, 404);
+	if (!fs.existsSync(abs))
+		return json({ success: false, message: "文件不存在" }, 404);
 
 	try {
 		fs.unlinkSync(abs);

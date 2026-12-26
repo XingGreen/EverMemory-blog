@@ -14,6 +14,8 @@ export type RangeSpec = {
 	max: number;
 	step?: number;
 	unit?: string;
+	/** 非通用符号单位（如「天」）走 i18n，避免英文界面露出中文单位 */
+	unitKey?: I18nKey;
 	/** 0–360 色相专用：彩虹轨道 + 预设色块 */
 	hue?: boolean;
 };
@@ -27,7 +29,7 @@ export type SectionSpec = {
 	/** 专有名词标题（Umami / 51LA 等，无需翻译） */
 	title?: string;
 	/**
-	 * 复合配置（如 friends 的 `{ page, links }`）：分组 keys 相对于该前缀对象，
+	 * 复合配置（如带嵌套对象的配置）：分组 keys 相对于该前缀对象，
 	 * 渲染时从 `data[prefix]` 读取字段，字段路径仍带前缀（如 `page.title`）。
 	 */
 	prefix?: string;
@@ -132,20 +134,19 @@ export const SETTINGS_SECTIONS: Record<string, SectionSpec[]> = {
 			keys: ["mode", "meting", "local"],
 		},
 	],
+	// 友链页面配置（friendsPageConfig）；友链列表在 /admin/links/ 独立管理，
+	// 不再作为配置字段塞进设置表单。
 	friends: [
 		{
 			id: "basics",
 			titleKey: I18nKey.configSecBasics,
-			prefix: "page",
 			keys: ["title", "description"],
 		},
 		{
 			id: "display",
 			titleKey: I18nKey.configSecDisplaySort,
-			prefix: "page",
 			keys: ["showCustomContent", "showComment", "randomizeSort"],
 		},
-		{ id: "links", titleKey: I18nKey.configSecSocial, keys: ["links"] },
 	],
 	comment: [
 		{ id: "basics", titleKey: I18nKey.configSecBasics, keys: ["type"] },
@@ -395,7 +396,13 @@ export const RANGE_FIELDS: Record<string, RangeSpec> = {
 		step: 10,
 		unit: "px",
 	},
-	"site:post.outdatedThreshold": { min: 7, max: 365, step: 1, unit: "天" },
+	"site:post.outdatedThreshold": {
+		min: 7,
+		max: 365,
+		step: 1,
+		unit: "天",
+		unitKey: I18nKey.siteStatsUnitDay,
+	},
 	"site:post.titleFallback.maxLength": { min: 4, max: 60, step: 1 },
 	"site:pagination.postsPerPage": { min: 1, max: 30, step: 1 },
 	"site:imageOptimization.quality": { min: 10, max: 100, step: 1, unit: "%" },
@@ -591,13 +598,10 @@ export const ENUM_OPTIONS: Record<string, readonly string[]> = {
 	// navbar（含单独编辑时的裸键回退）
 	"navbar:menuAlign": ["left", "center"],
 	"navbar:mode": ["attached", "detached"],
-	"navbar:logo.type": ["icon", "image", "url"],
 	"navbar.menuAlign": ["left", "center"],
 	"navbar.mode": ["attached", "detached"],
-	"navbar.logo.type": ["icon", "image", "url"],
 	menuAlign: ["left", "center"],
 	mode: ["attached", "detached"],
-	"logo.type": ["icon", "image", "url"],
 	// wallpaper
 	"wallpaper:mode": ["banner", "fullscreen", "overlay", "none"],
 	"wallpaper:common.playerMode": ["order", "random"],
@@ -673,14 +677,10 @@ export const ENUM_LABELS: Record<string, I18nKey> = {
 	"navbar:menuAlign#center": I18nKey.configAlignCenter,
 	"navbar:mode#attached": I18nKey.configNavbarAttached,
 	"navbar:mode#detached": I18nKey.configNavbarDetached,
-	"navbar:logo.type#image": I18nKey.configLogoLocalImage,
-	"navbar:logo.type#url": I18nKey.configLogoRemoteImage,
 	"site:navbar.menuAlign#left": I18nKey.configAlignLeft,
 	"site:navbar.menuAlign#center": I18nKey.configAlignCenter,
 	"site:navbar.mode#attached": I18nKey.configNavbarAttached,
 	"site:navbar.mode#detached": I18nKey.configNavbarDetached,
-	"site:navbar.logo.type#image": I18nKey.configLogoLocalImage,
-	"site:navbar.logo.type#url": I18nKey.configLogoRemoteImage,
 	// 壁纸
 	"wallpaper:common.playerMode#order": I18nKey.configPlayOrder,
 	"wallpaper:common.playerMode#random": I18nKey.configPlayRandom,
@@ -741,9 +741,11 @@ export type ResolvedSection = {
 	id: string;
 	title: string;
 	keys: string[];
-	/** 单字段成组（标题即该字段名）：对象直接展开，避免标题重复出现两次 */
+	/** 单字段成组（标题即该字段名）：对象/数组直接展开，避免标题重复出现两次 */
 	flatten: boolean;
-	/** 复合配置的分组前缀（如 friends 的 `page`） */
+	/** 单标量字段成组：不画分组标题与卡片外壳，只渲染字段行 */
+	bare: boolean;
+	/** 复合配置的分组前缀 */
 	prefix?: string;
 };
 
@@ -763,9 +765,14 @@ export function resolveSections(
 	data: Record<string, unknown>,
 ): ResolvedSection[] {
 	const keys = Object.keys(data);
+	const isEmptyObject = (value: unknown) =>
+		isPlainObject(value) && Object.keys(value).length === 0;
 	const specs = SETTINGS_SECTIONS[fileKey];
 	if (!specs) {
-		return [{ id: "all", title: "", keys, flatten: false }];
+		const visible = keys.filter((key) => !isEmptyObject(data[key]));
+		return visible.length
+			? [{ id: "all", title: "", keys: visible, flatten: false, bare: false }]
+			: [];
 	}
 	const seen = new Set<string>();
 	const out: ResolvedSection[] = [];
@@ -777,15 +784,21 @@ export function resolveSections(
 				: undefined
 			: data;
 		if (!scope) continue;
-		const present = spec.keys.filter((key) => {
+		const declared = spec.keys.filter((key) => {
 			const full = prefix ? `${prefix}.${key}` : key;
 			return key in scope && !seen.has(full);
 		});
-		if (!present.length) continue;
-		for (const key of present) {
+		if (!declared.length) continue;
+		for (const key of declared) {
 			seen.add(prefix ? `${prefix}.${key}` : key);
 		}
 		if (prefix) seen.add(prefix);
+		// 空对象没有可渲染字段，不生成空分组；但已记入 seen，避免落进「其他」
+		const present = declared.filter((key) => !isEmptyObject(scope[key]));
+		if (!present.length) continue;
+		const singleValue = present.length === 1 ? scope[present[0]] : undefined;
+		const singleComposite =
+			isPlainObject(singleValue) || Array.isArray(singleValue);
 		const title =
 			spec.title ??
 			(spec.titleField
@@ -797,22 +810,54 @@ export function resolveSections(
 			id: spec.id,
 			title,
 			keys: present,
-			flatten:
-				!prefix &&
-				present.length === 1 &&
-				!!spec.titleField &&
-				spec.titleField === present[0],
+			// 单复合字段直接展开，标题由 section 承担；单标量字段不画分组外壳
+			flatten: !prefix && present.length === 1 && singleComposite,
+			bare: !prefix && present.length === 1 && !singleComposite,
 			prefix,
 		});
 	}
-	const rest = keys.filter((key) => !seen.has(key));
+	const rest = keys.filter(
+		(key) => !seen.has(key) && !isEmptyObject(data[key]),
+	);
 	if (rest.length) {
 		out.push({
 			id: "__other",
 			title: i18n(I18nKey.configSecOther),
 			keys: rest,
 			flatten: false,
+			bare: false,
 		});
 	}
 	return out;
+}
+
+/** 启用页签切换的最少 section 数：少于此值保持单页，避免把简单配置拆碎 */
+export const SECTION_TAB_THRESHOLD = 3;
+
+/**
+ * 字段路径属于哪个 section。
+ * 用于字段搜索命中、脏清单跳转时自动切到对应页签；`resolveSections` 是唯一真源。
+ */
+export function sectionIdForPath(
+	sections: readonly ResolvedSection[],
+	path: string,
+): string | undefined {
+	const stripped = path.replace(/\.\d+(?=\.|$)/g, "");
+	for (const section of sections) {
+		for (const key of section.keys) {
+			const full = section.prefix ? `${section.prefix}.${key}` : key;
+			if (stripped === full || stripped.startsWith(`${full}.`)) {
+				return section.id;
+			}
+		}
+	}
+	return undefined;
+}
+
+/** section 数达到阈值且每个 section 都有标题时，把章节升级为页签切换 */
+export function useSectionTabs(sections: readonly ResolvedSection[]): boolean {
+	return (
+		sections.length >= SECTION_TAB_THRESHOLD &&
+		sections.every((section) => Boolean(section.title))
+	);
 }

@@ -3,6 +3,7 @@ import type { ImageMetadata } from "astro";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
 import { defaultFavicons } from "@/constants/icon";
+import { resolveLogoKindWithLegacy } from "./logo-utils";
 import { url } from "./url-utils";
 
 // 构建期一次性收集 src 下的图片资源，用于把 src 相对路径解析成 Astro 构建后的真实 URL。
@@ -158,7 +159,7 @@ let _siteLogoPromise:
 
 /**
  * 站点 publisher 的 logo（Organization.logo）。
- * 优先用 siteConfig.navbar.logo（主题真实 logo，image / url 类型）；
+ * 优先用 siteConfig.navbar.logo（按 value 自动识别的远程 / public / src 图片）；
  * 若 navbar 用图标库 icon（无图片 URL）或未配置，则回退到站点 favicon。
  */
 export function getSiteLogo(): Promise<{
@@ -179,14 +180,24 @@ async function computeSiteLogo(): Promise<{
 } | null> {
 	const logo = siteConfig.navbar?.logo;
 	if (logo) {
-		if (logo.type === "url") return { url: logo.value };
-		if (logo.type === "image") {
+		const kind = resolveLogoKindWithLegacy(logo.value, logo.type);
+		if (kind === "remote" || kind === "public") {
+			const info = await toAbsoluteImageInfo(
+				logo.value,
+				"",
+				siteConfig.site_url,
+			);
+			return info
+				? { url: info.url, width: info.width, height: info.height }
+				: null;
+		}
+		if (kind === "src") {
 			const info = await getLocalImageInfo(logo.value, "", siteConfig.site_url);
 			return info
 				? { url: info.url, width: info.width, height: info.height }
 				: null;
 		}
-		// icon 类型无图片 URL → 落到 favicon 兜底
+		// icon / default 无图片 URL → 落到 favicon 兜底
 	}
 	return getFaviconAsLogo();
 }

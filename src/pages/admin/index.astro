@@ -80,15 +80,11 @@ const wallpaper = resolveAdminWallpaper();
 		min-height: 100dvh;
 	}
 
-	/* 断点必须与 .admin-layout 的移动端覆盖（1023px）对齐：
-	   两处内边距与高度基准不一致时，1024 边缘附近会出现纵向溢出。 */
+	/* 断点必须与 .admin-layout 的移动端覆盖（1023px）对齐。
+	   窄屏不再保留外层画布留白：顶栏与内容都贴边，页面各自用
+	   --admin-gutter（窄屏 1rem）提供唯一一条内边距。 */
 	@media (max-width: 1023px) {
 		.admin-container {
-			padding: 1rem;
-			min-height: calc(100dvh - 2rem);
-		}
-
-		.admin-container[data-flush="on"] {
 			padding: 0;
 			min-height: 100dvh;
 		}

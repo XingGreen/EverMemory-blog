@@ -69,6 +69,11 @@
   --admin-input-bg: color-mix(in srgb, var(--deep-text) 4%, transparent);
   --admin-input-bg-hover: color-mix(in srgb, var(--deep-text) 6%, transparent);
   --admin-input-bg-focus: color-mix(in srgb, var(--deep-text) 8%, transparent);
+  /* 输入框边界描边：WCAG 1.4.11 非文本对比要求「可辨认控件边界」≥3:1。
+     原先仅靠 4% 软底区分输入框与卡片，实测对卡片底约 1.15:1，低视力用户
+     看不出输入范围；补 1px 细描边，亮色 --deep-text 52%（约 3.37:1），
+     暗色 40%（约 3.43:1），保持轻描边手感同时达标。 */
+  --admin-input-border: color-mix(in srgb, var(--deep-text) 52%, transparent);
 
   /* 莫奈「睡莲池」色板（后台图标专用色，非文本，按 WCAG 1.4.11 需 ≥3:1）
      取自 Monet 柔彩 #F7CAC9/#92B6B0/#E8C547/#8ECAE6 的色相，
@@ -113,6 +118,16 @@
   width: 100%;
 }
 
+/* 亮色后台主色加深：前台 --primary(0.70) 直接当文字、描边或实心按钮底时
+   对白底只有 2.7:1（ghost 文字、焦点环、开关轨道、白字主按钮均不达 AA）。
+   亮色下后台改用同色相的 oklch(0.50)：白底文字与白字实心底同为约 6.2:1；
+   选中态（侧栏 nav / 设置页 rail）是 18% 主色浅底 + 主色文字，0.54 时
+   只有 4.1:1，压到 0.50 后 4.8:1，选中文字才敢用主色而不是退回深墨色。
+   暗色继续用前台 --primary（0.75 在深底上选中态 5.2:1）。 */
+:root:not(.dark) .admin-shell {
+  --primary: oklch(0.5 0.15 var(--hue));
+}
+
 .dark .admin-shell {
   --destructive: oklch(0.6375 0.2489 20.732);
   --destructive-foreground: #ffffff;
@@ -127,6 +142,10 @@
   --monet-lily: oklch(0.79 0.1 20);
 
   --on-primary-container: var(--btn-content);
+
+  /* 暗色下输入边界描边降为 40%（--deep-text 为浅色，实测约 3.43:1；
+     52% 会到 4.9:1 偏重，与浅色 3.37:1 的轻描边手感不一致）。 */
+  --admin-input-border: color-mix(in srgb, var(--deep-text) 40%, transparent);
 
   /* 覆盖：前台只在 :root 定义 --title-active(0.6)，暗色下会继承这个偏深的
      亮色版；跟 primary 同 hue 混白色提亮，保证深底可读且跟随主题色相 */
@@ -195,29 +214,29 @@
    纯图标小按钮不在此放大（会把色板/开关等密集控件撑破布局），
    由各组件自己的命中区外扩（::after）或局部规则处理。 */
 @media (max-width: 768px) {
-  /* .ui-btn / .savebar-btn 由 AdminDashboard 的移动端媒体块负责（那里已有
+  /* .ui-btn 由 AdminDashboard 的移动端媒体块负责（那里已有
      同一规则），这里只收其余组件里被 14px 根字号缩水的控件。 */
-  .admin-shell .sec-btn,
   .admin-shell .btn,
   .admin-shell .select-trigger,
-  .admin-shell .editor-back,
-  .admin-shell .editor-text-btn,
-  .admin-shell .post-editor-back,
-  .admin-shell .post-editor-restore,
   .admin-shell .status-dismiss,
   .admin-shell .section-link,
-  .admin-shell .connectivity-btn,
   .admin-shell .mode-tabs button,
   .admin-shell .tabs button,
   .admin-shell .toggle,
-  .admin-shell .add-btn,
+  .admin-shell .wp-mode,
   .admin-shell .post-list-row-actions > a {
     min-height: 44px;
   }
 
+  /* 壁纸模式切换是胶囊内的小按钮，撑高后靠 flex 居中保持文字位置 */
+  .admin-shell .wp-mode {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* 行内文本操作链接：inline 元素不吃 min-height，转 inline-flex 才生效 */
   .admin-shell .section-link,
-  .admin-shell .connectivity-btn,
   .admin-shell .post-list-row-actions > a,
   .admin-shell .c-site a {
     display: inline-flex;
@@ -249,13 +268,15 @@
 
 /* ── 输入框软底（后台专用）──
    基座仍由 ui-base 的 .ui-input / .ui-search / .ui-select 提供，尺寸与圆角不变；
-   这里只把「卡片底 + 分隔线描边」换成无描边软底，hover/focus 时底色加深。
+   这里把「卡片底 + 分隔线描边」换成软底 + 细描边（--admin-input-border，
+   WCAG 1.4.11 控件边界 ≥3:1），hover/focus 时底色加深。
+   focus 时描边转主色，与 ui-base 的聚焦语义一致。
    admin.css 只在 AdminLayout 加载，且 .admin-shell 选择器权重高于 ui-base 基础类；
    弹窗被 portal 到 body 后不在 .admin-shell 内，单独用 .modal-overlay / .ui-menu 命中。 */
 .admin-shell .ui-input,
 .modal-overlay .ui-input,
 .ui-menu .ui-input {
-  border-color: transparent;
+  border-color: var(--admin-input-border);
   background-color: var(--admin-input-bg);
 }
 
@@ -268,30 +289,29 @@
 .admin-shell .ui-input:focus:not(.invalid):not(.ui-input-error),
 .modal-overlay .ui-input:focus:not(.invalid):not(.ui-input-error),
 .ui-menu .ui-input:focus:not(.invalid):not(.ui-input-error) {
-  border-color: transparent;
+  border-color: var(--primary);
   background-color: var(--admin-input-bg-focus);
 }
 
 .admin-shell .ui-search,
 .modal-overlay .ui-search {
-  border-color: transparent;
+  border-color: var(--admin-input-border);
   background-color: var(--admin-input-bg);
 }
 
 .admin-shell .ui-search:hover,
 .modal-overlay .ui-search:hover {
-  border-color: transparent;
   background-color: var(--admin-input-bg-hover);
 }
 
 .admin-shell .ui-search:focus-within,
 .modal-overlay .ui-search:focus-within {
-  border-color: transparent;
+  border-color: var(--primary);
   background-color: var(--admin-input-bg-focus);
 }
 
 .admin-shell .ui-select {
-  border-color: transparent;
+  border-color: var(--admin-input-border);
   background-color: var(--admin-input-bg);
 }
 
@@ -300,8 +320,64 @@
 }
 
 .admin-shell .ui-select:focus {
-  border-color: transparent;
+  border-color: var(--primary);
   background-color: var(--admin-input-bg-focus);
+}
+
+/* ── 弹窗通用基座 ──
+   遮罩、卡片表面、标题、关闭钮、操作栏只定义一次；各组件只保留尺寸、内距、
+   层级与内容差异。放在顶层（非 .admin-shell 作用域），portal 到 body 的弹窗同样命中；
+   只引用 :root 全局 token（--float-panel-bg / --shadow-md / --radius-large），
+   避免 portal 后丢失 shell 作用域变量。 */
+.ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.25);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.ui-modal-card {
+  background: var(--float-panel-bg);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.ui-modal-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--deep-text);
+}
+
+.ui-modal-close {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--content-meta);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ui-modal-close:hover {
+  background: var(--btn-plain-bg-hover);
+  color: var(--deep-text);
+}
+
+.ui-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* ── MDX 预览里的占位标记 ──

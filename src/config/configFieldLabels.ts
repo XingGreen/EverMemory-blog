@@ -1,5 +1,6 @@
 import { JAPANESE_LABELS } from "./configFieldLabels_ja";
 import { RUSSIAN_LABELS } from "./configFieldLabels_ru";
+import { ZH_TW_LABELS } from "./configFieldLabels_zh_tw";
 import { siteConfig } from "./siteConfig";
 
 /**
@@ -13,7 +14,7 @@ import { siteConfig } from "./siteConfig";
  * 注意：这里翻译的是*字段名*，配置项的具体*值*（如 url、title 文本）属于用户数据，不会翻译。
  */
 
-const ZH_LABELS: Record<string, string> = {
+export const ZH_LABELS: Record<string, string> = {
 	// —— 后台外观（AdminConfig）——
 	// 每一项都有独立策略：跟随前台 / 后台单独设置（选项自身已说明，标签不再重复）
 	appearance: "外观",
@@ -361,7 +362,7 @@ function prettifyEnglishLabel(key: string): string {
 
 /**
  * 返回配置字段在「网站配置」表单中的显示标签。
- * 中文语言 -> 中文标签；日语 -> 日语标签；俄语 -> 俄语标签；其余 -> 可读英文标签。
+ * zh_CN -> 简体中文标签；zh_TW -> 繁体中文标签；日语 -> 日语标签；俄语 -> 俄语标签；其余 -> 可读英文标签。
  */
 export function configFieldLabel(key: string): string {
 	const lang = (siteConfig.lang || "en").toLowerCase();
@@ -370,6 +371,8 @@ export function configFieldLabel(key: string): string {
 		return JAPANESE_LABELS[key] || prettifyEnglishLabel(key);
 	if (lang === "ru" || lang === "ru_ru")
 		return RUSSIAN_LABELS[key] || prettifyEnglishLabel(key);
+	if (lang.startsWith("zh_tw"))
+		return ZH_TW_LABELS[key] || prettifyEnglishLabel(key);
 	if (lang.startsWith("zh")) return ZH_LABELS[key] || prettifyEnglishLabel(key);
 
 	return prettifyEnglishLabel(key);

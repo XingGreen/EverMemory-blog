@@ -1,6 +1,7 @@
 <script lang="ts">
 import Icon from "@/components/common/Icon.svelte";
 import { portalToBody } from "@/utils/floating";
+import { isDirectImageSrc } from "@/utils/logo-utils";
 
 /**
  * 开屏幕布（共用版）。
@@ -33,8 +34,7 @@ let {
 } = $props();
 
 const introImageSrc = $derived(
-	logoSrc ??
-		(logoType === "url" || /^(https?:|\/)/.test(logoValue) ? logoValue : null),
+	logoSrc ?? (isDirectImageSrc(logoValue) ? logoValue : null),
 );
 </script>
 

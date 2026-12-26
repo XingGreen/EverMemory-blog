@@ -113,6 +113,8 @@
 .ui-input {
 	width: 100%;
 	height: 2.625rem;
+	/* 左右 0.875rem(14px)、textarea 上下 0.625rem(10px) 是统一输入框规格
+	   （对齐前台 /anime），前后台共用，不按后台 4/8/12/16/24/32 间距闭合集吸附。 */
 	padding: 0 0.875rem;
 	background: var(--card-bg);
 	border: 1px solid var(--line-divider);
@@ -200,23 +202,25 @@ textarea.ui-input {
 }
 
 /* ── 按钮 ──
-   基座 44px / 10px；变体覆盖底色与文字色，全部使用前后台同名共享 token：
-   primary=主色实心（对应 flare fuwari-btn-primary、前台 bg-(--primary) 白字钮），
-   soft=浅紫次级底（对应 --btn-regular-bg / --btn-content，PostList regular-btn、
-   PostEditor/DeleteConfirm btn-cancel 同源），ghost=透明主色文字钮（text-btn 同源）。 */
+   规格以未保存确认框主按钮（留在本页）为参考：
+   14px 字号 / 1.5 行高 / 8px 16px 内距 / 8px 圆角 / 1px 透明描边，常态约 39px 高。
+   变体只改变语义层级，不改变尺寸与字体：
+   primary=主色实心 + 600 字重 + 主按钮阴影（每页最多一个主操作），
+   soft=浅紫次级底（--btn-regular-bg / --btn-content），
+   ghost=透明主色文字钮（reset / clear / cancel 等三级动作）。 */
 .ui-btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	/* 图标与文字间距归入间距闭合集 4/8/12/16/24/32px（0.5rem = 8px） */
 	gap: 0.5rem;
-	height: 44px;
-	padding: 0 1.25rem;
-	border: none;
-	border-radius: 10px;
+	padding: 0.5rem 1rem;
+	border: 1px solid transparent;
+	border-radius: 8px;
 	font-family: inherit;
 	font-size: 0.875rem;
 	font-weight: 500;
-	line-height: 1;
+	line-height: 1.5;
 	cursor: pointer;
 	white-space: nowrap;
 	transition:
@@ -227,9 +231,18 @@ textarea.ui-input {
 		opacity 0.15s;
 }
 
+/* 禁用态：中性灰底 + 淡化文字 + 无阴影，一眼就是「不可点」。
+   不用 --btn-regular-bg：那是可点击的 soft 按钮底色，禁用主按钮与它同色
+   会被误认为普通次级按钮；也不保留语义色 50% 透明（白字约 2:1）。
+   底色取 deep-text 8% 的中性叠加（两主题自动跟随，不偏主题色相），
+   文字取 deep-text 50%（约 3:1）：禁用控件按 WCAG 1.4.3 豁免对比度，
+   这里保留约 3:1 让标签仍可辨认，同时明显比可点按钮弱。 */
 .ui-btn:disabled {
-	opacity: 0.5;
+	opacity: 1;
 	cursor: not-allowed;
+	background: color-mix(in srgb, var(--deep-text) 8%, transparent);
+	color: color-mix(in srgb, var(--deep-text) 50%, transparent);
+	box-shadow: none;
 }
 
 .ui-btn:focus-visible {
@@ -239,7 +252,8 @@ textarea.ui-input {
 
 .ui-btn-primary {
 	background: var(--primary);
-	color: #fff;
+	color: var(--primary-foreground, #fff);
+	font-weight: 600;
 	box-shadow: var(--shadow-button);
 }
 
@@ -247,8 +261,9 @@ textarea.ui-input {
 	background: color-mix(in srgb, var(--primary) 88%, #000);
 }
 
-/* 暗色下 primary 提亮，黑字反而更可读（前台 dark:text-black/70 同惯例） */
-.dark .ui-btn-primary {
+/* 暗色下 primary 提亮，黑字反而更可读（前台 dark:text-black/70 同惯例）；
+   排除禁用态，禁用态统一走中性软底 + 说明文字色（见 .ui-btn:disabled） */
+.dark .ui-btn-primary:not(:disabled) {
 	color: rgb(0 0 0 / 0.75);
 }
 
@@ -272,6 +287,30 @@ textarea.ui-input {
 
 .ui-btn-ghost:hover:not(:disabled) {
 	background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+/* 破坏性语义：只改配色/字重，尺寸与字体沿用所搭配的变体（§7）。
+   搭配 .ui-btn-primary → 实心红（确认框主按钮）；
+   搭配 .ui-btn-soft / .ui-btn-ghost → 红字 + 红色浅底悬停（行内/三级危险动作）。
+   此前 ConfirmDialog / TaxonomyManager / PostHistoryPage / SessionManager 各写一份，
+   hover 公式与文字色不一（85% / 84% / 10% tint），收敛到这里。 */
+.ui-btn-primary.danger {
+	background: var(--destructive, #d33);
+	color: var(--primary-foreground, #fff);
+}
+
+.ui-btn-primary.danger:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--destructive, #d33) 84%, black);
+}
+
+.ui-btn-soft.danger,
+.ui-btn-ghost.danger {
+	color: var(--destructive, #d33);
+}
+
+.ui-btn-soft.danger:hover:not(:disabled),
+.ui-btn-ghost.danger:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--destructive, #d33) 10%, var(--card-bg));
 }
 
 /* 小一号：给密集行内的单个动作（状态行里的「轮换」这类）。

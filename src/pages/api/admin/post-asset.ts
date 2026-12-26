@@ -17,8 +17,8 @@ import { getConfig, getInstallationToken } from "@/utils/github-app";
 
 export const prerender = false;
 
-/** 只允许取内容目录与 public 下的资源，避免把配置、密钥之类的文件读出去 */
-const ALLOWED_PREFIXES = ["src/content/", "public/"];
+/** 只允许取内容目录、public 与 src 主图片库下的资源，避免把配置、密钥之类的文件读出去 */
+const ALLOWED_PREFIXES = ["src/content/", "public/", "src/assets/"];
 
 const MIME_BY_EXT: Record<string, string> = {
 	".avif": "image/avif",
@@ -141,8 +141,8 @@ export async function GET({ request, url }: { request: Request; url: URL }) {
 /**
  * 写入资源：供「导入 zip」还原配图用。
  *
- * 只写 `src/content/` 与 `public/` 下（与 GET 同一份 ALLOWED_PREFIXES），
- * 且只在本地可写的构建下生效——生产目录只读，与 save/delete 同一假设。
+ * 只写 `src/content/` 与 `public/` 下（GET 额外放行 `src/assets/` 仅供只读预览，
+ * 写入不落该目录），且只在本地可写的构建下生效——生产目录只读，与 save/delete 同一假设。
  *
  * 请求体：{ path: "assets/posts/images/x.avif", data: base64 }
  * 包内路径以 `assets/` 开头，这里剥掉前缀还原成仓库内路径。

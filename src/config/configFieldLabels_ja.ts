@@ -42,7 +42,7 @@ export const JAPANESE_LABELS: Record<string, string> = {
 	stickyNavbar: "ナビバー固定",
 	mode: "モード",
 	pages: "ページの表示切替",
-	friends: "友链ページ",
+	friends: "フレンドリンク",
 	sponsor: "スポンサーページ",
 	guestbook: "掲示板ページ",
 	bangumi: "番組計画ページ",

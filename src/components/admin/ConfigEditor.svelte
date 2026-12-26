@@ -11,12 +11,20 @@ type JsonValue =
 	| JsonValue[]
 	| { [k: string]: JsonValue };
 
-import { onDestroy, untrack } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n, i18nComment } from "@/i18n/translation";
+import type { WallpaperSource } from "@/types/backgroundWallpaper";
 import { isRedundantHint, normalizeConfigPath } from "@/utils/config-comments";
+import { fieldLabelForPath } from "@/utils/config-field-label";
+import CalloutThemePicker from "./CalloutThemePicker.svelte";
+import FaviconEditor from "./FaviconEditor.svelte";
+import FieldHint from "./FieldHint.svelte";
+import type { FaviconItem } from "./favicon-utils";
+import LogoEditor from "./LogoEditor.svelte";
+import NavbarTitleOverride from "./NavbarTitleOverride.svelte";
 import {
 	ENUM_LABELS,
 	optionsFor,
@@ -24,6 +32,7 @@ import {
 	rangeFor,
 	resolveSections,
 } from "./settingsSchema";
+import WallpaperImageEditor from "./WallpaperImageEditor.svelte";
 
 let {
 	data,
@@ -32,6 +41,7 @@ let {
 	dirtyPaths = new Set<string>(),
 	flashPath = "",
 	baseline = null,
+	activeSectionId = "",
 }: {
 	data: Record<string, JsonValue>;
 	fileKey?: string;
@@ -43,6 +53,8 @@ let {
 	flashPath?: string;
 	/** 已保存/加载时的基准对象，用于单字段重置 */
 	baseline?: Record<string, unknown> | null;
+	/** 页签模式下只渲染当前 section；空串表示渲染全部（单页模式） */
+	activeSectionId?: string;
 } = $props();
 
 const HUE_PRESETS = [20, 95, 150, 200, 270, 335] as const;
@@ -235,8 +247,16 @@ type DeletedItem = {
 let lastDeleted = $state<DeletedItem | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** 字符串数组（关键词 / 标签等）的新增 / 编辑草稿：复用同一个标准 .ui-input 输入框 */
+let tagDrafts = $state<Record<string, string>>({});
+let editingTag = $state<{ path: string; index: number } | null>(null);
+
 onDestroy(() => {
 	if (undoTimer) clearTimeout(undoTimer);
+	if (arrayDrag) {
+		arrayDrag.cancelled = true;
+		cleanupArrayDrag(false);
+	}
 });
 
 function removeItem(arr: JsonValue[], idx: number, label: string) {
@@ -268,10 +288,314 @@ function moveItem(arr: JsonValue[], idx: number, delta: number) {
 	arr.splice(target, 0, item);
 }
 
-/** 数组项折叠状态：按对象身份记，排序后折叠状态跟着项走 */
+/**
+ * 数组项拖拽换位：按住左侧手柄拖动，松手落位。
+ *
+ * 不依赖 HTML5 drag-and-drop（触屏支持差、拖影不可控），改用 Pointer Events：
+ * 克隆一个 fixed 定位的拖影跟随指针，原项半透明占位，并用插入线标出落点；
+ * 松手时才真正 splice 数组，避免拖拽过程中 DOM 重排导致指针捕获丢失。
+ * 手柄同时保留键盘 ↑/↓ 换位，兼顾无鼠标操作。
+ */
+type ArrayDragState = {
+	arr: JsonValue[];
+	index: number;
+	targetIndex: number;
+	items: HTMLElement[];
+	itemEl: HTMLElement;
+	ghost: HTMLElement;
+	handle: HTMLElement;
+	pointerId: number;
+	startX: number;
+	startY: number;
+	cancelled: boolean;
+};
+let arrayDrag: ArrayDragState | null = null;
+
+function arrayItemsOf(container: HTMLElement): HTMLElement[] {
+	return Array.from(container.children).filter(
+		(child): child is HTMLElement =>
+			child instanceof HTMLElement && child.matches("[data-array-item]"),
+	);
+}
+
+function clearDropMarkers(items: HTMLElement[]) {
+	for (const item of items) {
+		item.classList.remove("drop-before", "drop-after");
+	}
+}
+
+function cleanupArrayDrag(apply: boolean) {
+	const drag = arrayDrag;
+	if (!drag) return;
+	arrayDrag = null;
+	window.removeEventListener("pointermove", handleArrayDragMove);
+	window.removeEventListener("pointerup", handleArrayDragEnd);
+	window.removeEventListener("pointercancel", handleArrayDragCancel);
+	window.removeEventListener("keydown", handleArrayDragKeydown);
+	document.body.classList.remove("is-array-dragging");
+	drag.ghost.remove();
+	drag.itemEl.classList.remove("is-dragging");
+	clearDropMarkers(drag.items);
+	if (drag.handle.hasPointerCapture?.(drag.pointerId)) {
+		drag.handle.releasePointerCapture(drag.pointerId);
+	}
+	if (!apply || drag.cancelled) return;
+	const { arr, index, targetIndex, items } = drag;
+	if (targetIndex === index || targetIndex === index + 1) return;
+	if (targetIndex < 0 || targetIndex > items.length) return;
+	const [moved] = arr.splice(index, 1);
+	const insertAt = targetIndex > index ? targetIndex - 1 : targetIndex;
+	arr.splice(insertAt, 0, moved);
+}
+
+function handleArrayDragMove(event: PointerEvent) {
+	const drag = arrayDrag;
+	if (!drag || event.pointerId !== drag.pointerId) return;
+	event.preventDefault();
+	const dx = event.clientX - drag.startX;
+	const dy = event.clientY - drag.startY;
+	drag.ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+	// 以指针越过各项中线的位置作为插入点（DOM 未重排，原始 rect 始终有效）
+	let target = drag.items.length;
+	for (let j = 0; j < drag.items.length; j++) {
+		const rect = drag.items[j].getBoundingClientRect();
+		if (event.clientY < rect.top + rect.height / 2) {
+			target = j;
+			break;
+		}
+	}
+	drag.targetIndex = target;
+	clearDropMarkers(drag.items);
+	// target 落在自身前后都等价于原位，不显示插入线
+	if (target === drag.index || target === drag.index + 1) return;
+	if (target < drag.items.length) {
+		drag.items[target].classList.add("drop-before");
+	} else if (drag.items.length > 0) {
+		drag.items[drag.items.length - 1].classList.add("drop-after");
+	}
+}
+
+function handleArrayDragEnd(event: PointerEvent) {
+	if (!arrayDrag || event.pointerId !== arrayDrag.pointerId) return;
+	cleanupArrayDrag(true);
+}
+
+function handleArrayDragCancel(event: PointerEvent) {
+	if (!arrayDrag || event.pointerId !== arrayDrag.pointerId) return;
+	arrayDrag.cancelled = true;
+	cleanupArrayDrag(false);
+}
+
+function handleArrayDragKeydown(event: KeyboardEvent) {
+	if (event.key !== "Escape" || !arrayDrag) return;
+	event.preventDefault();
+	arrayDrag.cancelled = true;
+	cleanupArrayDrag(false);
+}
+
+function startArrayDrag(event: PointerEvent, arr: JsonValue[], index: number) {
+	if (event.button !== 0 || arrayDrag) return;
+	const handle = event.currentTarget as HTMLElement;
+	const container = handle.closest(".array-block");
+	if (!(container instanceof HTMLElement)) return;
+	const items = arrayItemsOf(container);
+	const itemEl = items[index];
+	if (!itemEl || items.length < 2) return;
+	event.preventDefault();
+
+	const rect = itemEl.getBoundingClientRect();
+	const ghost = itemEl.cloneNode(true) as HTMLElement;
+	ghost.classList.add("array-drag-ghost");
+	ghost.classList.remove("is-dragging", "drop-before", "drop-after");
+	ghost.removeAttribute("data-array-item");
+	ghost.setAttribute("aria-hidden", "true");
+	// cloneNode 不复制表单控件的当前 value/checked，拖影里手动同步，避免视觉跳变
+	const originControls = itemEl.querySelectorAll<
+		HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+	>("input, textarea, select");
+	ghost
+		.querySelectorAll<
+			HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+		>("input, textarea, select")
+		.forEach((control, controlIndex) => {
+			const origin = originControls[controlIndex];
+			if (!origin) return;
+			control.value = origin.value;
+			if (
+				control instanceof HTMLInputElement &&
+				origin instanceof HTMLInputElement
+			) {
+				control.checked = origin.checked;
+			}
+		});
+	ghost.style.width = `${rect.width}px`;
+	ghost.style.left = `${rect.left}px`;
+	ghost.style.top = `${rect.top}px`;
+	document.body.appendChild(ghost);
+	itemEl.classList.add("is-dragging");
+	document.body.classList.add("is-array-dragging");
+
+	arrayDrag = {
+		arr,
+		index,
+		targetIndex: index,
+		items,
+		itemEl,
+		ghost,
+		handle,
+		pointerId: event.pointerId,
+		startX: event.clientX,
+		startY: event.clientY,
+		cancelled: false,
+	};
+	try {
+		handle.setPointerCapture(event.pointerId);
+	} catch {
+		// 某些旧环境不支持 pointer capture，退化为 window 监听
+	}
+	window.addEventListener("pointermove", handleArrayDragMove, {
+		passive: false,
+	});
+	window.addEventListener("pointerup", handleArrayDragEnd);
+	window.addEventListener("pointercancel", handleArrayDragCancel);
+	window.addEventListener("keydown", handleArrayDragKeydown);
+}
+
+/** 手柄上的 ↑/↓ 键换位（无鼠标时的等价操作），换位后焦点跟随该项 */
+async function handleDragKeydown(
+	event: KeyboardEvent,
+	arr: JsonValue[],
+	index: number,
+) {
+	if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+	const delta = event.key === "ArrowUp" ? -1 : 1;
+	const target = index + delta;
+	if (target < 0 || target >= arr.length) return;
+	event.preventDefault();
+	const container = (event.currentTarget as HTMLElement).closest(
+		".array-block",
+	);
+	moveItem(arr, index, delta);
+	await tick();
+	if (!(container instanceof HTMLElement)) return;
+	const items = arrayItemsOf(container);
+	items[target]?.querySelector<HTMLElement>(".array-drag-handle")?.focus();
+}
+
+/**
+ * 纯字符串数组走横向标签流：关键词、标签、平台、字体字重等短词列表
+ * 不再每项独占一行。空数组按基准快照 / 字段模板推断元素类型，避免把对象数组误判成标签。
+ */
+function isStringList(arr: JsonValue[], path: string[]): boolean {
+	if (arr.length > 0) return arr.every((item) => typeof item === "string");
+	const saved = baseline
+		? getAtPath(baseline, path)
+		: { found: false, value: null };
+	if (saved.found && Array.isArray(saved.value) && saved.value.length > 0) {
+		return saved.value.every((item) => typeof item === "string");
+	}
+	const leaf = path[path.length - 1] ?? "";
+	return !(leaf in EMPTY_ARRAY_TEMPLATES);
+}
+
+function cancelTagEdit() {
+	if (!editingTag) return;
+	tagDrafts[editingTag.path] = "";
+	editingTag = null;
+}
+
+/**
+ * 提交标签输入框：
+ * - 处于编辑态时把值写回当前标签（清空视为取消，不误删）；
+ * - 普通状态按回车 / 中英文逗号批量添加，自动去重并忽略空串。
+ */
+function submitTagInput(arr: JsonValue[], pathStr: string) {
+	const raw = (tagDrafts[pathStr] ?? "").trim();
+	if (editingTag?.path === pathStr) {
+		const { index } = editingTag;
+		editingTag = null;
+		tagDrafts[pathStr] = "";
+		if (!raw) return;
+		const tags = arr as string[];
+		const current = tags[index] ?? "";
+		if (raw === current) return;
+		// 改完与已有标签重名时放弃修改，保持数组内不出现重复项
+		if (tags.some((tag, i) => i !== index && tag === raw)) return;
+		tags[index] = raw;
+		return;
+	}
+	if (!raw) return;
+	const tags = arr as string[];
+	for (const part of raw
+		.split(/[,，\n]+/)
+		.map((value) => value.trim())
+		.filter(Boolean)) {
+		if (!tags.includes(part)) tags.push(part);
+	}
+	tagDrafts[pathStr] = "";
+}
+
+function handleTagInputKey(
+	e: KeyboardEvent,
+	arr: JsonValue[],
+	pathStr: string,
+) {
+	if (e.isComposing) return;
+	if (editingTag?.path === pathStr) {
+		if (e.key === "Enter") {
+			e.preventDefault();
+			submitTagInput(arr, pathStr);
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			cancelTagEdit();
+		}
+		return;
+	}
+	if (e.key === "Enter" || e.key === "," || e.key === "，") {
+		e.preventDefault();
+		submitTagInput(arr, pathStr);
+		return;
+	}
+	if (e.key === "Backspace" && !(tagDrafts[pathStr] ?? "") && arr.length > 0) {
+		const index = arr.length - 1;
+		removeItem(arr, index, String(arr[index]));
+	}
+}
+
+function startTagEdit(pathStr: string, index: number, value: string) {
+	editingTag = { path: pathStr, index };
+	tagDrafts[pathStr] = value;
+}
+
+/** 进入编辑态时聚焦标准输入框并全选，直接输入即可覆盖旧值 */
+function focusTagInputOnEdit(node: HTMLInputElement, editingIndex: number) {
+	let lastIndex = -1;
+	const apply = (index: number) => {
+		if (index < 0) {
+			lastIndex = -1;
+			return;
+		}
+		if (index === lastIndex) return;
+		lastIndex = index;
+		node.focus();
+		// 等输入框 value 完成同步后再全选，否则光标会落到旧值末尾
+		queueMicrotask(() => {
+			node.focus();
+			node.select();
+		});
+	};
+	apply(editingIndex);
+	return {
+		update(next: number) {
+			apply(next);
+		},
+	};
+}
+
+/** 数组项折叠状态：展开表，按对象身份记，排序后状态跟着项走 */
 let nextItemId = 1;
 const itemIds = new WeakMap<object, number>();
-let collapsedIds = $state<number[]>([]);
+let itemOpenStates = $state<Record<number, boolean>>({});
 
 function itemId(item: JsonValue): number {
 	if (item === null || typeof item !== "object") return 0;
@@ -283,28 +607,25 @@ function itemId(item: JsonValue): number {
 	return id;
 }
 
-function isCollapsed(item: JsonValue): boolean {
-	return collapsedIds.includes(itemId(item));
-}
-
-function toggleCollapsed(item: JsonValue) {
+/** 单元素数组默认展开，多元素数组项默认收起；用户点击后写入显式状态 */
+function isItemOpen(item: JsonValue, arrLength: number): boolean {
 	const id = itemId(item);
-	collapsedIds = collapsedIds.includes(id)
-		? collapsedIds.filter((value) => value !== id)
-		: [...collapsedIds, id];
+	return itemOpenStates[id] ?? arrLength <= 1;
 }
 
-/** Nested object/array groups inside a section collapse by path; default collapsed */
-let expandedGroupPaths = $state<string[]>([]);
-
-function isGroupExpanded(pathStr: string): boolean {
-	return expandedGroupPaths.includes(pathStr);
+function toggleItemOpen(item: JsonValue, arrLength: number) {
+	const id = itemId(item);
+	itemOpenStates[id] = !isItemOpen(item, arrLength);
 }
 
-function toggleGroup(pathStr: string) {
-	expandedGroupPaths = expandedGroupPaths.includes(pathStr)
-		? expandedGroupPaths.filter((value) => value !== pathStr)
-		: [...expandedGroupPaths, pathStr];
+function setAllItemsOpen(arr: JsonValue[], open: boolean) {
+	const next = { ...itemOpenStates };
+	for (const item of arr) {
+		if (isObject(item) || Array.isArray(item)) {
+			next[itemId(item)] = open;
+		}
+	}
+	itemOpenStates = next;
 }
 
 function hasDirtyUnder(base: string): boolean {
@@ -475,7 +796,14 @@ function itemLabel(item: JsonValue, index: number): string {
 
 // ── 分组 ────────────────────────────────────────────────────────────────────
 // 解析逻辑放在 settingsSchema：章节导航要用同一份结果，不能各算一套。
-const sections = $derived(resolveSections(fileKey, data));
+const allSections = $derived(resolveSections(fileKey, data));
+// 页签模式下只挂载当前 section，长配置不再把所有分组堆在一页里；
+// 单页模式（activeSectionId 为空）渲染全部。
+const sections = $derived(
+	activeSectionId
+		? allSections.filter((section) => section.id === activeSectionId)
+		: allSections,
+);
 
 let lastFileKey: string | undefined;
 $effect(() => {
@@ -486,8 +814,7 @@ $effect(() => {
 	}
 	if (key === lastFileKey) return;
 	lastFileKey = key;
-	expandedGroupPaths = [];
-	collapsedIds = [];
+	itemOpenStates = {};
 	lastDeleted = null;
 	if (undoTimer) {
 		clearTimeout(undoTimer);
@@ -495,24 +822,37 @@ $effect(() => {
 	}
 });
 
-// Jumping from the dirty list expands any collapsed group on the way to the field
+// 从脏清单/字段搜索跳转：沿 data 路径展开路径上所有祖先数组项
 $effect(() => {
 	const target = flashPath;
 	if (!target) return;
+	const root = untrack(() => data);
 	const segments = target.split(".");
-	const prefixes: string[] = [];
-	for (let i = 1; i <= segments.length; i++) {
-		prefixes.push(segments.slice(0, i).join("."));
-	}
-	const next = new Set(untrack(() => expandedGroupPaths));
+	const next = { ...untrack(() => itemOpenStates) };
+	let current: JsonValue | undefined = root;
 	let changed = false;
-	for (const prefix of prefixes) {
-		if (!next.has(prefix)) {
-			next.add(prefix);
-			changed = true;
+	for (const segment of segments) {
+		if (Array.isArray(current)) {
+			const index = Number(segment);
+			if (!Number.isInteger(index) || index < 0 || index >= current.length) {
+				break;
+			}
+			const item = current[index];
+			if (isObject(item) || Array.isArray(item)) {
+				const id = itemId(item);
+				if (next[id] !== true) {
+					next[id] = true;
+					changed = true;
+				}
+			}
+			current = item;
+		} else if (isObject(current) && segment in current) {
+			current = current[segment];
+		} else {
+			break;
 		}
 	}
-	if (changed) expandedGroupPaths = [...next];
+	if (changed) itemOpenStates = next;
 });
 </script>
 
@@ -545,7 +885,9 @@ $effect(() => {
 			onchange={(e) => commitRangeInput(e, value, onUpdate, spec)}
 		/>
 		{#if spec.unit}
-			<span class="range-unit">{spec.unit}</span>
+			<span class="range-unit"
+				>{spec.unitKey ? i18n(spec.unitKey) : spec.unit}</span
+			>
 		{/if}
 	</span>
 {/snippet}
@@ -714,7 +1056,7 @@ $effect(() => {
 					</button>
 				{/if}
 			</span>
-			{#if hintText}<span class="field-hint">{hintText}</span>{/if}
+			{#if hintText}<FieldHint text={hintText} />{/if}
 		</div>
 		<div class="field-control appearance-control">
 			<div class="appearance-source">
@@ -743,159 +1085,192 @@ $effect(() => {
 	</div>
 {/snippet}
 
+{#snippet renderTagArray(arr: JsonValue[], pathStr: string, label: string)}
+	{@const tags = arr as string[]}
+	{@const isEditing = editingTag?.path === pathStr}
+	<div class="tag-list" role="list" aria-label={label}>
+		{#each tags as tag, i (i)}
+			<span
+				class="tag-chip"
+				class:is-editing={isEditing && editingTag?.index === i}
+				role="listitem"
+			>
+				<button
+					type="button"
+					class="tag-chip-name"
+					class:is-empty={!tag}
+					title={tag || i18n(I18nKey.configTagEdit)}
+					aria-label={`${i18n(I18nKey.configTagEdit)}: ${tag}`}
+					onclick={() => startTagEdit(pathStr, i, tag)}
+				>
+					{tag || i18n(I18nKey.configNullValue)}
+				</button>
+				<button
+					type="button"
+					class="tag-chip-x"
+					title={i18n(I18nKey.configDeleteItem)}
+					aria-label={`${i18n(I18nKey.configDeleteItem)}: ${tag}`}
+					onclick={() => removeItem(arr, i, tag || `#${i + 1}`)}
+				>
+					<Icon icon="material-symbols:close-rounded" />
+				</button>
+			</span>
+		{/each}
+	</div>
+	<input
+		class="ui-input"
+		type="text"
+		value={tagDrafts[pathStr] ?? ""}
+		placeholder={isEditing ? "" : i18n(I18nKey.configTagPlaceholder)}
+		aria-label={isEditing
+			? `${label}: ${i18n(I18nKey.configTagEdit)}`
+			: `${label}: ${i18n(I18nKey.configTagPlaceholder)}`}
+		use:focusTagInputOnEdit={isEditing ? (editingTag?.index ?? -1) : -1}
+		onfocus={() => {
+			if (editingTag && editingTag.path !== pathStr) cancelTagEdit();
+		}}
+		oninput={(e) => (tagDrafts[pathStr] = e.currentTarget.value)}
+		onkeydown={(e) => handleTagInputKey(e, arr, pathStr)}
+		onblur={() => submitTagInput(arr, pathStr)}
+	/>
+	{#if lastDeleted?.arr === arr}
+		<div class="array-undo" role="status">
+			<span
+				>{i18n(I18nKey.configItemDeleted).replace(
+					"{label}",
+					lastDeleted.label,
+				)}</span
+			>
+			<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm array-undo-btn" onclick={undoDelete}>
+				{i18n(I18nKey.configUndoDelete)}
+			</button>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet arrayCardHead(arr: JsonValue[], item: JsonValue, i: number, path: string[], itemName: string)}
+	{@const collapsed = !isItemOpen(item, arr.length)}
+	{@const itemPath = [...path, String(i)].join(".")}
+	{@const itemDirty = hasDirtyUnder(itemPath)}
+	<div class="array-card-head">
+		<button
+			type="button"
+			class="array-drag-handle"
+			disabled={arr.length < 2}
+			title={i18n(I18nKey.configDragReorder)}
+			aria-label={`${i18n(I18nKey.configDragReorder)}: ${itemName}`}
+			onpointerdown={(e) => startArrayDrag(e, arr, i)}
+			onkeydown={(e) => void handleDragKeydown(e, arr, i)}
+		>
+			<Icon icon="material-symbols:drag-indicator" />
+		</button>
+		<button
+			type="button"
+			class="array-card-toggle"
+			aria-expanded={!collapsed}
+			aria-label={collapsed
+				? i18n(I18nKey.configExpandItem)
+				: i18n(I18nKey.configCollapseItem)}
+			title={collapsed
+				? i18n(I18nKey.configExpandItem)
+				: i18n(I18nKey.configCollapseItem)}
+			onclick={() => toggleItemOpen(item, arr.length)}
+		>
+			<span class="array-toggle-icon" class:collapsed>
+				<Icon icon="material-symbols:expand-more" />
+			</span>
+			<span class="array-card-heading">
+				<span class="array-card-title">{itemName}</span>
+				{#if collapsed}
+					<span class="array-card-summary">{itemSummary(item, i)}</span>
+				{/if}
+			</span>
+			{#if itemDirty}
+				<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+			{/if}
+		</button>
+		<div class="array-card-actions">
+			<button
+				class="icon-btn remove-btn"
+				type="button"
+				title={i18n(I18nKey.configDeleteItem)}
+				aria-label={i18n(I18nKey.configDeleteItem)}
+				onclick={() => removeItem(arr, i, itemName)}
+			>
+				<Icon icon="material-symbols:close-rounded" />
+			</button>
+		</div>
+	</div>
+{/snippet}
+
 {#snippet renderArray(arr: JsonValue[], depth: number, path: string[], label: string)}
 	{@const pathStr = path.join(".")}
+	{#if isStringList(arr, path)}
+		<div class="array-block">
+			{@render renderTagArray(arr, pathStr, label)}
+		</div>
+	{:else}
+	{@const foldableCount = arr.filter(
+		(item) => isObject(item) || Array.isArray(item),
+	).length}
 	<div class="array-block">
+		{#if foldableCount >= 2}
+			<div class="array-bulk">
+				<button
+					type="button"
+					class="ui-btn ui-btn-ghost ui-btn-sm array-bulk-btn"
+					onclick={() => setAllItemsOpen(arr, true)}
+				>
+					{i18n(I18nKey.configExpandAll)}
+				</button>
+				<button
+					type="button"
+					class="ui-btn ui-btn-ghost ui-btn-sm array-bulk-btn"
+					onclick={() => setAllItemsOpen(arr, false)}
+				>
+					{i18n(I18nKey.configCollapseAll)}
+				</button>
+			</div>
+		{/if}
 		{#each arr as item, i (i)}
-			{@const collapsed =
-				(isObject(item) || Array.isArray(item)) && isCollapsed(item)}
 			{@const itemName = isObject(item) ? itemLabel(item, i) : `#${i + 1}`}
 			{#if isObject(item)}
-				<div class="array-card" class:collapsed>
-					<div class="array-card-head">
-						<button
-							type="button"
-							class="array-toggle"
-							aria-expanded={!collapsed}
-							aria-label={collapsed
-								? i18n(I18nKey.configExpandItem)
-								: i18n(I18nKey.configCollapseItem)}
-							title={collapsed
-								? i18n(I18nKey.configExpandItem)
-								: i18n(I18nKey.configCollapseItem)}
-							onclick={() => toggleCollapsed(item)}
-						>
-							<span class="array-toggle-icon" class:collapsed>
-								<Icon icon="material-symbols:expand-more" />
-							</span>
-						</button>
-						<div class="array-card-heading">
-							<span class="array-card-title">{itemName}</span>
-							{#if collapsed}
-								<span class="array-card-summary">{itemSummary(item, i)}</span>
-							{/if}
-						</div>
-						<div class="array-card-actions">
-							<button
-								class="icon-btn array-move-btn"
-								type="button"
-								disabled={i === 0}
-								title={i18n(I18nKey.configMoveUp)}
-								aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
-								onclick={() => moveItem(arr, i, -1)}
-							>
-								<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
-							</button>
-							<button
-								class="icon-btn array-move-btn"
-								type="button"
-								disabled={i === arr.length - 1}
-								title={i18n(I18nKey.configMoveDown)}
-								aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
-								onclick={() => moveItem(arr, i, 1)}
-							>
-								<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
-							</button>
-							<button
-								class="icon-btn remove-btn"
-								type="button"
-								title={i18n(I18nKey.configDeleteItem)}
-								aria-label={i18n(I18nKey.configDeleteItem)}
-								onclick={() => removeItem(arr, i, itemName)}
-							>
-								<Icon icon="material-symbols:close-rounded" />
-							</button>
-						</div>
-					</div>
-					{#if !collapsed}
+				<div
+					class="array-card"
+					class:collapsed={!isItemOpen(item, arr.length)}
+					data-array-item
+				>
+					{@render arrayCardHead(arr, item, i, path, itemName)}
+					{#if isItemOpen(item, arr.length)}
 						{@render renderObject(item, depth + 1, [...path, String(i)])}
 					{/if}
 				</div>
 			{:else if Array.isArray(item)}
-				<div class="array-card" class:collapsed>
-					<div class="array-card-head">
-						<button
-							type="button"
-							class="array-toggle"
-							aria-expanded={!collapsed}
-							aria-label={collapsed
-								? i18n(I18nKey.configExpandItem)
-								: i18n(I18nKey.configCollapseItem)}
-							title={collapsed
-								? i18n(I18nKey.configExpandItem)
-								: i18n(I18nKey.configCollapseItem)}
-							onclick={() => toggleCollapsed(item)}
-						>
-							<span class="array-toggle-icon" class:collapsed>
-								<Icon icon="material-symbols:expand-more" />
-							</span>
-						</button>
-						<div class="array-card-heading">
-							<span class="array-card-title">{itemName}</span>
-							{#if collapsed}
-								<span class="array-card-summary">{itemSummary(item, i)}</span>
-							{/if}
-						</div>
-						<div class="array-card-actions">
-							<button
-								class="icon-btn array-move-btn"
-								type="button"
-								disabled={i === 0}
-								title={i18n(I18nKey.configMoveUp)}
-								aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
-								onclick={() => moveItem(arr, i, -1)}
-							>
-								<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
-							</button>
-							<button
-								class="icon-btn array-move-btn"
-								type="button"
-								disabled={i === arr.length - 1}
-								title={i18n(I18nKey.configMoveDown)}
-								aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
-								onclick={() => moveItem(arr, i, 1)}
-							>
-								<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
-							</button>
-							<button
-								class="icon-btn remove-btn"
-								type="button"
-								title={i18n(I18nKey.configDeleteItem)}
-								aria-label={i18n(I18nKey.configDeleteItem)}
-								onclick={() => removeItem(arr, i, itemName)}
-							>
-								<Icon icon="material-symbols:close-rounded" />
-							</button>
-						</div>
-					</div>
-					{#if !collapsed}
+				<div
+					class="array-card"
+					class:collapsed={!isItemOpen(item, arr.length)}
+					data-array-item
+				>
+					{@render arrayCardHead(arr, item, i, path, itemName)}
+					{#if isItemOpen(item, arr.length)}
 						{@render renderArray(item as JsonValue[], depth + 1, [...path, String(i)], label)}
 					{/if}
 				</div>
 			{:else}
-				<!-- 纯标量列表（如关键词）：输入框 + 排序 / 删除按钮一行排列 -->
-				<div class="scalar-item">
+				<!-- 纯标量列表：拖拽手柄 + 输入框 + 删除按钮一行排列 -->
+				<div class="scalar-item" data-array-item>
+					<button
+						type="button"
+						class="array-drag-handle"
+						disabled={arr.length < 2}
+						title={i18n(I18nKey.configDragReorder)}
+						aria-label={`${i18n(I18nKey.configDragReorder)}: ${itemName}`}
+						onpointerdown={(e) => startArrayDrag(e, arr, i)}
+						onkeydown={(e) => void handleDragKeydown(e, arr, i)}
+					>
+						<Icon icon="material-symbols:drag-indicator" />
+					</button>
 					{@render renderScalar(item, (nv) => (arr[i] = nv), pathStr, label)}
-					<button
-						class="icon-btn array-move-btn"
-						type="button"
-						disabled={i === 0}
-						title={i18n(I18nKey.configMoveUp)}
-						aria-label={`${i18n(I18nKey.configMoveUp)}: ${itemName}`}
-						onclick={() => moveItem(arr, i, -1)}
-					>
-						<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
-					</button>
-					<button
-						class="icon-btn array-move-btn"
-						type="button"
-						disabled={i === arr.length - 1}
-						title={i18n(I18nKey.configMoveDown)}
-						aria-label={`${i18n(I18nKey.configMoveDown)}: ${itemName}`}
-						onclick={() => moveItem(arr, i, 1)}
-					>
-						<Icon icon="material-symbols:keyboard-arrow-down-rounded" />
-					</button>
 					<button
 						class="icon-btn remove-btn"
 						type="button"
@@ -916,58 +1291,34 @@ $effect(() => {
 						lastDeleted.label,
 					)}</span
 				>
-				<button type="button" class="array-undo-btn" onclick={undoDelete}>
+				<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm array-undo-btn" onclick={undoDelete}>
 					{i18n(I18nKey.configUndoDelete)}
 				</button>
 			</div>
 		{/if}
-		<button class="add-btn" type="button" onclick={() => addItem(arr, path)}>
+		<button class="ui-btn ui-btn-soft add-btn" type="button" onclick={() => addItem(arr, path)}>
 			<Icon icon="material-symbols:add-rounded" />
 			{i18n(I18nKey.configAdd)}
 		</button>
 	</div>
+	{/if}
 {/snippet}
 
-{#snippet renderGroup(obj: Record<string, JsonValue>, key: string, depth: number, path: string[], label: string, hintText: string)}
-	{@const value = obj[key]}
-	{@const keyPath = [...path, key]}
-	{@const pathStr = keyPath.join(".")}
-	{@const expanded = isGroupExpanded(pathStr)}
-	{@const groupDirty = hasDirtyUnder(pathStr)}
-	<div
-		class="config-group-card"
-		class:collapsed={!expanded}
-		data-config-group={pathStr}
-	>
-		<button
-			type="button"
-			class="config-group-head"
-			aria-expanded={expanded}
-			onclick={() => toggleGroup(pathStr)}
-		>
-			<span class="array-toggle-icon" class:collapsed={!expanded}>
-				<Icon icon="material-symbols:expand-more" />
-			</span>
-			<span class="config-group-heading">
-				<span class="config-group-title" title={key}>{label}</span>
-				{#if !expanded}
-					<span class="config-group-summary">{itemSummary(value, 0)}</span>
-				{/if}
-			</span>
-			{#if groupDirty}
-				<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+{#snippet renderSubgroup(value: JsonValue, depth: number, keyPath: string[], label: string, hintText: string)}
+	<div class="subgroup" data-config-group={keyPath.join(".")}>
+		<div class="subgroup-head">
+			<h2 class="subgroup-title" title={keyPath[keyPath.length - 1]}
+				>{label}</h2
+			>
+			{#if hintText}<FieldHint text={hintText} />{/if}
+		</div>
+		<div class="subgroup-body">
+			{#if Array.isArray(value)}
+				{@render renderArray(value, depth + 1, keyPath, label)}
+			{:else if isObject(value)}
+				{@render renderObject(value, depth + 1, keyPath)}
 			{/if}
-		</button>
-		{#if expanded}
-			<div class="config-group-body">
-				{#if hintText}<p class="subgroup-hint">{hintText}</p>{/if}
-				{#if Array.isArray(value)}
-					{@render renderArray(value, depth + 1, keyPath, label)}
-				{:else}
-					{@render renderObject(value as Record<string, JsonValue>, depth + 1, keyPath)}
-				{/if}
-			</div>
-		{/if}
+		</div>
 	</div>
 {/snippet}
 
@@ -975,7 +1326,7 @@ $effect(() => {
 	{@const v = obj[key]}
 	{@const keyPath = [...path, key]}
 	{@const pathStr = keyPath.join(".")}
-	{@const label = configFieldLabel(key)}
+	{@const label = fieldLabelForPath(pathStr, key)}
 	{@const rawHint = hints[normalizeConfigPath(pathStr)] ?? ""}
 	{@const translatedHint = rawHint ? i18nComment(rawHint) : ""}
 	{@const hintText = isRedundantHint(label, translatedHint)
@@ -983,16 +1334,8 @@ $effect(() => {
 		: translatedHint}
 	{@const fieldDirty = isFieldDirty(pathStr)}
 	{@const fieldFlash = isFieldFlash(pathStr)}
-	<!-- 深层嵌套的字段名常是通用词（type / size / title），
-	     出到第二层就补一行「父级 › 祖父级」面包屑，说明它属于哪一块；
-	     数组下标不翻译也不展示，它由数组项标题负责。 -->
-	{@const breadcrumb =
-		depth >= 2
-			? path
-					.filter((segment) => !/^\d+$/.test(segment))
-					.map((segment) => configFieldLabel(segment))
-					.join(" › ")
-			: ""}
+	<!-- 层级由容器（分区标题 + 缩进）表达，字段描述只保留源码注释，
+	     不把组路径拼进标签或说明文本。 -->
 	{@const optionDirty =
 		fieldDirty ||
 		isFieldDirty(`${pathStr}.source`) ||
@@ -1001,12 +1344,201 @@ $effect(() => {
 		fieldFlash ||
 		isFieldFlash(`${pathStr}.source`) ||
 		isFieldFlash(`${pathStr}.value`)}
-	<!-- 数组项已有卡片表面与内边距承担层级；展平的深层对象按深度补缩进，最多两级 -->
-	{@const extraIndent =
-		!path.some((segment) => /^\d+$/.test(segment)) && depth >= 2
-			? Math.min(depth - 1, 2) * 0.75
-			: 0}
-	{#if fileKey === "admin" && isAppearanceOption(v)}
+	{#if fileKey === "site" && pathStr === "favicon" && Array.isArray(v)}
+		<!-- favicon 有专用语义（选图/上传、分组主题、自动尺寸），不再走通用数组卡片 -->
+		<div
+			class="field-row stack"
+			class:dirty={hasDirtyUnder(pathStr)}
+			class:field-flash={fieldFlash || flashPath.startsWith(`${pathStr}.`)}
+			data-config-path={pathStr}
+		>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if hasDirtyUnder(pathStr)}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if hasDirtyUnder(pathStr) && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
+					{/if}
+				</span>
+				{#if hintText}<FieldHint text={hintText} />{/if}
+			</div>
+			<div class="field-control">
+				<FaviconEditor
+					value={v as unknown as FaviconItem[]}
+					ogImagesEnabled={isObject(data.post) &&
+						data.post.generateOgImages === true}
+				/>
+			</div>
+		</div>
+	{:else if fileKey === "site" && pathStr === "navbar.title"}
+		<!-- 导航栏标题默认跟随站点标题，只有需要不同名称时才展开覆盖 -->
+		<div
+			class="field-row stack"
+			class:dirty={hasDirtyUnder(pathStr)}
+			class:field-flash={fieldFlash || flashPath.startsWith(`${pathStr}.`)}
+			data-config-path={pathStr}
+		>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if hasDirtyUnder(pathStr)}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if hasDirtyUnder(pathStr) && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
+					{/if}
+				</span>
+				{#if hintText}<FieldHint text={hintText} />{/if}
+			</div>
+			<div class="field-control">
+				<NavbarTitleOverride
+					value={typeof v === "string" ? v : ""}
+					siteTitle={typeof data.title === "string" ? data.title : ""}
+					onChange={(next) => setValue(obj, key, next)}
+				/>
+			</div>
+		</div>
+	{:else if fileKey === "site" && pathStr === "navbar.logo" && isObject(v)}
+		<!-- Logo 按 value 形态自动识别来源，不再手选类型 -->
+		<div
+			class="field-row stack"
+			class:dirty={hasDirtyUnder(pathStr)}
+			class:field-flash={fieldFlash || flashPath.startsWith(`${pathStr}.`)}
+			data-config-path={pathStr}
+		>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if hasDirtyUnder(pathStr)}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if hasDirtyUnder(pathStr) && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
+					{/if}
+				</span>
+				{#if hintText}<FieldHint text={hintText} />{/if}
+			</div>
+			<div class="field-control">
+				<LogoEditor value={v as unknown as { value: string; alt?: string; type?: "icon" | "image" | "url" }} />
+			</div>
+		</div>
+	{:else if fileKey === "site" && pathStr === "post.rehypeCallouts.theme" && typeof v === "string"}
+		<!-- 提醒框主题：用迷你预览图替代纯文字枚举，所见即所得 -->
+		<div
+			class="field-row stack"
+			class:dirty={hasDirtyUnder(pathStr)}
+			class:field-flash={fieldFlash || flashPath.startsWith(`${pathStr}.`)}
+			data-config-path={pathStr}
+		>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if hasDirtyUnder(pathStr)}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if hasDirtyUnder(pathStr) && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
+					{/if}
+				</span>
+				{#if hintText}<FieldHint text={hintText} />{/if}
+			</div>
+			<div class="field-control">
+				<CalloutThemePicker
+					value={v}
+					onChange={(next) => setValue(obj, key, next)}
+				/>
+			</div>
+		</div>
+	{:else if fileKey === "wallpaper" && (pathStr === "src.desktop" || pathStr === "src.mobile")}
+		<!-- 壁纸图片：固定一张 / 随机多张，统一走 AssetPicker，不暴露相对路径 -->
+		<div
+			class="field-row stack"
+			class:dirty={hasDirtyUnder(pathStr)}
+			class:field-flash={fieldFlash || flashPath.startsWith(`${pathStr}.`)}
+			data-config-path={pathStr}
+		>
+			<div class="field-label" title={key} onclick={focusFieldControl}>
+				<span class="field-label-row">
+					<span class="field-label-text">{label}</span>
+					{#if hasDirtyUnder(pathStr)}
+						<span class="field-dirty-flag">{i18n(I18nKey.secretsUnsaved)}</span>
+					{/if}
+					{#if hasDirtyUnder(pathStr) && canResetField(pathStr)}
+						<button
+							type="button"
+							class="icon-btn field-reset-btn"
+							title={i18n(I18nKey.configResetField)}
+							aria-label={`${i18n(I18nKey.configResetField)}: ${label}`}
+							onclick={(e) => {
+								e.stopPropagation();
+								resetField(pathStr);
+							}}
+						>
+							<Icon icon="material-symbols:undo" />
+						</button>
+					{/if}
+				</span>
+			</div>
+			<div class="field-control">
+				<WallpaperImageEditor
+					value={v as unknown as WallpaperSource}
+					label={pathStr === "src.desktop"
+						? i18n(I18nKey.cfgEdWpDesktop)
+						: i18n(I18nKey.cfgEdWpMobile)}
+					initialDir={pathStr === "src.desktop"
+						? "images/DesktopWallpaper"
+						: "images/MobileWallpaper"}
+					onChange={(next) => setValue(obj, key, next as unknown as JsonValue)}
+				/>
+			</div>
+		</div>
+	{:else if fileKey === "admin" && isAppearanceOption(v)}
 		{@render renderAppearanceOption(
 			v,
 			pathStr,
@@ -1016,13 +1548,9 @@ $effect(() => {
 			optionFlash,
 		)}
 	{:else if isObject(v)}
-		{#if depth === 0}
-			{@render renderGroup(obj, key, depth, path, label, hintText)}
-		{:else}
-			<!-- 深层嵌套对象直接展平为字段行，不再形成新的“组” -->
-			{#each Object.keys(v) as childKey (childKey)}
-				{@render renderEntry(v, childKey, depth + 1, keyPath)}
-			{/each}
+		{#if Object.keys(v).length > 0}
+			<!-- 任意深度的复合对象都渲染为分区：层级由标题与缩进表达，不再展平后靠路径补上下文 -->
+			{@render renderSubgroup(v, depth, keyPath, label, hintText)}
 		{/if}
 	{:else if Array.isArray(v)}
 		{#if v.every((item) => !isObject(item) && !Array.isArray(item))}
@@ -1030,13 +1558,9 @@ $effect(() => {
 				class="field-row stack"
 				class:dirty={fieldDirty}
 				class:field-flash={fieldFlash}
-				style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 				data-config-path={pathStr}
 			>
 				<div class="field-label" title={key} onclick={focusFieldControl}>
-					{#if breadcrumb}
-						<span class="field-breadcrumb">{breadcrumb}</span>
-					{/if}
 					<span class="field-label-row">
 						<span class="field-label-text">{label}</span>
 						{#if fieldDirty}
@@ -1057,16 +1581,14 @@ $effect(() => {
 							</button>
 						{/if}
 					</span>
-					{#if hintText}<span class="field-hint">{hintText}</span>{/if}
+					{#if hintText}<FieldHint text={hintText} />{/if}
 				</div>
 				<div class="field-control">
 					{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
 				</div>
 			</div>
-		{:else if depth === 0}
-			{@render renderGroup(obj, key, depth, path, label, hintText)}
 		{:else}
-			{@render renderArray(v as JsonValue[], depth + 1, keyPath, label)}
+			{@render renderSubgroup(v, depth, keyPath, label, hintText)}
 		{/if}
 	{:else}
 		{@const wide = typeof v === "string" && (v.length > 60 || v.includes("\n"))}
@@ -1075,13 +1597,9 @@ $effect(() => {
 			class:stack={wide}
 			class:dirty={fieldDirty}
 			class:field-flash={fieldFlash}
-			style:--field-extra-indent={extraIndent ? `${extraIndent}rem` : undefined}
 			data-config-path={pathStr}
 		>
 			<div class="field-label" title={key} onclick={focusFieldControl}>
-				{#if breadcrumb}
-					<span class="field-breadcrumb">{breadcrumb}</span>
-				{/if}
 				<span class="field-label-row">
 					<span class="field-label-text">{label}</span>
 					{#if fieldDirty}
@@ -1102,7 +1620,7 @@ $effect(() => {
 						</button>
 					{/if}
 				</span>
-				{#if hintText}<span class="field-hint">{hintText}</span>{/if}
+				{#if hintText}<FieldHint text={hintText} />{/if}
 			</div>
 			<div class="field-control">
 				{@render renderScalar(v, (nv) => setValue(obj, key, nv), pathStr, label)}
@@ -1121,58 +1639,40 @@ $effect(() => {
 
 <div class="config-root">
 	{#each sections as section (section.id)}
-		<div class="section-group" data-config-section={section.id}>
-			{#if section.title}
-				<header class="section-head">
-					<h2 class="section-title">{section.title}</h2>
-				</header>
-			{/if}
-			<div class="section-card">
-				<div class="section-body">
-					{#each section.keys as key (key)}
-						{@const scope = section.prefix ? data[section.prefix] : data}
-						{@const sectionValue = isObject(scope) ? scope[key] : undefined}
-						{@const singleObject =
-							section.keys.length === 1 &&
-							isObject(sectionValue) &&
-							!(fileKey === "admin" && isAppearanceOption(sectionValue))}
-						{@const singleArray =
-							section.keys.length === 1 &&
-							Array.isArray(sectionValue) &&
-							sectionValue.some(
-								(item) => isObject(item) || Array.isArray(item),
-							)}
-						{#if section.prefix && isObject(data[section.prefix])}
-							{@render renderEntry(
-								data[section.prefix] as Record<string, JsonValue>,
-								key,
-								0,
-								[section.prefix],
-							)}
-						{:else if section.flatten && isObject(data[key])}
-							{@render renderObject(data[key] as Record<string, JsonValue>, 0, [key])}
-						{:else if section.flatten && Array.isArray(data[key])}
-							{@render renderArray(data[key] as JsonValue[], 0, [key], section.title)}
-						{:else if singleObject}
-							{@render renderObject(
-								sectionValue as Record<string, JsonValue>,
-								0,
-								[key],
-							)}
-						{:else if singleArray}
-							{@render renderArray(
-								sectionValue as JsonValue[],
-								0,
-								[key],
-								section.title,
-							)}
-						{:else}
-							{@render renderEntry(data, key, 0, [])}
-						{/if}
-					{/each}
+		{#if section.bare}
+			<div class="section-bare" data-config-section={section.id}>
+				{#each section.keys as key (key)}
+					{@render renderEntry(data, key, 0, [])}
+				{/each}
+			</div>
+		{:else}
+			<!-- section 标题由页签条（或页头）承担，正文不再重复输出标题，
+			     避免与下层的 .subgroup-title 二级标题在视觉上打架。 -->
+			<div class="section-group" data-config-section={section.id}>
+				<div class="section-card">
+					<div class="section-body">
+						{#each section.keys as key (key)}
+							{#if section.prefix && isObject(data[section.prefix])}
+								{@render renderEntry(
+									data[section.prefix] as Record<string, JsonValue>,
+									key,
+									0,
+									[section.prefix],
+								)}
+							{:else if section.flatten &&
+								isObject(data[key]) &&
+								!(fileKey === "admin" && isAppearanceOption(data[key]))}
+								{@render renderObject(data[key] as Record<string, JsonValue>, 0, [key])}
+							{:else if section.flatten && Array.isArray(data[key])}
+								{@render renderArray(data[key] as JsonValue[], 0, [key], section.title)}
+							{:else}
+								{@render renderEntry(data, key, 0, [])}
+							{/if}
+						{/each}
+					</div>
 				</div>
 			</div>
-		</div>
+		{/if}
 	{/each}
 </div>
 
@@ -1180,31 +1680,35 @@ $effect(() => {
 	.config-root {
 		display: flex;
 		flex-direction: column;
-		gap: 2rem;
+		gap: 0;
 	}
 
-	/* ── 分组：层级由标题、缩进与间距表达（章节 0 / 子分组 0.75rem / 字段 1.5rem）──
+	/* ── 分组：section 标题由页签条承担，正文靠分区标题、缩进与间距表达层级 ──
 	   章节与子分组之间不画线；只有同级相邻字段行之间用一条内缩低对比度分隔线辅助扫读。 */
 	.section-group {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		min-width: 0;
+		margin-top: 2rem;
 	}
 
-	.section-head {
-		padding: 0 1rem 0.25rem;
+	.section-group:first-child {
+		margin-top: 0;
 	}
 
-	.section-title {
-		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 600;
-		color: var(--deep-text);
-		letter-spacing: 0.01em;
+	/* 单标量 section 不画分组外壳，只保留与相邻内容协调的间距 */
+	.section-bare {
+		min-width: 0;
+		margin-top: 1rem;
+		padding: 0 1rem 0 2.5rem;
 	}
 
-	/* 分组不是卡片：整页只有一张 card-base（由设置工作区提供），卡内靠分组标题与
+	.section-bare:first-child {
+		margin-top: 0;
+	}
+
+	/* 分组不是卡片：整页只有一张 card-base（由设置工作区提供），卡内靠分区标题与
 	   间距分层，与前台「一张卡片里直接排内容」的结构一致。
 	   这里不画底色也不画边框——否则要么与卡片同色看不出层次，要么得靠描边撑，
 	   而描边又不受 card.border 开关控制。 */
@@ -1215,7 +1719,8 @@ $effect(() => {
 	.section-body {
 		display: flex;
 		flex-direction: column;
-		/* 左侧 1rem 基础留白 + 1.5rem 字段缩进；子分组标题回退 0.75rem */
+		/* 左侧 2.5rem（40px）为结构缩进基准，超出 4/8/12/16/24/32 间距闭合集但刻意保留：
+		   它让分区标题、嵌套分区与字段行形成稳定的层级阶梯（内部再按 0.75rem 递进）。 */
 		padding: 0 1rem 0.5rem 2.5rem;
 	}
 
@@ -1229,17 +1734,17 @@ $effect(() => {
 		display: grid;
 		grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
 		align-items: center;
-		gap: 0.375rem 1rem;
+		gap: 0.5rem 1rem;
 		padding: 0.5rem 0;
 		margin-left: var(--field-extra-indent, 0rem);
 	}
 
 	/* Dividers only between adjacent fields at the same level; never inside
-	   nested group panels or array cards. */
+	   nested subgroup panels or array cards. */
 	.section-body > .field-row + .field-row,
 	.section-body > .obj-fields > .field-row + .field-row,
-	.config-group-body > .field-row + .field-row,
-	.config-group-body > .obj-fields > .field-row + .field-row {
+	.subgroup-body > .field-row + .field-row,
+	.subgroup-body > .obj-fields > .field-row + .field-row {
 		border-top: 1px solid var(--line-color);
 	}
 
@@ -1268,26 +1773,6 @@ $effect(() => {
 	/* 跟随前台时的取值块：控件 inert，视觉退到次要层级，表明当前不生效 */
 	.inert-block {
 		opacity: 0.5;
-	}
-
-	.field-hint {
-		font-size: var(--admin-fs-meta, 0.75rem);
-		font-weight: 400;
-		line-height: 1.45;
-		color: var(--content-meta);
-	}
-
-	/* 深层字段的归属路径：字段名之上的定位行，只做上下文，不与标签争主次。
-	   颜色用 --content-meta 原值，不再叠透明度——11px 文字叠透明度必然低于 4.5:1。 */
-	.field-breadcrumb {
-		font-size: var(--admin-fs-data, 0.6875rem);
-		font-weight: 400;
-		letter-spacing: 0.02em;
-		line-height: 1.4;
-		color: var(--content-meta);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.field-label-row {
@@ -1387,79 +1872,42 @@ $effect(() => {
 		max-width: 9rem;
 	}
 
-	/* ── Nested objects/arrays: collapsible rows under the single section layer ──
-	   Collapsed by default; expanded body reveals fields inline without creating
-	   another permanent group heading. */
-	.config-group-card {
-		margin-top: 0.5rem;
-		padding: 0.5rem 0.75rem;
-		border-radius: 0.625rem;
-		background: var(--admin-panel-surface);
+	/* ── 对象分区：不可折叠的轻量小标题，不画卡片外壳 ── */
+	.subgroup {
 		min-width: 0;
+		margin-top: 0.75rem;
 	}
 
-	.config-group-card:first-child {
+	.subgroup:first-child {
 		margin-top: 0;
 	}
 
-	.config-group-head {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		width: 100%;
-		min-height: 1.75rem;
-		padding: 0;
-		border: none;
-		border-radius: 0.375rem;
-		background: transparent;
-		color: inherit;
-		font-family: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.config-group-head:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
-	}
-
-	.config-group-heading {
-		flex: 1;
-		min-width: 0;
+	.subgroup-head {
 		display: flex;
 		flex-direction: column;
-		gap: 0.125rem;
+		gap: 0.25rem;
+		padding: 0.5rem 0 0.25rem;
 	}
 
-	.config-group-title {
+	.subgroup-title {
+		margin: 0;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-meta, 0.75rem);
 		font-weight: 600;
-		color: var(--deep-text);
-	}
-
-	.config-group-summary {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		letter-spacing: 0.02em;
 		color: var(--content-meta);
 	}
 
-	.config-group-body {
-		padding-top: 0.25rem;
+	/* 分区内容整体右移一格，让「标题 → 字段 → 嵌套分区标题」形成清晰的层级阶梯；
+	   缩进逐层累加，替代原先硬塞在字段上方的组路径面包屑。 */
+	.subgroup-body {
 		min-width: 0;
+		padding-left: 0.75rem;
 	}
 
-	.subgroup-hint {
-		margin: 0.25rem 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		line-height: 1.5;
-		color: var(--content-meta);
-	}
 
 	/* ── 开关 ── */
 	.switch {
@@ -1504,7 +1952,7 @@ $effect(() => {
 	.range-field {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.5rem;
 		width: 100%;
 		min-width: 0;
 	}
@@ -1515,6 +1963,7 @@ $effect(() => {
 		width: 100%;
 		height: 4px;
 		margin: 0;
+		font-size: var(--admin-fs-body, 0.875rem);
 		border-radius: 999px;
 		appearance: none;
 		-webkit-appearance: none;
@@ -1626,6 +2075,9 @@ $effect(() => {
 	}
 
 	.hue-range {
+		/* 父级 .hue-field 是纵向 flex；.range 的 flex:1（basis:0%）会在纵向覆盖 height，
+		   把轨道压成 12px，这里取消 flex 拉伸/收缩让 height 生效。 */
+		flex: none;
 		background: linear-gradient(
 			to right,
 			oklch(0.68 0.16 0),
@@ -1708,7 +2160,7 @@ $effect(() => {
 	}
 
 	.segmented button {
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: none;
 		border-radius: 0.5rem;
 		background: transparent;
@@ -1753,10 +2205,17 @@ $effect(() => {
 		min-width: 0;
 	}
 
+	.array-bulk {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.25rem;
+	}
+
 	/* 数组项是卡片内部的次级表面：用前台已有的 --btn-regular-bg（卡片内的块级底），
 	   不再靠描边或分隔线成立——card.border 关掉时它依然是一个可辨认的块。 */
 	.array-card {
-		padding: 0.5rem 0.75rem 0.625rem;
+		position: relative;
+		padding: 0.5rem 0.75rem 0.5rem;
 		border-radius: 0.625rem;
 		background: var(--admin-panel-surface);
 		min-width: 0;
@@ -1770,7 +2229,7 @@ $effect(() => {
 	.array-card-head {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		margin-bottom: 0.25rem;
 		min-width: 0;
 	}
@@ -1779,26 +2238,29 @@ $effect(() => {
 		margin-bottom: 0;
 	}
 
-	.array-toggle {
-		display: inline-flex;
+	/* 卡片头整块可点：箭头 + 标题/摘要同属一个按钮，拖拽手柄与删除按钮独立 */
+	.array-card-toggle {
+		display: flex;
 		align-items: center;
-		justify-content: center;
-		flex: none;
-		width: 1.5rem;
-		height: 1.5rem;
+		gap: 0.5rem;
+		flex: 1;
+		min-width: 0;
+		min-height: 1.75rem;
 		padding: 0;
 		border: none;
 		border-radius: 0.5rem;
 		background: transparent;
-		color: var(--content-meta);
+		color: inherit;
+		font-family: inherit;
+		text-align: left;
 		cursor: pointer;
 	}
 
-	.array-toggle:hover {
+	.array-card-toggle:hover .array-card-title {
 		color: var(--deep-text);
 	}
 
-	.array-toggle:focus-visible {
+	.array-card-toggle:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 1px;
 	}
@@ -1818,7 +2280,7 @@ $effect(() => {
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.125rem;
+		gap: 0.25rem;
 	}
 
 	.array-card-title {
@@ -1846,6 +2308,112 @@ $effect(() => {
 		flex: none;
 	}
 
+	/* ── 数组项拖拽换位 ── */
+	.array-drag-handle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		padding: 0;
+		border: none;
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--content-meta);
+		font-size: 1.125rem;
+		cursor: grab;
+		touch-action: none;
+		opacity: 0.65;
+		transition:
+			opacity 0.15s,
+			color 0.15s,
+			background 0.15s;
+	}
+
+	.array-card-head:hover .array-drag-handle,
+	.scalar-item:hover .array-drag-handle,
+	.array-drag-handle:hover,
+	.array-drag-handle:focus-visible {
+		opacity: 1;
+	}
+
+	.array-drag-handle:hover {
+		color: var(--deep-text);
+		background: var(--btn-regular-bg);
+	}
+
+	.array-drag-handle:active {
+		cursor: grabbing;
+	}
+
+	.array-drag-handle:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+	}
+
+	.array-drag-handle:disabled {
+		opacity: 0.25;
+		cursor: default;
+		pointer-events: none;
+	}
+
+	.array-card.is-dragging,
+	.scalar-item.is-dragging {
+		opacity: 0.35;
+	}
+
+	/* 插入落点线：画在项与项的间隙里 */
+	.array-card.drop-before::before,
+	.array-card.drop-after::after,
+	.scalar-item.drop-before::before,
+	.scalar-item.drop-after::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 2px;
+		border-radius: 999px;
+		background: var(--primary);
+		box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 18%, transparent);
+		pointer-events: none;
+	}
+
+	.array-card.drop-before::before,
+	.scalar-item.drop-before::before {
+		top: -0.375rem;
+	}
+
+	.array-card.drop-after::after,
+	.scalar-item.drop-after::after {
+		bottom: -0.375rem;
+	}
+
+	:global(.array-drag-ghost) {
+		position: fixed;
+		z-index: 13000;
+		margin: 0;
+		pointer-events: none;
+		will-change: transform;
+		opacity: 0.96;
+		box-shadow:
+			0 10px 24px rgb(0 0 0 / 0.22),
+			0 0 0 1px var(--line-divider);
+		transition: none !important;
+	}
+
+	:global(.scalar-item.array-drag-ghost) {
+		padding: 0.5rem 0.5rem;
+		border-radius: 0.625rem;
+		background: var(--admin-panel-surface);
+	}
+
+	:global(body.is-array-dragging) {
+		cursor: grabbing;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
 	.array-undo {
 		display: flex;
 		align-items: center;
@@ -1859,29 +2427,8 @@ $effect(() => {
 		line-height: 1.4;
 	}
 
-	.array-undo-btn {
-		flex: none;
-		padding: 0.125rem 0.5rem;
-		border: none;
-		border-radius: 0.375rem;
-		background: transparent;
-		color: var(--primary);
-		font-family: inherit;
-		font-size: 0.75rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.array-undo-btn:hover {
-		background: color-mix(in oklab, var(--primary) 12%, transparent);
-	}
-
-	.array-undo-btn:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 1px;
-	}
-
 	.scalar-item {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -1892,6 +2439,92 @@ $effect(() => {
 	.scalar-item :global(.ui-input) {
 		flex: 1;
 		min-width: 0;
+	}
+
+	/* 纯字符串数组（关键词 / 标签等）：标签只做流式展示，输入框使用标准 .ui-input */
+	.tag-list {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.tag-chip {
+		display: inline-flex;
+		align-items: center;
+		max-width: 100%;
+		height: 1.75rem;
+		padding-left: 0.5rem;
+		border-radius: 0.5rem;
+		background: var(--btn-regular-bg);
+		color: var(--deep-text);
+		/* 字号归位到 12px（--admin-fs-meta），13px 不在五档字号内 */
+		font-size: var(--admin-fs-meta, 0.75rem);
+		line-height: 1;
+	}
+
+	.tag-chip.is-editing {
+		background: color-mix(in oklab, var(--primary) 12%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+	}
+
+	.tag-chip-name {
+		min-width: 0;
+		max-width: 14rem;
+		padding: 0 0.25rem;
+		border: none;
+		background: transparent;
+		color: inherit;
+		font-family: inherit;
+		font-size: inherit;
+		line-height: 1.75rem;
+		text-align: left;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.tag-chip-name:hover {
+		color: var(--primary);
+	}
+
+	.tag-chip-name.is-empty {
+		color: var(--content-meta);
+		font-style: italic;
+	}
+
+	.tag-chip-name:focus-visible,
+	.tag-chip-x:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+		border-radius: 0.375rem;
+	}
+
+	.tag-chip-x {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		padding: 0;
+		border: none;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--content-meta);
+		font-size: 0.875rem;
+		cursor: pointer;
+		transition:
+			color 0.15s,
+			background-color 0.15s;
+	}
+
+	.tag-chip-x:hover {
+		color: var(--destructive);
+		background: color-mix(in oklab, var(--destructive) 12%, transparent);
 	}
 
 	.icon-btn {
@@ -1928,37 +2561,11 @@ $effect(() => {
 		color: var(--content-meta);
 	}
 
-	.add-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		width: fit-content;
-		padding: 0.25rem 0.75rem;
-		border: none;
-		border-radius: 999px;
-		background: color-mix(in oklab, var(--primary) 10%, transparent);
-		color: var(--primary);
-		font-family: inherit;
-		font-size: 0.75rem;
-		font-weight: 600;
-		cursor: pointer;
-		transition: background 0.2s;
-	}
-
-	.add-btn:hover {
-		background: color-mix(in oklab, var(--primary) 18%, transparent);
-	}
-
-	.add-btn:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
-	}
-
 	@media (max-width: 640px) {
 		.field-row {
 			grid-template-columns: minmax(0, 1fr);
 			align-items: stretch;
-			gap: 0.375rem;
+			gap: 0.5rem;
 		}
 
 		.field-control {
@@ -1979,7 +2586,50 @@ $effect(() => {
 		.switch::after {
 			content: "";
 			position: absolute;
-			inset: -12.5px -6px;
+			inset: -13px -6px;
+		}
+
+		/* 轨道视觉仍是 4px（background-size 限定），实体输入框抬到 44px 高，
+		   手指点轨道上下 20px 内都能命中滑块，不是只有 4px 细线可点。 */
+		.range {
+			height: 44px;
+			background-size: 100% 4px;
+			background-repeat: no-repeat;
+			background-position: center;
+		}
+
+		.field-control :global(.ui-input) {
+			height: 44px;
+			min-height: 44px;
+		}
+
+		.field-control :global(.ui-select) {
+			min-height: 44px;
+		}
+
+		.field-control :global(textarea.ui-input) {
+			height: auto;
+			min-height: 44px;
+		}
+
+		.range-value .range-number {
+			height: 44px;
+		}
+
+		/* 标签胶囊本身 28px 高、删除钮更小，触屏下整体抬到 44px 高避免相邻热区重叠 */
+		.tag-chip {
+			height: auto;
+			min-height: 44px;
+		}
+
+		.tag-chip-name {
+			min-width: 44px;
+			min-height: 44px;
+		}
+
+		.tag-chip-x {
+			width: 44px;
+			height: 44px;
 		}
 
 		.hue-presets {
@@ -1997,17 +2647,19 @@ $effect(() => {
 		}
 
 		.segmented button {
+			flex: 1 1 auto;
 			min-height: 44px;
 		}
 
-		.array-toggle,
+		.array-drag-handle,
 		.array-card-actions .icon-btn,
 		.scalar-item .icon-btn {
 			width: 44px;
 			height: 44px;
 		}
 
-		.config-group-head {
+		.array-card-toggle,
+		.array-bulk-btn {
 			min-height: 44px;
 		}
 

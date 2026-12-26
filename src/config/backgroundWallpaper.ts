@@ -11,63 +11,25 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	playerEnable: false,
 	/**
 	 * 背景图片配置
+	 * desktop / mobile 均支持以下写法（后台「壁纸」设置页可直接选图，无需改这里）：
+	 * 1. { fixed: "assets/images/..." }：固定显示这一张（推荐，无需注释其它图片）
+	 * 2. { images: ["...", "..."] }：多张随机 / 轮播（配合 common.carousel.enable）
+	 * 3. 兼容旧写法：单张字符串或多张字符串数组
+	 *
 	 * 图片路径支持三种格式：
-	 * 1. public 目录（以 "/" 开头，不优化）："/assets/images/banner.avif"
-	 * 2. src 目录（不以 "/" 开头，自动优化但会增加构建时间，推荐）："assets/images/banner.avif"
-	 * 3. 远程 URL："https://example.com/banner.jpg"
-	 * 注意：远程URL和public目录的图片不会被优化，请确保图片体积足够小以免影响加载速度
+	 * - public 目录（以 "/" 开头，不优化）："/assets/images/banner.avif"
+	 * - src 目录（不以 "/" 开头，自动优化但会增加构建时间，推荐）："assets/images/banner.avif"
+	 * - 远程 URL："https://example.com/banner.jpg"（或随机图 API，如 "https://t.alcy.cc/pc"）
+	 * 注意：远程 URL 和 public 目录的图片不会被优化，请确保图片体积足够小以免影响加载速度
 	 *
-	 * 建议不要替换d1-d6，m1-m6这些默认示例图片，但你可以删除掉节省空间
-	 * 因为以后可能会更换示例图片，导致你自定义的图片被覆盖
-	 * 所以建议使用自己的图片的时候命名为其他名称，不要使用d1-d6，m1-m6这些名称
-	 *
-	 * 如果只使用一张图片或者使用随机图API，推荐直接使用字符串格式：
-	 * desktop: "https://t.alcy.cc/pc",   // 随机图API
-	 * desktop: "assets/images/DesktopWallpaper/d1.avif", // 单张图片
-	 *
-	 * mobile: "https://t.alcy.cc/mp", // 随机图API
-	 * mobile: "assets/images/MobileWallpaper/m1.avif", // 单张图片
-	 *
-	 * 支持配置多张图片（数组），每次刷新页面随机显示一张：
-	 * desktop: [
-	 * "assets/images/DesktopWallpaper/d1.avif",
-	 * "assets/images/DesktopWallpaper/d2.avif",
-	 * ],
-	 *
-	 * mobile:[
-	 *   "assets/images/MobileWallpaper/m1.avif",
-	 *   "assets/images/MobileWallpaper/m2.avif",
-	 * ],
+	 * 建议不要替换 d1-d6、m1-m6 这些默认示例图片，但你可以删除掉节省空间；
+	 * 自定义图片请使用其它名称，避免以后更换示例图片时被覆盖。
 	 */
 	src: {
-		// 桌面背景图片（支持单张或多张随机）
-		// desktop: "assets/images/DesktopWallpaper/d1.avif",
-		desktop: [
-		/*	
-			"assets/images/DesktopWallpaper/d1.avif",
-			"assets/images/DesktopWallpaper/d2.avif",
-			"assets/images/DesktopWallpaper/d3.avif",
-			"assets/images/DesktopWallpaper/d4.avif",
-			"assets/images/DesktopWallpaper/d5.avif",
-			"assets/images/DesktopWallpaper/d6.avif", 
-			"assets/images/DesktopWallpaper/d7.webp",			
-			"assets/images/DesktopWallpaper/d8.jpg",
-		*/
-			"assets/images/DesktopWallpaper/d9.webp",
-
-
-		],
-		// 移动背景图片（支持单张或多张随机）
-		// mobile: "assets/images/MobileWallpaper/m1.avif",
-		mobile: [
-			/*	"assets/images/MobileWallpaper/m1.avif",
-			"assets/images/MobileWallpaper/m2.avif",
-			"assets/images/MobileWallpaper/m3.avif",
-			"assets/images/MobileWallpaper/m4.avif",
-			"assets/images/MobileWallpaper/m5.avif",
-			"assets/images/MobileWallpaper/m6.avif",
-		*/ "assets/images/MobileWallpaper/m7.jpg",
-		],
+		// 桌面背景图片：固定一张，直接在后台选图即可切换
+		desktop: { fixed: "assets/images/DesktopWallpaper/d9.webp" },
+		// 移动背景图片：固定一张
+		mobile: { fixed: "assets/images/MobileWallpaper/m7.jpg" },
 		// 背景视频播放地址
 		// 支持单个视频路径（字符串）或多个视频循环（数组）
 		// 支持远程视频URL，本地视频请放在 public/assets/videos/ 目录下

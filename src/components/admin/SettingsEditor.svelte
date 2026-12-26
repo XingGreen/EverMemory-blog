@@ -15,6 +15,7 @@ let {
 	dirtyPaths = new Set<string>(),
 	flashPath = "",
 	baseline = null,
+	activeSectionId = "",
 	onUpdate,
 	onRetry,
 }: {
@@ -31,6 +32,8 @@ let {
 	flashPath?: string;
 	/** 已保存基准对象，供单字段重置 */
 	baseline?: Record<string, unknown> | null;
+	/** 页签模式下只渲染当前 section；空串表示单页渲染全部 */
+	activeSectionId?: string;
 	onUpdate?: (value: string | Record<string, any>) => void;
 	/** 加载失败/超时后的重试入口 */
 	onRetry?: () => void;
@@ -89,25 +92,15 @@ $effect(() => {
 				{dirtyPaths}
 				{flashPath}
 				{baseline}
+				{activeSectionId}
 			/>
 		</div>
 	{/if}
-
-	<div class="editor-file">
-		{#if item.kind === "html"}
-			{i18n(I18nKey.configFile).replace("{file}", item.file)}
-		{:else}
-			{i18n(I18nKey.configFile)
-				.replace("{file}", item.file)
-				.replace("{exportName}", item.exportName)}
-		{/if}
-	</div>
 </div>
 
 <style>
-	/* 编辑器不再自带卡片表面：它始终嵌在页面卡片（设置工作区 / AdminPage）里，
-	   再套一层 card-base 会形成「卡片套卡片」。内边距与背景交给外层页面卡承担，
-	   这里只负责纵向排布。 */
+	/* 编辑器不自带卡片表面：它嵌在页面卡片（设置工作区 / AdminPage）里，
+	   内边距与背景交给外层页面卡承担，这里只负责纵向排布。 */
 	.settings-editor {
 		display: flex;
 		flex-direction: column;
@@ -116,7 +109,7 @@ $effect(() => {
 	}
 
 	.editor-status {
-		padding: 2.5rem 1.5rem;
+		padding: 2rem 1.5rem;
 		text-align: center;
 		color: var(--content-meta);
 		font-size: 0.875rem;
@@ -139,7 +132,7 @@ $effect(() => {
 	}
 
 	.editor-body {
-		padding-top: 0.125rem;
+		padding-top: 0.25rem;
 		min-width: 0;
 	}
 
@@ -153,11 +146,11 @@ $effect(() => {
 		line-height: 1.6;
 		color: var(--deep-text);
 		background: var(--admin-input-bg);
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		resize: vertical;
 		box-sizing: border-box;
-		transition: background-color 0.15s;
+		transition: background-color 0.15s, border-color 0.15s;
 		tab-size: 2;
 	}
 
@@ -167,7 +160,7 @@ $effect(() => {
 
 	.json-editor:focus {
 		outline: none;
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 
@@ -203,18 +196,6 @@ $effect(() => {
 			animation: none;
 			background: color-mix(in oklab, var(--primary) 12%, transparent);
 		}
-	}
-
-	/* 文件位置：这是用户可能复制/核对的机器数据，不能弱化到读不清。
-	   深色主题实测 55% 墨色只有 3.00:1（12px 文字要求 4.5:1），
-	   改用 --content-meta 原值（实测 6.82:1），靠等宽字体区分主次。 */
-	.editor-file {
-		margin-top: 0.5rem;
-		padding-top: 0.5rem;
-		font-size: 0.75rem;
-		color: var(--content-meta);
-		font-family: var(--font-mono, monospace);
-		word-break: break-all;
 	}
 
 	/* ── 加载骨架屏：shimmer 扫过，reduced-motion 时静止为灰块 ── */

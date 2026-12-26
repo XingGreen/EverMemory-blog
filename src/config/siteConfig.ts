@@ -5,14 +5,15 @@ import type { SiteConfig } from "@/types/siteConfig";
 const SITE_LANG = "en";
 
 export const siteConfig: SiteConfig = {
-	// 站点标题
+	// 全站品牌名，用于浏览器标签页、导航栏、RSS 与分享卡片
 	title: "EverMemory's Blog",
 	// 站点副标题
 	subtitle: "demo",
 	// 站点 URL
 	site_url: "https://blog.evermemory.dpdns.org",
 	// 站点描述
-	description: "一个用 Astro 构建的个人博客，文章在构建时渲染成页面，用于记录与展示个人的写作和日常，配色、布局与阅读偏好都可按自己的喜好调整。",
+	description:
+		"一个用 Astro 构建的个人博客，文章在构建时渲染成页面，用于记录与展示个人的写作和日常，配色、布局与阅读偏好都可按自己的喜好调整。",
 	// 站点关键词
 	keywords: [
 		"EverMemory",
@@ -94,19 +95,18 @@ export const siteConfig: SiteConfig = {
 	],
 	// 导航栏配置
 	navbar: {
-		// 导航栏Logo
-		// 支持三种类型：
-		// 1. Astro图标库: { type: "icon", value: "material-symbols:home-pin-outline" }
-		// 2. 本地图片（public目录，不优化）: { type: "image", value: "/assets/images/logo.webp", alt: "Logo" }
-		// 3. 本地图片（src目录，自动优化但会增加构建时间）: { type: "image", value: "assets/images/logo.webp", alt: "Logo" }
-		// 4. 网络图片: { type: "url", value: "https://example.com/logo.png", alt: "Logo" }
+		// 导航栏 Logo：按 value 形态自动识别来源，无需再手写 type
+		// 1. Iconify 图标名: { value: "material-symbols:home-pin-outline" }
+		// 2. public 本地图片（不优化）: { value: "/assets/images/logo.webp", alt: "Logo" }
+		// 3. src 本地图片（自动优化，会增加构建时间）: { value: "assets/images/logo.webp", alt: "Logo" }
+		// 4. 远程图片: { value: "https://example.com/logo.png", alt: "Logo" }
+		// 旧配置里的 type 仍兼容，但已非必需。
 		logo: {
-			type: "image",
 			value: "assets/images/Forget-me-not.png",
 			alt: "🍀",
 		},
-		// 导航栏标题
-		title: "EverMemory's Blog",
+		// 留空跟随站点标题；仅当导航栏想显示不同名称时才填
+		title: "",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -218,12 +218,7 @@ export const siteConfig: SiteConfig = {
 		// 条目类型排序，数组中的类型将按顺序优先展示
 		// 可选值: "anime" | "book" | "music" | "game" | "real" (暂不支持"real"类型)
 		// 未列出的类型将按默认顺序排在后面
-		categoryOrder: [
-			"anime",
-			"book",
-			"music",
-			"game",
-		],
+		categoryOrder: ["anime", "book", "music", "game"],
 	},
 	// 追番配置（Bilibili + TMDB）
 	anime: {
@@ -263,10 +258,7 @@ export const siteConfig: SiteConfig = {
 		// 为特定域名的图片添加 referrerpolicy="no-referrer" 属性
 		// 支持通配符 *，例如：["i0.hdslb.com", "*.bilibili.com"]
 		// 可解决指定域名图片加载时的 403 问题（如防盗链图片）
-		noReferrerDomains: [
-			"*.hdslb.com",
-			"*.bilibili.com",
-		],
+		noReferrerDomains: ["*.hdslb.com", "*.bilibili.com"],
 	},
 	// 订阅 (RSS / Atom) 配置
 	feed: {

@@ -177,7 +177,7 @@ onMount(() => {
 		<div class="status-banner error">
 			<Icon icon="material-symbols:error-outline" />
 			<span>{loadError}</span>
-			<button class="sec-btn" onclick={load}>
+			<button class="ui-btn ui-btn-soft" onclick={load}>
 				<Icon icon="material-symbols:refresh" />
 				<span>{i18n(I18nKey.secretsReload)}</span>
 			</button>
@@ -199,12 +199,12 @@ onMount(() => {
 					{/if}
 				</span>
 			{/if}
-			<button class="sec-btn" onclick={() => load()} disabled={loading || refreshing}>
+			<button class="ui-btn ui-btn-soft" onclick={() => load()} disabled={loading || refreshing}>
 				<Icon icon="material-symbols:refresh" class={refreshing ? "spin" : ""} />
 				<span>{i18n(I18nKey.secretsReload)}</span>
 			</button>
 			<button
-				class="sec-btn danger"
+				class="ui-btn ui-btn-soft danger"
 				onclick={kickAllOther}
 				disabled={loading || kickingAll || sessions.length <= 1}
 			>
@@ -249,7 +249,7 @@ onMount(() => {
 				</div>
 				{#if !s.isCurrent}
 					<button
-						class="sec-btn danger sm"
+						class="ui-btn ui-btn-soft ui-btn-sm danger"
 						onclick={() => kick(s)}
 						disabled={kicking === s.sid || kickingAll}
 					>
@@ -332,42 +332,7 @@ onMount(() => {
 		white-space: nowrap;
 	}
 
-	.sec-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.45rem 0.875rem;
-		border-radius: 0.65rem;
-		border: none;
-		background: var(--btn-regular-bg);
-		color: var(--deep-text);
-		font-size: var(--admin-fs-body, 0.875rem);
-		cursor: pointer;
-		transition: background 0.15s ease, color 0.15s ease;
-	}
-
-	.sec-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
-	}
-
-	.sec-btn:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
-	.sec-btn.danger {
-		color: var(--destructive);
-	}
-
-	.sec-btn.danger:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--destructive) 10%, var(--card-bg));
-	}
-
-	.sec-btn.sm {
-		padding: 0.35rem 0.7rem;
-		font-size: var(--admin-fs-meta, 0.8rem);
-	}
-
+	/* 危险操作：沿用 ui-btn-soft 的尺寸，只把文字与 hover 染红 */
 	.sessions-empty {
 		display: flex;
 		flex-direction: column;

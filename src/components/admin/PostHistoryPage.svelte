@@ -399,7 +399,7 @@ $effect(() => {
 <!-- 对应参考的 <div className="post-editor-workspace fuwari-card-base"> -->
 <div class="post-editor-workspace post-history-shell card-base">
 	<header class="post-editor-header post-history-header">
-		<button class="post-editor-back" type="button" onclick={onLeave}>
+		<button class="ui-btn ui-btn-ghost post-editor-back" type="button" onclick={onLeave}>
 			<Icon icon="material-symbols:arrow-back" />
 			{i18n(I18nKey.postHistoryBack)}
 		</button>
@@ -414,7 +414,7 @@ $effect(() => {
 
 		<div class="post-editor-header-actions">
 			<button
-				class="post-editor-restore"
+				class="ui-btn ui-btn-primary post-editor-restore"
 				type="button"
 				disabled={!selected || busy}
 				onclick={() => (confirmOpen = true)}
@@ -602,7 +602,7 @@ $effect(() => {
 
 {#if deleteConfirmOpen}
 	<div
-		class="post-history-overlay"
+		class="post-history-overlay ui-modal-overlay"
 		role="dialog"
 		aria-modal="true"
 		tabindex="-1"
@@ -614,13 +614,13 @@ $effect(() => {
 		}}
 	>
 		<div class="post-history-confirm">
-			<h3>{i18n(I18nKey.postHistoryDeleteTitle)}</h3>
+			<h3 class="ui-modal-title">{i18n(I18nKey.postHistoryDeleteTitle)}</h3>
 			<p>{i18n(I18nKey.postHistoryDeleteMessage)}</p>
-			<div class="post-history-confirm-actions">
-				<button type="button" onclick={() => (deleteConfirmOpen = false)}>
+			<div class="post-history-confirm-actions ui-modal-footer">
+				<button class="ui-btn ui-btn-ghost" type="button" onclick={() => (deleteConfirmOpen = false)}>
 					{i18n(I18nKey.taxonomyCancel)}
 				</button>
-				<button class="is-danger" type="button" onclick={doDelete}>
+				<button class="ui-btn ui-btn-primary danger" type="button" onclick={doDelete}>
 					{i18n(I18nKey.postHistoryDeleteAction)}
 				</button>
 			</div>
@@ -630,7 +630,7 @@ $effect(() => {
 
 {#if confirmOpen}
 	<div
-		class="post-history-overlay"
+		class="post-history-overlay ui-modal-overlay"
 		role="dialog"
 		aria-modal="true"
 		tabindex="-1"
@@ -642,13 +642,13 @@ $effect(() => {
 		}}
 	>
 		<div class="post-history-confirm">
-			<h3>{i18n(I18nKey.postHistoryRestoreTitle)}</h3>
+			<h3 class="ui-modal-title">{i18n(I18nKey.postHistoryRestoreTitle)}</h3>
 			<p>{i18n(I18nKey.postHistoryRestoreMessage)}</p>
-			<div class="post-history-confirm-actions">
-				<button type="button" onclick={() => (confirmOpen = false)}>
+			<div class="post-history-confirm-actions ui-modal-footer">
+				<button class="ui-btn ui-btn-ghost" type="button" onclick={() => (confirmOpen = false)}>
 					{i18n(I18nKey.taxonomyCancel)}
 				</button>
-				<button class="is-primary" type="button" onclick={doRestore}>
+				<button class="ui-btn ui-btn-primary" type="button" onclick={doRestore}>
 					{i18n(I18nKey.postHistoryRestoreThis)}
 				</button>
 			</div>
@@ -681,28 +681,6 @@ $effect(() => {
 		min-height: var(--post-editor-header-height);
 		padding: 0.75rem var(--admin-gutter, 1.5rem);
 		border-bottom: 1px solid var(--post-editor-rule);
-	}
-
-	/* 参考 .post-editor-back */
-	.post-editor-back {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.6rem;
-		padding: 0.5rem;
-		border: none;
-		border-radius: 0.5rem;
-		background: transparent;
-		font-family: inherit;
-		white-space: nowrap;
-		font-size: var(--admin-fs-body, 0.875rem);
-		color: var(--content-meta);
-		text-decoration: none;
-		cursor: pointer;
-	}
-
-	.post-editor-back:hover {
-		background: var(--btn-regular-bg);
-		color: var(--btn-content);
 	}
 
 	/* 参考 .post-history-context：margin-inline:auto 居中 */
@@ -738,28 +716,6 @@ $effect(() => {
 		justify-content: flex-end;
 		gap: 0.375rem;
 		margin-left: auto;
-	}
-
-	/* 恢复按钮：这是全页唯一的主操作，直接用共享主按钮 */
-	.post-editor-restore {
-		display: inline-flex;
-		align-items: center;
-		/* 与编辑器顶栏的保存按钮同尺寸，主操作在两个页面里是同一颗按钮 */
-		height: 2.75rem;
-		padding: 0 1.25rem;
-		border: none;
-		border-radius: 10px;
-		background: var(--primary);
-		color: var(--primary-foreground);
-		font-family: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		font-weight: 500;
-		cursor: pointer;
-	}
-
-	.post-editor-restore:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
 	}
 
 	/* 参考 .post-history-body */
@@ -957,16 +913,9 @@ $effect(() => {
 		color: var(--destructive);
 	}
 
-	/* 恢复确认 */
+	/* 恢复确认：遮罩基座走 ui-modal-overlay，这里只保留层级 */
 	.post-history-overlay {
-		position: fixed;
-		inset: 0;
 		z-index: 9999;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.3);
 	}
 
 	.post-history-confirm {
@@ -980,46 +929,10 @@ $effect(() => {
 		box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
 	}
 
-	.post-history-confirm h3 {
-		margin: 0;
-		font-size: var(--admin-fs-item, 1rem);
-		font-weight: 600;
-		color: var(--deep-text);
-	}
-
 	.post-history-confirm p {
 		margin: 0;
 		font-size: var(--admin-fs-body, 0.875rem);
 		color: var(--content-meta);
-	}
-
-	.post-history-confirm-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-	}
-
-	.post-history-confirm-actions button {
-		padding: 0.5rem 1rem;
-		border: 1px solid var(--line-divider);
-		border-radius: 0.5rem;
-		background: transparent;
-		color: var(--deep-text);
-		font-family: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
-		cursor: pointer;
-	}
-
-	.post-history-confirm-actions button.is-primary {
-		border-color: transparent;
-		background: var(--primary);
-		color: var(--primary-foreground);
-	}
-
-	.post-history-confirm-actions button.is-danger {
-		border-color: transparent;
-		background: var(--destructive);
-		color: var(--primary-foreground);
 	}
 
 	@media (max-width: 768px) {
@@ -1049,7 +962,7 @@ $effect(() => {
 		}
 
 		.post-editor-header {
-			padding: 0.875rem 1rem;
+			padding: 0.875rem var(--admin-gutter, 16px);
 			gap: 0.5rem;
 			/* 顶栏动作按钮较多，允许换行避免溢出 */
 			flex-wrap: wrap;

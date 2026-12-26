@@ -842,9 +842,10 @@ export const ru: Translation = {
 	[Key.configLoadTimeout]:
 		"Время загрузки конфигурации истекло. Проверьте подключение и повторите попытку.",
 	[Key.configRetry]: "Повторить",
-	[Key.configFile]: "Файл конфигурации: {file} (экспорт {exportName})",
 	[Key.configSectionUnknown]: "Неизвестный пункт конфигурации.",
 	[Key.configAdd]: "＋ Добавить",
+	[Key.configTagPlaceholder]: "Введите и нажмите Enter, чтобы добавить",
+	[Key.configTagEdit]: "Редактировать элемент",
 	[Key.configNullValue]: "(пустое значение)",
 	[Key.configEffectRuntime]:
 		"Изменения вступят в силу сразу после сохранения, пересборка не нужна",
@@ -871,8 +872,11 @@ export const ru: Translation = {
 	[Key.configPlaceholderName]: "Например: Название",
 	[Key.configMoveUp]: "Вверх",
 	[Key.configMoveDown]: "Вниз",
+	[Key.configDragReorder]: "Перетащите для сортировки",
 	[Key.configCollapseItem]: "Свернуть",
 	[Key.configExpandItem]: "Развернуть",
+	[Key.configExpandAll]: "Развернуть все",
+	[Key.configCollapseAll]: "Свернуть все",
 	[Key.configItemDeleted]: "Удалено: «{label}»",
 	[Key.configUndoDelete]: "Отменить",
 	[Key.configItemCount]: "{count} эл.",
@@ -1327,4 +1331,157 @@ export const ru: Translation = {
 		"Внимательно проверьте адрес назначения и убедитесь, что это сайт, которому вы доверяете. Если не уверены — отмените переход.",
 	[Key.externalLinkCancel]: "Отмена",
 	[Key.externalLinkConfirm]: "Перейти",
+	[Key.cfgEdChange]: "Изменить",
+	[Key.cfgEdChangeImage]: "Заменить изображение",
+	[Key.cfgEdChooseImage]: "Выбрать изображение",
+	[Key.cfgEdAddImage]: "Добавить изображение",
+	[Key.cfgEdRemove]: "Удалить",
+	[Key.cfgEdCancel]: "Отмена",
+	[Key.cfgEdClose]: "Закрыть",
+	[Key.cfgEdDelete]: "Удалить",
+	[Key.cfgEdDeleteEntry]: "Удалить элемент",
+	[Key.cfgEdRefreshList]: "Обновить список",
+	[Key.cfgEdLoading]: "Загрузка…",
+	[Key.cfgEdUploading]: "Загрузка…",
+	[Key.cfgEdUploadAndUse]: "Загрузить и выбрать",
+	[Key.cfgEdUploadNewImage]: "Загрузить новое изображение",
+	[Key.cfgEdPickExistingImage]: "Выбрать из существующих изображений",
+	[Key.cfgEdPickExistingIcon]: "Выбрать из существующих значков",
+	[Key.cfgEdChooseLocalUpload]: "Выбрать локальное изображение для загрузки",
+	[Key.cfgEdUseExternalLink]: "Использовать внешнюю ссылку",
+	[Key.cfgEdUseLink]: "Использовать ссылку",
+	[Key.cfgEdFileName]: "Имя файла",
+	[Key.cfgEdReadOnlyHint]:
+		"Среда доступна только для чтения — можно выбрать только существующее изображение.",
+	[Key.cfgEdReadFileFailed]: "Не удалось прочитать файл",
+	[Key.cfgEdExternalUrlInvalid]:
+		"Введите адрес изображения, начинающийся с http:// или https://",
+	[Key.cfgEdUploadFailedHttp]: "Ошибка загрузки (HTTP {status})",
+	[Key.cfgEdSearchFileName]: "Поиск по имени файла",
+	[Key.cfgEdSearchImage]: "Поиск изображений",
+	[Key.cfgEdAllDirs]: "Все папки",
+	[Key.cfgEdDirFilter]: "Фильтр по папке",
+	[Key.cfgEdNoMatchImages]: "Нет изображений, соответствующих фильтру.",
+	[Key.cfgEdNoImagesIn]:
+		"В папке {dir} пока нет изображений — можно загрузить своё.",
+	[Key.cfgEdExternalImageLink]: "Ссылка на внешнее изображение",
+	[Key.cfgEdExternalIconLink]: "Ссылка на внешний значок",
+	[Key.cfgEdNoIconsIn]:
+		"В папке {dir} пока нет изображений — можно загрузить новое.",
+	[Key.cfgEdRootAssets]:
+		"Библиотека изображений сайта (src/assets, оптимизация при сборке)",
+	[Key.cfgEdRootPublic]: "Статические ресурсы (public, без оптимизации)",
+	[Key.cfgEdPickImageTitle]: "Выбрать изображение",
+	[Key.cfgEdSaveToHint]: "Сохраняется в {path}, ≤5 МБ",
+	[Key.cfgEdFileTooLarge5]: "Файл слишком большой (максимум 5 МБ)",
+	[Key.cfgEdUnsupportedImage]:
+		"Поддерживаются только изображения avif / webp / png / jpg / gif / svg / ico",
+	[Key.cfgEdLogoPickerTitle]: "Выбрать изображение логотипа",
+	[Key.cfgEdDesktopWallpaperTitle]: "Выбрать обои для рабочего стола",
+	[Key.cfgEdMobileWallpaperTitle]: "Выбрать обои для мобильных",
+	[Key.cfgEdFavSaveHint]:
+		"Сохраняется в public/favicon/, поддерживаются ico / png / svg / webp / jpg / avif, ≤2 МБ",
+	[Key.cfgEdFavUnsupported]:
+		"Поддерживаются только изображения ico / png / svg / webp / jpg / avif",
+	[Key.cfgEdFavTooLarge]: "Файл слишком большой (максимум 2 МБ)",
+	[Key.cfgEdFavBadExt]:
+		"Имя файла должно содержать поддерживаемое расширение изображения",
+	[Key.cfgEdAutoSizeAny]: "Авторазмер: any",
+	[Key.cfgEdAutoSizeIco]:
+		"Авторазмер: ICO (несколько размеров, sizes не указывается)",
+	[Key.cfgEdAutoSizeDims]: "Авторазмер: {w}×{h}",
+	[Key.cfgEdAutoSizeUnknown]: "Авторазмер: не определён (sizes не указывается)",
+	[Key.cfgEdFavEmpty]:
+		"Пользовательских значков пока нет — сайт использует значки по умолчанию (defaultFavicons).",
+	[Key.cfgEdFavOgWarning]:
+		"Включены изображения OpenGraph — оставьте в списке хотя бы один значок PNG.",
+	[Key.cfgEdFavAddIcon]: "Добавить значок",
+	[Key.cfgEdFavReplaceIcon]: "Заменить значок",
+	[Key.cfgEdFavChooseIcon]: "Выбрать значок · {group}",
+	[Key.cfgEdDragSort]: "Перетащите, чтобы изменить порядок",
+	[Key.cfgEdDragSortAria]: "Перетащите для сортировки: {name}",
+	[Key.cfgEdFavNoSizes]: "Размер не указан",
+	[Key.cfgEdFavExternal]: "Внешний",
+	[Key.cfgEdFavDeleteAria]: "Удалить: {name}",
+	[Key.cfgEdFavAdvanced]:
+		"Дополнительно (путь вручную / переопределение размера / исходный список)",
+	[Key.cfgEdFavAdvancedHint]:
+		'Внутри это по-прежнему массив siteConfig.favicon, по одному элементу на <link rel="icon">. В обычном случае здесь ничего менять не нужно: пустой sizes браузер определит сам, для SVG можно указать any, для ICO обычно оставляют пустым.',
+	[Key.cfgEdFavAdvancedEmpty]:
+		"Массив сейчас пуст (сайт использует значки по умолчанию).",
+	[Key.cfgEdFavSrcPlaceholder]: "/favicon/xxx.png или https://...",
+	[Key.cfgEdFavSrcAria]: "Путь к значку",
+	[Key.cfgEdFavThemeAria]: "Тема",
+	[Key.cfgEdFavThemeGeneral]: "Общий",
+	[Key.cfgEdFavThemeLight]: "Светлая",
+	[Key.cfgEdFavThemeDark]: "Тёмная",
+	[Key.cfgEdFavSizesPlaceholder]: "пусто / any / 32x32",
+	[Key.cfgEdFavSizesAria]: "Размер",
+	[Key.cfgEdFavAddBlank]: "Добавить пустой элемент",
+	[Key.cfgEdFavGroupGeneral]: "Общий (все темы)",
+	[Key.cfgEdFavGroupGeneralHint]:
+		"Без указания theme — действует для всех цветовых схем; .ico обычно размещают здесь",
+	[Key.cfgEdFavGroupGeneralEmpty]: "Общих значков пока нет",
+	[Key.cfgEdFavGroupLight]: "Светлая тема",
+	[Key.cfgEdFavGroupLightHint]:
+		"theme: light, соответствует prefers-color-scheme: light",
+	[Key.cfgEdFavGroupLightEmpty]:
+		"Без значков для светлой темы она использует общие значки",
+	[Key.cfgEdFavGroupDark]: "Тёмная тема",
+	[Key.cfgEdFavGroupDarkHint]:
+		"theme: dark, соответствует prefers-color-scheme: dark",
+	[Key.cfgEdFavGroupDarkEmpty]:
+		"Без значков для тёмной темы она использует общие значки",
+	[Key.cfgEdLogoKindIcon]: "Значок Iconify",
+	[Key.cfgEdLogoKindRemote]: "Удалённое изображение",
+	[Key.cfgEdLogoKindPublic]: "Изображение сайта",
+	[Key.cfgEdLogoKindSrc]: "Изображение сайта (оптимизация при сборке)",
+	[Key.cfgEdLogoKindDefault]: "Значок по умолчанию",
+	[Key.cfgEdLogoPreviewAria]: "Предпросмотр логотипа",
+	[Key.cfgEdLogoUnrecognized]:
+		"Текущее значение не распознано — сайт использует значок по умолчанию; выберите изображение заново",
+	[Key.cfgEdLogoIconHint]:
+		"Используется значок Iconify — изменить можно в разделе «Дополнительно» ниже",
+	[Key.cfgEdLogoImageHint]:
+		"Нажмите кнопку справа, чтобы выбрать изображение из библиотеки или загрузить своё",
+	[Key.cfgEdLogoUnsetHint]:
+		"Логотип не задан — сайт использует значок по умолчанию",
+	[Key.cfgEdLogoRestoreDefault]: "Сбросить по умолчанию",
+	[Key.cfgEdLogoAltLabel]: "Описание изображения (alt)",
+	[Key.cfgEdLogoAltPlaceholder]:
+		"Альтернативный текст для доступности и на случай ошибки загрузки",
+	[Key.cfgEdLogoAltAria]: "Описание изображения логотипа",
+	[Key.cfgEdLogoAdvanced]: "Дополнительно: имя значка Iconify",
+	[Key.cfgEdLogoAdvancedHint]:
+		"Обычно используйте «Заменить изображение» и выбирайте из библиотеки сайта (src/assets). Чтобы использовать значок, укажите здесь его имя Iconify. Внешние ссылки на изображения для логотипа больше не поддерживаются.",
+	[Key.cfgEdLogoAdvancedPlaceholder]: "material-symbols:home-pin-outline",
+	[Key.cfgEdLogoAdvancedAria]: "Имя значка Iconify",
+	[Key.cfgEdLogoIconInvalid]:
+		"Укажите в формате префикс:имя (строчные буквы, цифры и дефисы), например material-symbols:home-pin-outline",
+	[Key.cfgEdLogoRemoteLegacy]:
+		"Текущий логотип — внешняя ссылка из старой конфигурации, она по-прежнему отображается; после выбора изображения или ввода имени значка он будет заменён ресурсом сайта.",
+	[Key.cfgEdNavTitleLabel]: "Заголовок панели навигации",
+	[Key.cfgEdNavTitleAria]: "Свой заголовок панели навигации",
+	[Key.cfgEdNavTitleDiff]:
+		"Заголовок панели навигации отличается от названия сайта; очистите поле, чтобы следовать названию сайта",
+	[Key.cfgEdNavTitleFollow]: "Следовать названию сайта",
+	[Key.cfgEdWpDefaultLabel]: "Фоновое изображение",
+	[Key.cfgEdWpDesktop]: "Обои рабочего стола",
+	[Key.cfgEdWpMobile]: "Обои для мобильных",
+	[Key.cfgEdWpFixed]: "Одно фиксированное",
+	[Key.cfgEdWpMultiple]: "Несколько случайных",
+	[Key.cfgEdWpPreviewAria]: "Предпросмотр обоев",
+	[Key.cfgEdWpNoImage]: "Изображение не выбрано",
+	[Key.cfgEdWpFixedHint]:
+		"Всегда показывается это изображение; остальные не нужно комментировать",
+	[Key.cfgEdWpSwapAria]: "Заменить изображение {n}",
+	[Key.cfgEdWpRemoveAria]: "Удалить изображение {n}",
+	[Key.cfgEdWpListHint]:
+		"При каждом обновлении показывается случайное изображение; включите карусель в настройках обоев для автопереключения.",
+	[Key.cfgEdCtGroupAria]: "Тема выносок",
+	[Key.cfgEdCtSample]: "Пример выноски",
+	[Key.cfgEdCtGithub]: "Цветная полоса слева",
+	[Key.cfgEdCtObsidian]: "Скруглённый фон · синий заголовок",
+	[Key.cfgEdCtVitePress]: "Скруглённый фон · серый заголовок",
+	[Key.cfgEdCtDocusaurus]: "Толстая полоса слева · сплошной фон",
 };

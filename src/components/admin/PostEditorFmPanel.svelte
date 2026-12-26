@@ -591,7 +591,7 @@ function answerConfirm(ok: boolean) {
 								     与正文里插入配图的写法一致。 -->
 								<button
 									type="button"
-									class="cover-pick"
+									class="ui-btn ui-btn-soft ui-btn-sm cover-pick"
 									onclick={() => (mediaPickerOpen = true)}
 									aria-expanded={mediaPickerOpen}
 									aria-haspopup="dialog"
@@ -952,26 +952,9 @@ function answerConfirm(ok: boolean) {
 		gap: 0.75rem;
 	}
 
-	/* 从媒体库选择的按钮：与地址输入框同一行宽度，静音样式，
-	   不抢「填地址」这个主路径的注意力。 */
+	/* 从媒体库选择的按钮：静音次级按钮，不抢「填地址」这个主路径的注意力 */
 	.cover-pick {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
 		align-self: flex-start;
-		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--line-divider);
-		border-radius: var(--radius-sm, 0.375rem);
-		background: transparent;
-		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
-		color: var(--content-meta);
-		cursor: pointer;
-	}
-
-	.cover-pick:hover {
-		color: var(--deep-text);
-		background: color-mix(in srgb, var(--deep-text) 5%, transparent);
 	}
 
 
@@ -1184,11 +1167,11 @@ function answerConfirm(ok: boolean) {
 		min-height: 2.625rem;
 		width: 100%;
 		padding: 0.375rem 0.625rem;
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		background: var(--admin-input-bg);
 		cursor: text;
-		transition: background-color 0.15s;
+		transition: background-color 0.15s, border-color 0.15s;
 	}
 
 	.tag-selector-box:hover {
@@ -1196,7 +1179,7 @@ function answerConfirm(ok: boolean) {
 	}
 
 	.tag-selector-box:focus-within {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 

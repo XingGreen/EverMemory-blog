@@ -86,10 +86,10 @@ let focused = $state(false);
 	.field textarea {
 		width: 100%;
 		padding: 1rem 0.875rem 0.5rem;
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		font-size: 0.875rem;
-		transition: background-color 0.2s;
+		transition: background-color 0.2s, border-color 0.2s;
 		background: var(--admin-input-bg);
 		color: var(--deep-text);
 		font-family: inherit;
@@ -125,7 +125,7 @@ let focused = $state(false);
 	.field input:focus,
 	.field textarea:focus {
 		outline: none;
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 
@@ -181,7 +181,7 @@ let focused = $state(false);
 
 	.field.focused input,
 	.field.focused textarea {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 

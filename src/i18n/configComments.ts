@@ -1382,7 +1382,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ja: "グラデーショントランジションエフェクト構成。水の波紋がオフになると自動的に有効になり、壁紙の下部から背景色へのスムーズなトランジションを提供します。",
 		ru: "Конфигурация эффекта градиентного перехода, автоматически активируемая при отключении водной ряби, обеспечивающая плавный переход от нижней части обоев к цвету фона.",
 		zh_TW:
-			"渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡",
+			"漸變過渡效果設定，當水波紋關閉時自動啟用，提供壁紙底部到背景色的平滑過渡",
 	},
 	渐变高度: {
 		en: "gradient height",
@@ -1394,7 +1394,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Waterfall flow layout is recommended for mixed articles with both cover images and no cover images.",
 		ja: "ウォーターフォール フロー レイアウトは、カバー画像がある場合とカバー画像がない場合の両方が混在する記事に推奨されます。",
 		ru: "Макет каскадного потока рекомендуется для смешанных статей как с обложками, так и без них.",
-		zh_TW: "瀑布流布局，同时有封面图和无封面图的混合文章推荐开启",
+		zh_TW: "瀑布流佈局，同時有封面圖和無封面圖的混合文章推薦開啟",
 	},
 	"瀑布流最小列宽(px)，浏览器根据容器宽度自动计算列数，默认 240": {
 		en: "Minimum column width of waterfall flow (px), the browser automatically calculates the number of columns based on the width of the container, the default is 240",
@@ -1466,7 +1466,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Users can adjust full-screen transparency mode parameters through the control panel",
 		ja: "ユーザーはコントロール パネルから全画面透明モードのパラメータを調整できます",
 		ru: "Пользователи могут настроить параметры полноэкранного режима прозрачности через панель управления.",
-		zh_TW: "用户通过控制面板调整全屏透明模式参数",
+		zh_TW: "使用者透過控制面板調整全螢幕透明模式參數",
 	},
 	"画布尺寸（px）": {
 		en: "Canvas size (px)",
@@ -1576,6 +1576,18 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ja: "サイトタイトル",
 		ru: "название сайта",
 		zh_TW: "網站標題",
+	},
+	"全站品牌名，用于浏览器标签页、导航栏、RSS 与分享卡片": {
+		en: "Site title: the site-wide brand name used in the browser tab, navbar, RSS and share cards",
+		ja: "サイトタイトル：ブラウザタブ・ナビゲーションバー・RSS・シェアカードで使う全サイト共通のブランド名",
+		ru: "Название сайта: единое имя бренда для вкладки браузера, панели навигации, RSS и карточек публикации",
+		zh_TW: "站點標題：全站品牌名，用於瀏覽器分頁、導覽列、RSS 與分享卡片",
+	},
+	"留空跟随站点标题；仅当导航栏想显示不同名称时才填": {
+		en: "Navbar title (leave empty to follow the site title; fill in only when the navbar should show a different name)",
+		ja: "ナビゲーションバーのタイトル（空欄ならサイトタイトルに従う。ナビゲーションバーに別の名前を表示したい場合のみ入力）",
+		ru: "Заголовок панели навигации (оставьте пустым, чтобы следовать названию сайта; заполняйте, только если в панели нужно другое имя)",
+		zh_TW: "導覽列標題（留空跟隨站點標題；僅當導覽列想顯示不同名稱時才填）",
 	},
 	"站点语言，在本配置文件顶部SITE_LANG定义": {
 		en: "Site language, defined at the top of this configuration file SITE_LANG",
@@ -2027,7 +2039,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Music configuration (NetEase Cloud Music)",
 		ja: "音楽設定 (NetEase Cloud Music)",
 		ru: "Конфигурация музыки (NetEase Cloud Music)",
-		zh_TW: "音乐配置（网易云音乐）",
+		zh_TW: "音樂配置（網易雲音樂）",
 	},
 	"页面切换动画（后台内部切页时生效）": {
 		en: "Page switching animation (effective when switching pages internally in the background)",
@@ -2053,7 +2065,7 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		en: "Overall page width (unit: rem)",
 		ja: "ページ全体の幅（単位：レム）",
 		ru: "Общая ширина страницы (единица измерения: бэр)",
-		zh_TW: "页面整体宽度（单位：rem）",
+		zh_TW: "頁面整體寬度（單位：rem）",
 	},
 	"页面标题，如果留空则使用 i18n 中的翻译": {
 		en: "Page title, if left blank uses the translation in i18n",
@@ -2127,6 +2139,12 @@ export const CONFIG_COMMENT_TRANSLATIONS: Record<
 		ja: "コンテンツ領域の最大幅",
 		ru: "Максимальная ширина области содержимого",
 		zh_TW: "內容區最大寬度",
+	},
+	"导航栏 Logo：按 value 形态自动识别来源，无需再手写 type": {
+		en: "Navigation bar logo: the source is detected automatically from the form of value; type no longer needs to be written by hand",
+		ja: "ナビゲーションバーのロゴ：value の形式から取得元を自動判別するため、type を手動で書く必要はありません",
+		ru: "Логотип панели навигации: источник определяется автоматически по форме value, указывать type вручную больше не нужно",
+		zh_TW: "導航欄 Logo：依 value 形態自動辨識來源，無需再手寫 type",
 	},
 	"内容区最大宽度（单位：rem），0 表示铺满": {
 		en: "Maximum content width (rem); 0 means full width",

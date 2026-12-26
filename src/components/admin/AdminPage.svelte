@@ -96,12 +96,14 @@ $effect(() => {
 		flex-shrink: 0;
 	}
 
-	/* 内容留白对齐参考项目 post-manager：窄屏收到 18px，把省下的宽度让给内容。
-	   必须写在基础规则之后——同权重下后出现的声明才生效。 */
+	/* 窄屏：页面卡片贴边，内边距只由窄屏 token 提供。
+	   顶部内边距此前是 0，第一个区块直接贴住页头细线——那正是「缺内边距」
+	   的来源，这里补回与其它方向同档的一格。 */
 	@media (max-width: 1023px) {
 		.admin-page-body {
-			gap: 1rem;
-			padding: 0 1.125rem 1.125rem;
+			gap: var(--admin-block-gap, 16px);
+			padding: var(--admin-block-gap, 16px) var(--admin-gutter, 16px)
+				var(--admin-gutter, 16px);
 		}
 	}
 

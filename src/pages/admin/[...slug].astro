@@ -77,13 +77,9 @@ const wallpaper = resolveAdminWallpaper();
 		min-height: 100dvh;
 	}
 
+	/* 窄屏与 admin/index.astro 同一画布：贴边，不留外层画布留白。 */
 	@media (max-width: 1023px) {
 		.admin-container {
-			padding: 1rem;
-			min-height: calc(100dvh - 2rem);
-		}
-
-		.admin-container[data-flush="on"] {
 			padding: 0;
 			min-height: 100dvh;
 		}

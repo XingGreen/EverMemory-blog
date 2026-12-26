@@ -4,35 +4,62 @@ export const adminConfig: AdminConfig = {
 	appearance: {
 		themeColor: {
 			// 主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345
-			hue: { source: "follow", value: 270 },
+			hue: {
+				source: "follow",
+				value: 270,
+			},
 		},
 		// 卡片边框与是否跟随主题色
 		card: {
 			// 是否开启卡片边框和阴影，开启后让网站更有立体感
-			border: { source: "follow", value: false },
+			border: {
+				source: "follow",
+				value: false,
+			},
 			// 是否让卡片风格跟随主题色相
-			followTheme: { source: "follow", value: true },
+			followTheme: {
+				source: "follow",
+				value: true,
+			},
 		},
 		// 壁纸模式、图片与遮罩
 		wallpaper: {
 			// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 全屏透明，"none" 纯色背景无壁纸
-			mode: { source: "follow", value: "banner" },
+			mode: {
+				source: "custom",
+				value: "none",
+			},
 			// 桌面背景图地址（留空则使用前台壁纸）
-			desktop: { source: "follow", value: "" },
+			desktop: {
+				source: "follow",
+				value: "",
+			},
 			// 移动背景图地址（留空则复用桌面图）
-			mobile: { source: "follow", value: "" },
+			mobile: {
+				source: "follow",
+				value: "",
+			},
 			// 遮罩不透明度，越大背景越淡
-			overlay: { source: "follow", value: 0.82 },
+			overlay: {
+				source: "follow",
+				value: 0.82,
+			},
 		},
 		// 后台界面使用的字体
 		font: {
 			// 字体族，如 "system-ui, sans-serif"
-			family: { source: "follow", value: "" },
+			family: {
+				source: "follow",
+				value: "",
+			},
 		},
 		// 内容区最大宽度
 		layout: {
 			// 内容区最大宽度（单位：rem），0 表示铺满
-			pageWidth: { source: "follow", value: 0 },
+			pageWidth: {
+				source: "follow",
+				value: 60,
+			},
 		},
 	},
 	// 侧边栏紧贴屏幕左缘（四角直角，内容区保持画布式空隙）；false = 悬浮卡片布局
@@ -44,7 +71,7 @@ export const adminConfig: AdminConfig = {
 	pageTransition: {
 		enable: true,
 		// slide-fade | fade | slide | zoom
-		effect: "slide-fade",
+		effect: "fade",
 		duration: 220,
 	},
 	// 对话框模糊：弹窗/抽屉打开时，遮罩层做背景模糊

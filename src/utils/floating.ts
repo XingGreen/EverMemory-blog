@@ -103,6 +103,7 @@ const SHELL_SCOPED_TOKENS = [
 	"--admin-input-bg",
 	"--admin-input-bg-hover",
 	"--admin-input-bg-focus",
+	"--admin-input-border",
 ];
 
 /**

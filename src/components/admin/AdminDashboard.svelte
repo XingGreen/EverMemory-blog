@@ -31,6 +31,7 @@ import {
 import { FetchTimeoutError, fetchWithTimeout } from "@/utils/fetch-timeout";
 import { portalToBody } from "@/utils/floating";
 import { isTourDone } from "@/utils/onboarding";
+import { normalizeSiteTitleConfig } from "@/utils/site-title";
 import {
 	releaseAllLocks,
 	releaseCurrentLock,
@@ -59,14 +60,15 @@ import TaxonomyManager from "./TaxonomyManager.svelte";
  * 已从设置页提到主侧边栏的配置项。
  * 旧地址 /admin/settings/gallery/ 之类的书签必须仍能落地，
  * 否则用户保存的链接会变成 404。键是旧 section，值是新的页面标识。
- * friends 只移「管理」的一半：友链条目本来就在 /admin/links/，
- * 设置页里那个 friends 项是它的开关配置，仍留在设置页。
+ * friends 整项并入 /admin/links/（页面设置 + 友链列表两个标签），
+ * 设置页不再保留重复入口。
  */
 const MOVED_SETTINGS: Record<string, { page: Page }> = {
 	gallery: { page: "gallery" },
 	media: { page: "media" },
 	app: { page: "apps" },
 	announcement: { page: "announcement" },
+	friends: { page: "links" },
 };
 
 type Post = {
@@ -882,39 +884,42 @@ function scrollToSettingsField(key: string) {
 	setTimeout(() => {
 		if (settingsFlashKey === key) settingsFlashKey = "";
 	}, 1600);
-	if (typeof settingsData === "string") {
-		document
-			.querySelector<HTMLElement>(
-				".settings-body .json-editor, .admin-page-body .json-editor",
-			)
-			?.scrollIntoView({ behavior: "smooth", block: "center" });
-		return;
-	}
-	const candidates = [
-		key,
-		key.replace(/\.\d+(?=\.|$)/g, ""),
-		// 外观单选项按行渲染：脏路径落在 .source / .value，定位到所在选项行
-		key.replace(/\.(?:source|value)$/, ""),
-	];
-	let field: HTMLElement | null = null;
-	for (const candidate of candidates) {
-		field = document.querySelector<HTMLElement>(
-			`[data-config-path="${CSS.escape(candidate)}"]`,
-		);
-		if (field) break;
-	}
-	if (!field) return;
-	field.scrollIntoView({ behavior: "smooth", block: "center" });
-	const body = document.querySelector<HTMLElement>(
-		".settings-body, .admin-page-body",
-	);
-	if (body) {
-		const bodyRect = body.getBoundingClientRect();
-		const fieldRect = field.getBoundingClientRect();
-		if (fieldRect.top < bodyRect.top || fieldRect.bottom > bodyRect.bottom) {
-			body.scrollTop += fieldRect.top - bodyRect.top - 80;
+	// 页签模式下目标字段可能尚未挂载，等下一帧再定位
+	requestAnimationFrame(() => {
+		if (typeof settingsData === "string") {
+			document
+				.querySelector<HTMLElement>(
+					".settings-body .json-editor, .admin-page-body .json-editor",
+				)
+				?.scrollIntoView({ behavior: "smooth", block: "center" });
+			return;
 		}
-	}
+		const candidates = [
+			key,
+			key.replace(/\.\d+(?=\.|$)/g, ""),
+			// 外观单选项按行渲染：脏路径落在 .source / .value，定位到所在选项行
+			key.replace(/\.(?:source|value)$/, ""),
+		];
+		let field: HTMLElement | null = null;
+		for (const candidate of candidates) {
+			field = document.querySelector<HTMLElement>(
+				`[data-config-path="${CSS.escape(candidate)}"]`,
+			);
+			if (field) break;
+		}
+		if (!field) return;
+		field.scrollIntoView({ behavior: "smooth", block: "center" });
+		const body = document.querySelector<HTMLElement>(
+			".settings-body, .admin-page-body",
+		);
+		if (body) {
+			const bodyRect = body.getBoundingClientRect();
+			const fieldRect = field.getBoundingClientRect();
+			if (fieldRect.top < bodyRect.top || fieldRect.bottom > bodyRect.bottom) {
+				body.scrollTop += fieldRect.top - bodyRect.top - 80;
+			}
+		}
+	});
 }
 
 const settingsSection = $derived(
@@ -1255,8 +1260,9 @@ function parseRoute(pathname: string): Route {
 		case "settings": {
 			// /admin/settings/ 无子段时落到第一个配置项（概览层已移除）；
 			// 显式给了未知 section 视为无效地址。
-			// 已提到侧边栏的四项（gallery / app / announcement / friends）不再走这里，
-			// 但旧书签仍指向 /admin/settings/gallery/ 之类——下面统一重定向到新地址。
+			// 已提到侧边栏的五项（gallery / app / announcement / media / friends）
+			// 不再走这里，但旧书签仍指向 /admin/settings/gallery/ 之类——
+			// 下面统一重定向到新地址。
 			if (!segments[1])
 				return { page: "settings", section: CONFIG_ITEMS[0]?.key };
 			const moved = MOVED_SETTINGS[segments[1]];
@@ -1945,7 +1951,13 @@ async function loadSettings(key: string) {
 		}
 		if (seq !== settingsRequestSeq) return;
 		if (json.success) {
-			settingsData = json.data as Record<string, any> | string | null;
+			const loaded = json.data as Record<string, any> | string | null;
+			// site 配置读取归一：旧配置 navbar.title 与 title 相同则清空为跟随，
+			// 基线同样用归一后的值，不会因为归一而凭空变脏
+			settingsData =
+				key === "site" && loaded && typeof loaded === "object"
+					? normalizeSiteTitleConfig(loaded)
+					: loaded;
 			settingsRemote = !!json.remote;
 			settingsHints = json.hints ?? {};
 			// 重新加载即视为干净的基准快照
@@ -2842,7 +2854,7 @@ function formatDate(dateStr: string | null): string {
 					</div>
 					<button
 						type="button"
-						class="connectivity-btn"
+						class="ui-btn ui-btn-soft ui-btn-sm connectivity-btn"
 						onclick={testAdminService}
 						disabled={adminStatus === "checking"}
 					>
@@ -2905,7 +2917,7 @@ function formatDate(dateStr: string | null): string {
 					</div>
 					<button
 						type="button"
-						class="connectivity-btn"
+						class="ui-btn ui-btn-soft ui-btn-sm connectivity-btn"
 						class:is-testing={adminStatus === "checking"}
 						onclick={openStatusAction}
 						disabled={adminStatus === "checking"}
@@ -2940,7 +2952,7 @@ function formatDate(dateStr: string | null): string {
 					</div>
 					<button
 						type="button"
-						class="connectivity-btn"
+						class="ui-btn ui-btn-soft ui-btn-sm connectivity-btn"
 						class:is-testing={githubStatus === "checking"}
 						onclick={testConnectivity}
 						disabled={isSyncing || githubStatus === "checking"}
@@ -3061,6 +3073,7 @@ function formatDate(dateStr: string | null): string {
 		<!-- 左侧导航栏 -->
 		<aside
 			class="admin-sidebar"
+			id="admin-sidebar"
 			class:open={isSidebarOpen}
 			class:collapsed={sidebarCollapsed}
 			onpointerdown={spawnNavRipple}
@@ -3298,7 +3311,13 @@ function formatDate(dateStr: string | null): string {
 
 			{#if !immersiveWorkspace}
 			<div class="card-base mobile-topbar">
-				<button class="menu-toggle" onclick={() => (isSidebarOpen = true)} aria-label="打开菜单">
+				<button
+					class="menu-toggle"
+					onclick={() => (isSidebarOpen = true)}
+					aria-label="打开菜单"
+					aria-expanded={isSidebarOpen}
+					aria-controls="admin-sidebar"
+				>
 					<Icon icon="material-symbols:menu-rounded" style="font-size: 28px" />
 				</button>
 				<div class="topbar-heading">
@@ -3334,7 +3353,7 @@ function formatDate(dateStr: string | null): string {
 					>
 						<Icon icon="material-symbols:cloud" style="font-size: 20px" />
 					</button>
-					<button class="topbar-create" onclick={goCreatePost}>
+					<button class="ui-btn ui-btn-primary topbar-create" onclick={goCreatePost}>
 						<Icon icon="material-symbols:add" style="font-size: 20px" />
 						<span>{i18n(I18nKey.adminNewPost)}</span>
 					</button>
@@ -3757,7 +3776,7 @@ function formatDate(dateStr: string | null): string {
 
 {#if authExpiredOpen}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="dialog"
 		use:portalToBody
 		aria-modal="true"
@@ -3769,13 +3788,13 @@ function formatDate(dateStr: string | null): string {
 	>
 		<div class="modal-card card-base">
 			<div class="modal-head">
-				<h3>
+				<h3 class="ui-modal-title">
 					<span>{i18n(I18nKey.authExpiredTitle)}</span>
 				</h3>
 			</div>
 			<p class="modal-desc">{i18n(I18nKey.authExpiredDesc)}</p>
-			<div class="modal-actions">
-				<button class="savebar-btn primary" type="button" onclick={relogin}>
+			<div class="modal-actions ui-modal-footer">
+				<button class="ui-btn ui-btn-primary" type="button" onclick={relogin}>
 					{i18n(I18nKey.authExpiredRelogin)}
 				</button>
 			</div>
@@ -3785,7 +3804,7 @@ function formatDate(dateStr: string | null): string {
 
 {#if leaveConfirmOpen}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="dialog"
 		use:portalToBody
 		aria-modal="true"
@@ -3800,7 +3819,7 @@ function formatDate(dateStr: string | null): string {
 	>
 		<div class="modal-card card-base">
 			<div class="modal-head">
-				<h3>
+				<h3 class="ui-modal-title">
 					<span>{i18n(I18nKey.secretsLeaveTitle)}</span>
 				</h3>
 			</div>
@@ -3814,15 +3833,19 @@ function formatDate(dateStr: string | null): string {
 					)}
 				{/if}
 			</p>
-			<div class="modal-actions">
+			<div class="modal-actions ui-modal-footer">
 				<button
-					class="savebar-btn primary"
+					class="ui-btn ui-btn-primary"
 					type="button"
 					onclick={() => (leaveConfirmOpen = false)}
 				>
 					{i18n(I18nKey.secretsLeaveStay)}
 				</button>
-				<button class="savebar-btn" type="button" onclick={confirmLeave}>
+				<button
+					class="ui-btn ui-btn-soft"
+					type="button"
+					onclick={confirmLeave}
+				>
 					{i18n(I18nKey.secretsLeaveConfirm)}
 				</button>
 			</div>
@@ -4458,7 +4481,8 @@ function formatDate(dateStr: string | null): string {
 	.topbar-help-bubble {
 		position: absolute;
 		top: calc(100% - 0.25rem);
-		left: 1rem;
+		/* 气泡左缘与顶栏内边距对齐：窄屏顶栏用的是 --admin-gutter */
+		left: var(--admin-gutter, 16px);
 		z-index: 40;
 		width: max-content;
 		max-width: min(calc(100vw - 4rem), 19rem);
@@ -4500,26 +4524,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.topbar-create {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		height: 2.25rem;
 		flex-shrink: 0;
-		padding: 0 0.75rem;
-		border: none;
-		border-radius: 0.625rem;
-		background: var(--primary);
-		color: #fff;
-		font-family: inherit;
-		font-size: 0.8125rem;
-		font-weight: 500;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	/* 暗色下主色偏亮，黑字更可读（与 ui-base 的 .dark .ui-btn-primary 同惯例） */
-	:global(.dark) .topbar-create {
-		color: rgb(0 0 0 / 0.75);
 	}
 
 	/* 视觉 36px 低于 44px 触控下限：伪元素上下各外扩 4px 补足，
@@ -4572,29 +4577,29 @@ function formatDate(dateStr: string | null): string {
 	.posts-shell {
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		/* 与设置页同理：窄屏用视口变量，百分比在 flex 分配链路里不可靠 */
+		height: var(--admin-viewport-h, calc(100vh - 3rem));
 		min-height: 0;
 		overflow: hidden;
 		padding: 0;
 	}
 
 	.search-box {
-		/* 与后台输入框共用无描边软底；宽度固定，不做前台搜索栏的拉伸动画 */
+		/* 与后台输入框共用软底 + 细描边（WCAG 1.4.11 边界 ≥3:1）；宽度固定，不做前台搜索栏的拉伸动画 */
 		background: var(--admin-input-bg);
-		border-color: transparent;
+		border-color: var(--admin-input-border);
 		width: 100%;
 		max-width: 260px;
 	}
 
 	.search-box:hover {
 		background: var(--admin-input-bg-hover);
-		border-color: transparent;
 	}
 
 	.search-box.focused,
 	.search-box:focus-within {
 		background: var(--admin-input-bg-focus);
-		border-color: transparent;
+		border-color: var(--primary);
 	}
 
 	.search-box:focus-within :global(.ui-search-icon) {
@@ -4623,17 +4628,9 @@ function formatDate(dateStr: string | null): string {
 	   此前用 color-mix(--deep-text 45%) 是错的：--deep-text 随主题翻转，
 	   暗色下是白色，叠出来成了白蒙层。
 	   底色固定用黑（蒙层语义就是压暗），不随主题变。 */
+	/* 遮罩基座走 ui-modal-overlay；这里只压低层级，让登录过期/离开确认低于 picker（12000） */
 	.modal-overlay {
-		position: fixed;
-		inset: 0;
 		z-index: 9999;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
 	}
 
 	.modal-card {
@@ -4656,28 +4653,6 @@ function formatDate(dateStr: string | null): string {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 1.0625rem;
-		font-weight: 600;
-		color: var(--deep-text);
-	}
-
-	.modal-close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 2rem;
-		height: 2rem;
-		padding: 0;
-		border: none;
-		border-radius: 6px;
-		background: transparent;
-		color: var(--content-meta);
-		cursor: pointer;
-	}
-
-	.modal-close:hover {
-		background: var(--btn-plain-bg-hover);
-		color: var(--deep-text);
 	}
 
 	.modal-desc {
@@ -4688,58 +4663,8 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.modal-actions {
-		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		gap: 0.625rem;
-	}
-
-	/* 保存栏按钮：与 SecretManager 的 sec-btn 同规格。
-	   因 scoped 样式不跨组件，这里需要独立定义一份。 */
-	.savebar-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.5rem 1rem;
-		border: 1px solid transparent;
-		border-radius: 8px;
-		background: var(--btn-regular-bg);
-		color: var(--btn-content);		font-size: 0.875rem;
-		font-weight: 500;
-		font-family: inherit;
-		cursor: pointer;
-		transition: background 0.2s, color 0.2s;
-	}
-
-	.savebar-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
-	}
-
-	.savebar-btn:active:not(:disabled) {
-		background: var(--btn-regular-bg-active);
-	}
-
-	.savebar-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.savebar-btn.primary {
-		background: var(--primary);
-		border-color: transparent;
-		color: var(--primary-foreground);
-		font-weight: 600;
-		box-shadow: var(--shadow-button);
-	}
-
-	/* 主按钮 hover 显式声明 background，否则会被 .savebar-btn:hover
-	   的 --btn-regular-bg-hover 覆盖成浅灰紫（白字几乎不可见） */
-	.savebar-btn.primary:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--primary) 88%, #000);
-	}
-
-	.savebar-btn :global(.inline-icon) {
-		font-size: 0.875rem;
 	}
 
 	.admin-content {
@@ -5481,24 +5406,6 @@ function formatDate(dateStr: string | null): string {
 	.connectivity-btn {
 		flex-shrink: 0;
 		margin-left: auto;
-		font-size: 0.75rem;
-		font-weight: 600;
-		line-height: 1;
-		padding: 0.375rem 0.75rem;
-		border-radius: 10px;
-		background: var(--btn-regular-bg);
-		color: var(--deep-text);
-		border: 1px solid var(--line-divider);
-		cursor: pointer;
-		transition:
-			background 0.15s,
-			color 0.15s,
-			border-color 0.15s;
-	}
-
-	.connectivity-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
-		border-color: var(--line-color);
 	}
 
 	/* 测试中：按钮内左侧圆环旋转，让过程不只体现在文字变化上 */
@@ -5525,15 +5432,6 @@ function formatDate(dateStr: string | null): string {
 		.connectivity-btn.is-testing::before {
 			animation-duration: 1.6s;
 		}
-	}
-
-	.connectivity-btn:active:not(:disabled) {
-		background: var(--btn-regular-bg-active);
-	}
-
-	.connectivity-btn:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
 	}
 
 	@keyframes spin {
@@ -5906,29 +5804,35 @@ function formatDate(dateStr: string | null): string {
 		}
 	}
 
-	/* ── 响应式 ── */
+	/* ── 响应式：手机与竖屏平板（≤1023px）──
+	   窄屏不再是「桌面卡片缩小版」。顶端一条贴边应用栏（汉堡 + 页名 + 操作），
+	   其下内容整幅铺满：外层不再有画布留白，页面卡片也不带圆角、描边与投影。
+	   省下的内外两层内距与圆角全部还给内容，首屏因此多出一行。
+	   画布内边距只保留一条来源：--admin-gutter（窄屏 1rem），
+	   由各页面主体与页头引用，不再各写 1rem / 1.125rem / 1.5rem。 */
 	@media (max-width: 1023px) {
-		/* 高度基准换 dvh：100vh 在手机浏览器里取的是「地址栏收起后」的最大视口，
-		   实际可视区更矮，底部会被地址栏压住（iOS Safari 尤其明显）。
-		   默认（悬浮卡片布局）：容器上下内距 1rem×2（见 admin/*.astro）。 */
 		.admin-layout {
 			/* 先给 vh 兜底，再用 dvh 覆盖：不支持的浏览器只丢后一行，
-			   不会连高度一起失效 */
-			height: calc(100vh - 2rem);
-			height: calc(100dvh - 2rem);
-			min-height: calc(100vh - 2rem);
-			min-height: calc(100dvh - 2rem);
+			   不会连高度一起失效。dvh 跟随地址栏收放，手机上不会底部被压住。 */
+			height: 100vh;
+			height: 100dvh;
+			min-height: 100vh;
+			min-height: 100dvh;
 			/* 侧栏抽屉是 fixed 浮层，flex 里只剩内容区一个子项，gap 无意义 */
 			gap: 0;
-			/* 窄屏多了一条 .mobile-topbar，若还按视口高算，所有「整页卡片」
-			   （设置页、编辑器、历史页、同步页、通用页面壳）都会多出顶栏高度，
-			   底部被挤出屏幕。改写为 100% 后由 .admin-content 的 flex 分配决定，
-			   一处覆盖全部组件，不必逐个改。 */
-			--admin-viewport-h: 100%;
+			/* 页面高度用显式减法，不再传 100%：
+			   百分比高度在「display: contents + flex 分配」的链路里解析不到，
+			   页面会缩成内容高度，顶栏随文档滚走。顶栏固定 64px，减法即确定值。 */
+			--admin-viewport-h: calc(100vh - 64px);
+			--admin-viewport-h: calc(100dvh - 64px);
+			/* 用 px 而不是 rem：<md 断点根字号是 14px（Layout.astro），
+			   1rem 只有 14px，既不在 4/8/12/16/24/32 的间距集内，
+			   也会让「16px 内边距」缩水成 14px */
+			--admin-gutter: 16px;
+			--admin-block-gap: 16px;
 		}
 
-		/* 紧贴模式（窄屏）：容器零内距，高度取整视口；侧栏在窄屏本就是
-		   fixed 抽屉（带安全区留白，见下），「紧贴」只影响内容区的画布空隙。 */
+		/* 紧贴开关在窄屏不再产生差别：两种模式都是贴边画布 */
 		.admin-layout[data-sidebar-flush="on"] {
 			height: 100vh;
 			height: 100dvh;
@@ -5936,38 +5840,93 @@ function formatDate(dateStr: string | null): string {
 			min-height: 100dvh;
 		}
 
-		.admin-layout[data-sidebar-flush="on"] .admin-main {
-			/* 抽屉不占位，内容区四周都留画布空隙（左右 1rem） */
-			margin: 1rem;
+		/* 应用栏与内容之间不留画布缝隙：一条底边线就是两者唯一的分界 */
+		.admin-main {
+			margin: 0;
+			gap: 0;
 		}
 
+		/* 桌面紧贴模式给内容区留过 1.5rem 外距，窄屏贴边后必须清零 */
+		.admin-layout[data-sidebar-flush="on"] .admin-main {
+			margin: 0;
+		}
+
+		/* 顶栏：全宽直角应用栏。材质取侧栏底色，让导航与抽屉看起来是同一种表面；
+		   只用一条底边线分界，不再作为一张悬浮卡片。 */
 		.mobile-topbar {
 			display: flex;
+			/* 固定 64px：下面的内容高度按「视口 - 64px」计算，这里不能再被内容撑高 */
+			height: 64px;
+			min-height: 64px;
+			/* 上下 8px + 48px 汉堡按钮 = 64px；用 px 抵消 14px 根字号 */
+			padding: 8px var(--admin-gutter);
+			border: none;
+			border-bottom: 1px solid var(--line-divider);
+			border-radius: 0;
+			background: var(--admin-sidebar-bg);
+			-webkit-backdrop-filter: blur(12px);
+			backdrop-filter: blur(12px);
+			box-shadow: none;
 		}
 
+		/* 页面卡片在窄屏里就是内容本身：圆角、描边与投影属于桌面画布 */
+		.admin-layout .admin-content :global(.content-lock > *) {
+			border: none;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		/* 仪表板与媒体库的根节点不是卡片，以前靠外层画布提供留白，
+		   现在由页面自己给出同一条内边距 */
+		.dashboard-home {
+			padding: var(--admin-block-gap) var(--admin-gutter)
+				var(--admin-gutter);
+		}
+
+		/* 状态条横跨整幅内容，仍需要与屏幕边缘脱开 */
+		.storage-degraded,
+		.edit-lock-note {
+			margin: 0.75rem var(--admin-gutter) 0.75rem;
+			border-radius: var(--radius-md);
+		}
+
+		/* 抽屉贴左上缘满高，只留靠内容一侧的圆角（Material modal drawer）：
+		   浮在屏幕上却与顶栏同一材质，滑动方向与出现方向一致。 */
 		.admin-sidebar {
 			position: fixed;
-			/* 安全区：贴边时避开刘海、圆角与手势条 */
-			top: max(0.75rem, env(safe-area-inset-top));
-			left: max(0.75rem, env(safe-area-inset-left));
-			bottom: max(0.75rem, env(safe-area-inset-bottom));
+			top: 0;
+			left: 0;
+			bottom: auto;
+			height: 100vh;
+			height: 100dvh;
 			/* 抽屉宽度：78vw 在 390px 屏上只有 304px，长导航项（俄文/英文）会折行；
-			   放到 86vw（≈335px）后与 20rem 上限共同兜住大屏手机与小屏平板 */
-			width: min(86vw, 20rem);
-			max-width: 20rem;
-			/* top/bottom 同时定位会把抽屉拉伸到满高：选项少时不再缩成一截 */
+			   放到 86vw 后与 320px 上限共同兜住大屏手机与小屏平板。
+			   上限用 px：20rem 在 14px 根字号下只有 280px，比桌面栏窄一截 */
+			width: min(86vw, 320px);
+			max-width: 320px;
 			z-index: 120;
 			overflow-y: auto;
 			/* 与桌面态同材质：无实线边框，靠背景/毛玻璃/阴影分层 */
 			border: 1px solid transparent;
-			border-radius: var(--radius-large);
-			transform: translateX(calc(-100% - 1rem));
+			border-radius: 0 var(--radius-large) var(--radius-large) 0;
+			/* 竖向内距避开刘海与手势条；不支持的浏览器 env() 取 0，退回 12px。
+			   横向 12px 与图标列的触控留白一致，同样用 px 抵消 14px 根字号 */
+			padding: max(12px, env(safe-area-inset-top)) 12px
+				max(12px, env(safe-area-inset-bottom));
+			transform: translateX(-100%);
 			transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 		}
 
 		.admin-sidebar.open {
 			transform: translateX(0);
 			box-shadow: var(--shadow-lg);
+		}
+
+		/* 桌面紧贴模式把侧栏改成三边直角、满视口高；窄屏它是浮层抽屉，
+		   仍要保留靠内容一侧的圆角与 dvh 高度 */
+		.admin-layout[data-sidebar-flush="on"] .admin-sidebar {
+			height: 100dvh;
+			border-radius: 0 var(--radius-large) var(--radius-large) 0;
 		}
 
 		/* 抽屉里不需要「折叠成图标条」：桌面折叠是为了给内容腾宽度，
@@ -6022,8 +5981,7 @@ function formatDate(dateStr: string | null): string {
 		   保存、删除这类高危操作很容易点空或点错。
 		   注意用 px 而非 rem：<md 断点根字号是 14px（Layout.astro
 		   text-[14px]），2.75rem 只有 38.5px，此前 44px 的意图被缩水。 */
-		.admin-layout :global(.ui-btn),
-		.admin-layout :global(.savebar-btn) {
+		.admin-layout :global(.ui-btn) {
 			min-height: 44px;
 		}
 
@@ -6046,7 +6004,7 @@ function formatDate(dateStr: string | null): string {
 		}
 
 		.placeholder-page {
-			padding: 2.5rem 1.25rem;
+			padding: 2.5rem var(--admin-gutter);
 		}
 
 		.welcome-banner {
@@ -6087,8 +6045,7 @@ function formatDate(dateStr: string | null): string {
 			align-items: flex-start;
 		} */
 	}
-	/* 生产环境引导：页面已经是卡片，这里不再套一层
-	   （原先 card-base + 28px 内距 = 卡里再画一张卡）。 */
+	/* 生产环境引导：页面本身已提供卡片容器，这里直接排布内容。 */
 	.secrets-guide {
 		display: flex;
 		flex-direction: column;
@@ -6467,15 +6424,18 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	@media (max-width: 1023px) {
+		/* 沉浸工作区与普通页共用同一块贴边画布：只在桌面保留卡片外距 */
 		:global(.admin-container:has(.admin-layout[data-workspace="immersive"])) {
-			padding: 1rem;
-			min-height: calc(100dvh - 2rem);
+			padding: 0;
+			min-height: 100dvh;
 		}
 
 		.admin-layout[data-workspace="immersive"] {
-			--admin-viewport-h: 100%;
-			height: calc(100vh - 2rem);
-			height: calc(100dvh - 2rem);
+			/* 沉浸工作区没有顶栏，可用高度就是整屏 */
+			--admin-viewport-h: 100vh;
+			--admin-viewport-h: 100dvh;
+			height: 100dvh;
+			min-height: 100dvh;
 		}
 	}
 </style>

@@ -4,15 +4,21 @@ import BlurUpImage from "@/components/common/BlurUpImage.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import AdminPage from "./AdminPage.svelte";
 import Checkbox from "./Checkbox.svelte";
+import ConfigEditor from "./ConfigEditor.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 
 /**
  * 友链管理。
  *
- * 数据源是 src/data/friends.json（不是 TS 源码）：后台需要写入结构化数据，
- * 而 .ts 里的注释和手写格式无法无损往返。
+ * 两个数据源：
+ * - 友链列表：src/data/friends.json（不是 TS 源码），走 /api/admin/links/；
+ * - 页面设置：src/config/friendsConfig.ts 的 friendsPageConfig，
+ *   走通用的 /api/admin/configs/friends/。
  *
- * 版式对齐项目原生列表页：AdminPage 外壳 + 表头/行 grid + 弹窗编辑。
+ * 以前页面设置在设置页的 `friends` 项、列表在 /admin/links/，同一件事有两个入口；
+ * 现在合并到本页，用两个标签承载，设置页不再保留重复项。
+ *
+ * 列表版式对齐项目原生列表页：AdminPage 外壳 + 表头/行 grid + 弹窗编辑。
  * 不做行内表单——字段有七个，塞进一行会把列宽挤散。
  */
 
@@ -35,6 +41,84 @@ let message = $state<string | null>(null);
 /** 按字段的校验提示：显示在对应输入框正下方 */
 let fieldErrors = $state<Record<string, string>>({});
 let dirty = $state(false);
+
+/** 页内标签：友链列表 / 页面设置（原设置页 friends 项合并过来） */
+let activeTab = $state<"links" | "page">("links");
+
+/** 页面设置（friendsPageConfig）的独立草稿与保存状态 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pageData = $state<Record<string, any> | null>(null);
+let pageHints = $state<Record<string, string>>({});
+let pageBaseline = $state<Record<string, unknown> | null>(null);
+let pageBaselineJson = $state("");
+let pageLoading = $state(true);
+let pageSaving = $state(false);
+let pageError = $state<string | null>(null);
+let pageMessage = $state<string | null>(null);
+const pageDirty = $derived(
+	pageData !== null && JSON.stringify(pageData) !== pageBaselineJson,
+);
+
+async function loadPageConfig() {
+	pageLoading = true;
+	pageError = null;
+	try {
+		const res = await fetch("/api/admin/configs/friends/", {
+			cache: "no-store",
+		});
+		const data = await res.json();
+		if (!res.ok || !data.success) {
+			pageError = data?.message ?? `HTTP ${res.status}`;
+			return;
+		}
+		const value =
+			data.data && typeof data.data === "object" && !Array.isArray(data.data)
+				? data.data
+				: null;
+		pageData = value;
+		pageHints = data.hints ?? {};
+		pageBaseline = value ? JSON.parse(JSON.stringify(value)) : null;
+		pageBaselineJson = JSON.stringify(value);
+		pageMessage = null;
+	} catch (err) {
+		pageError = err instanceof Error ? err.message : String(err);
+	} finally {
+		pageLoading = false;
+	}
+}
+
+async function savePageConfig() {
+	if (pageSaving || !pageData || !pageDirty) return;
+	pageSaving = true;
+	pageError = null;
+	pageMessage = null;
+	try {
+		const res = await fetch("/api/admin/configs/friends/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ data: pageData }),
+		});
+		const data = await res.json();
+		if (!res.ok || !data.success) {
+			pageError = data?.message ?? `保存失败（HTTP ${res.status}）`;
+			return;
+		}
+		pageMessage = data.message ?? "已保存";
+		pageBaseline = JSON.parse(JSON.stringify(pageData));
+		pageBaselineJson = JSON.stringify(pageData);
+	} catch (err) {
+		pageError = err instanceof Error ? err.message : String(err);
+	} finally {
+		pageSaving = false;
+	}
+}
+
+function discardPageConfig() {
+	if (!pageBaseline) return;
+	pageData = JSON.parse(JSON.stringify(pageBaseline));
+	pageBaselineJson = JSON.stringify(pageBaseline);
+	pageMessage = null;
+}
 
 /** 弹窗编辑中的副本；null 表示未打开 */
 let editing = $state<{ index: number; draft: FriendLink; tags: string } | null>(
@@ -356,6 +440,7 @@ async function save() {
 
 $effect(() => {
 	void load();
+	void loadPageConfig();
 });
 </script>
 
@@ -383,154 +468,240 @@ $effect(() => {
 
 <AdminPage
 	title="友链管理"
-	intro="管理友链页展示的站点，保存后写入 src/data/friends.json"
+	intro="管理友链页展示的站点与页面设置"
 >
-
 	{#snippet footer()}
-		<div class="savebar">
-			<span class="savebar-text">
-				共 {links.length} 条 · {links.filter((l) => l.enabled).length} 条启用
-				{#if dirty}
-					<b class="savebar-dirty">有未保存的改动</b>
-				{:else if message}
-					<b class="savebar-done">{message}</b>
-				{/if}
-				{#if !writable}
-					<b class="savebar-warn">当前环境只读</b>
-				{/if}
-			</span>
-			<div class="savebar-actions">
-				<button
-					class="ui-btn ui-btn-soft"
-					type="button"
-					onclick={openNew}
-					disabled={!writable}
-				>
-					<Icon icon="material-symbols:add" class="btn-icon" />
-					新增友链
-				</button>
-				<button
-					class="ui-btn ui-btn-primary"
-					type="button"
-					onclick={save}
-					disabled={saving || !writable || !dirty}
-				>
-					{saving ? "保存中…" : dirty ? "保存更改" : "已保存"}
-				</button>
+		{#if activeTab === "links"}
+			<div class="savebar">
+				<span class="savebar-text">
+					共 {links.length} 条 · {links.filter((l) => l.enabled).length} 条启用
+					{#if dirty}
+						<b class="savebar-dirty">有未保存的改动</b>
+					{:else if message}
+						<b class="savebar-done">{message}</b>
+					{/if}
+					{#if !writable}
+						<b class="savebar-warn">当前环境只读</b>
+					{/if}
+				</span>
+				<div class="savebar-actions">
+					<button
+						class="ui-btn ui-btn-soft"
+						type="button"
+						onclick={openNew}
+						disabled={!writable}
+					>
+						<Icon icon="material-symbols:add" class="btn-icon" />
+						新增友链
+					</button>
+					<button
+						class="ui-btn ui-btn-primary"
+						type="button"
+						onclick={save}
+						disabled={saving || !writable || !dirty}
+					>
+						{saving ? "保存中…" : dirty ? "保存更改" : "已保存"}
+					</button>
+				</div>
 			</div>
-		</div>
+		{:else}
+			<div class="savebar">
+				<span class="savebar-text">
+					页面设置
+					{#if pageDirty}
+						<b class="savebar-dirty">有未保存的改动</b>
+					{:else if pageMessage}
+						<b class="savebar-done">{pageMessage}</b>
+					{/if}
+					{#if pageError}
+						<b class="savebar-warn">{pageError}</b>
+					{/if}
+				</span>
+				<div class="savebar-actions">
+					{#if pageDirty}
+						<button
+							class="ui-btn ui-btn-soft"
+							type="button"
+							onclick={discardPageConfig}
+							disabled={pageSaving}
+						>
+							放弃
+						</button>
+					{/if}
+					<button
+						class="ui-btn ui-btn-primary"
+						type="button"
+						onclick={() => void savePageConfig()}
+						disabled={pageSaving || !pageDirty}
+					>
+						{pageSaving ? "保存中…" : pageDirty ? "保存更改" : "已保存"}
+					</button>
+				</div>
+			</div>
+		{/if}
 	{/snippet}
 
-	{#if loading}
-		<Skeleton variant="list" rows={5} />
-	{:else if error}
-		<p class="state error">{error}</p>
-	{:else if links.length === 0}
-		<p class="state">还没有友链，点右上角「新增友链」添加。</p>
-	{:else}
-		<div class="table" role="table" aria-label="友链列表">
-			<div class="table-head" role="row">
-				<span class="c-name">名称</span>
-				<span class="c-site">站点</span>
-				<span class="c-tags">标签</span>
-				<span class="c-weight">权重</span>
-				<span class="c-status">状态</span>
-				<span class="c-actions"></span>
-			</div>
+	<div class="page-tabs" role="tablist" aria-label="友链管理">
+		<button
+			type="button"
+			role="tab"
+			class="page-tab"
+			class:active={activeTab === "links"}
+			aria-selected={activeTab === "links"}
+			onclick={() => (activeTab = "links")}
+		>
+			友链列表
+			{#if dirty}<span class="tab-dot" aria-label="有未保存的改动"></span>{/if}
+		</button>
+		<button
+			type="button"
+			role="tab"
+			class="page-tab"
+			class:active={activeTab === "page"}
+			aria-selected={activeTab === "page"}
+			onclick={() => (activeTab = "page")}
+		>
+			页面设置
+			{#if pageDirty}<span class="tab-dot" aria-label="有未保存的改动"></span>{/if}
+		</button>
+	</div>
 
-			{#each links as link, i (i)}
-				<div class="table-row" role="row">
-					<div class="c-name" role="cell">
-						{#if link.imgurl}
-							<BlurUpImage
-								src={link.imgurl}
-								alt=""
-								width="2rem"
-								height="2rem"
-								radius="0.5rem"
-							/>
-						{:else}
-							<span class="avatar placeholder"></span>
-						{/if}
-						<div class="name-text">
-							<span class="name">{link.title || "未命名"}</span>
-							{#if link.desc}
-								<span class="desc">{link.desc}</span>
+	{#if activeTab === "links"}
+		{#if loading}
+			<Skeleton variant="list" rows={5} />
+		{:else if error}
+			<p class="state error">{error}</p>
+		{:else if links.length === 0}
+			<p class="state">还没有友链，点右上角「新增友链」添加。</p>
+		{:else}
+			<div class="table" role="table" aria-label="友链列表">
+				<div class="table-head" role="row">
+					<span class="c-name">名称</span>
+					<span class="c-site">站点</span>
+					<span class="c-tags">标签</span>
+					<span class="c-weight">权重</span>
+					<span class="c-status">状态</span>
+					<span class="c-actions"></span>
+				</div>
+
+				{#each links as link, i (i)}
+					<div class="table-row" role="row">
+						<div class="c-name" role="cell">
+							{#if link.imgurl}
+								<BlurUpImage
+									src={link.imgurl}
+									alt=""
+									width="2rem"
+									height="2rem"
+									radius="0.5rem"
+								/>
+							{:else}
+								<span class="avatar placeholder"></span>
+							{/if}
+							<div class="name-text">
+								<span class="name">{link.title || "未命名"}</span>
+								{#if link.desc}
+									<span class="desc">{link.desc}</span>
+								{/if}
+							</div>
+						</div>
+
+						<div class="c-site" role="cell">
+							<a href={link.siteurl} target="_blank" rel="noopener noreferrer">
+								{link.siteurl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+							</a>
+						</div>
+
+						<div class="c-tags" role="cell">
+							{#if link.tags?.length}
+								{#each link.tags as tag (tag)}
+									<span class="tag">{tag}</span>
+								{/each}
+							{:else}
+								<span class="muted">—</span>
 							{/if}
 						</div>
-					</div>
 
-					<div class="c-site" role="cell">
-						<a href={link.siteurl} target="_blank" rel="noopener noreferrer">
-							{link.siteurl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-						</a>
-					</div>
+						<div class="c-weight" role="cell">{link.weight}</div>
 
-					<div class="c-tags" role="cell">
-						{#if link.tags?.length}
-							{#each link.tags as tag (tag)}
-								<span class="tag">{tag}</span>
-							{/each}
-						{:else}
-							<span class="muted">—</span>
-						{/if}
-					</div>
+						<div class="c-status" role="cell">
+							<span class="status" class:on={link.enabled}>
+								{link.enabled ? "启用" : "停用"}
+							</span>
+						</div>
 
-					<div class="c-weight" role="cell">{link.weight}</div>
-
-					<div class="c-status" role="cell">
-						<span class="status" class:on={link.enabled}>
-							{link.enabled ? "启用" : "停用"}
-						</span>
+						<div class="c-actions" role="cell">
+							<button
+								class="icon-btn"
+								type="button"
+								title="上移"
+								disabled={i === 0 || !writable}
+								onclick={() => move(i, -1)}
+							>
+								<Icon icon="material-symbols:arrow-upward" />
+							</button>
+							<button
+								class="icon-btn"
+								type="button"
+								title="下移"
+								disabled={i === links.length - 1 || !writable}
+								onclick={() => move(i, 1)}
+							>
+								<Icon icon="material-symbols:arrow-downward" />
+							</button>
+							<button
+								class="icon-btn"
+								type="button"
+								title="编辑"
+								disabled={!writable}
+								onclick={() => openEdit(i)}
+							>
+								<Icon icon="material-symbols:edit-outline" />
+							</button>
+							<button
+								class="icon-btn danger"
+								type="button"
+								title="删除"
+								disabled={!writable}
+								onclick={() => removeLink(i)}
+							>
+								<Icon icon="material-symbols:delete-outline" />
+							</button>
+						</div>
 					</div>
-
-					<div class="c-actions" role="cell">
-						<button
-							class="icon-btn"
-							type="button"
-							title="上移"
-							disabled={i === 0 || !writable}
-							onclick={() => move(i, -1)}
-						>
-							<Icon icon="material-symbols:arrow-upward" />
-						</button>
-						<button
-							class="icon-btn"
-							type="button"
-							title="下移"
-							disabled={i === links.length - 1 || !writable}
-							onclick={() => move(i, 1)}
-						>
-							<Icon icon="material-symbols:arrow-downward" />
-						</button>
-						<button
-							class="icon-btn"
-							type="button"
-							title="编辑"
-							disabled={!writable}
-							onclick={() => openEdit(i)}
-						>
-							<Icon icon="material-symbols:edit-outline" />
-						</button>
-						<button
-							class="icon-btn danger"
-							type="button"
-							title="删除"
-							disabled={!writable}
-							onclick={() => removeLink(i)}
-						>
-							<Icon icon="material-symbols:delete-outline" />
-						</button>
-					</div>
-				</div>
-			{/each}
+				{/each}
+			</div>
+		{/if}
+	{:else if pageLoading}
+		<Skeleton variant="form" />
+	{:else if pageError}
+		<div class="state-block">
+			<p class="state error">{pageError}</p>
+			<button
+				class="ui-btn ui-btn-soft"
+				type="button"
+				onclick={() => void loadPageConfig()}
+			>
+				重试
+			</button>
 		</div>
+	{:else if pageData}
+		<div class="page-config">
+			<ConfigEditor
+				data={pageData}
+				fileKey="friends"
+				hints={pageHints}
+				baseline={pageBaseline}
+			/>
+		</div>
+	{:else}
+		<p class="state">未读取到页面配置</p>
 	{/if}
 </AdminPage>
 
 {#if editing}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="presentation"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) void requestClose();
@@ -549,7 +720,7 @@ $effect(() => {
 			}}
 		>
 			<div class="modal-head">
-				<h2 id="link-edit-title">
+				<h2 id="link-edit-title" class="ui-modal-title">
 					{editing.index < 0 ? "新增友链" : "编辑友链"}
 				</h2>
 				<button
@@ -635,7 +806,7 @@ $effect(() => {
 				</div>
 			</div>
 
-			<div class="modal-actions">
+			<div class="modal-actions ui-modal-footer">
 				<button class="ui-btn ui-btn-soft" type="button" onclick={() => void requestClose()}>
 					取消
 				</button>
@@ -700,6 +871,55 @@ $effect(() => {
 		font-size: var(--admin-fs-data, 0.6875rem);
 		line-height: 1.5;
 		color: var(--content-meta);
+	}
+
+	/* ── 页内标签：友链列表 / 页面设置 ── */
+	.page-tabs {
+		display: inline-flex;
+		align-self: flex-start;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border-radius: 0.75rem;
+		background: var(--btn-regular-bg);
+	}
+
+	.page-tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.4rem 0.8rem;
+		border: none;
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--content-meta);
+		font: inherit;
+		font-size: var(--admin-fs-meta, 0.75rem);
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.page-tab.active {
+		background: var(--card-bg);
+		color: var(--deep-text);
+		font-weight: 600;
+		box-shadow: 0 0 0 1px var(--line-divider);
+	}
+
+	.tab-dot {
+		width: 0.4rem;
+		height: 0.4rem;
+		border-radius: 50%;
+		background: var(--warning, #b4690e);
+	}
+
+	.page-config {
+		min-width: 0;
+	}
+
+	.state-block {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
 	}
 
 	.state {
@@ -887,18 +1107,9 @@ $effect(() => {
 		cursor: not-allowed;
 	}
 
-	/* ── 编辑弹窗：结构照 SecretManager 的 modal ── */
+	/* ── 编辑弹窗：遮罩基座走 ui-modal-overlay，这里只保留层级 ── */
 	.modal-overlay {
-		position: fixed;
-		inset: 0;
 		z-index: 10000;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
 	}
 
 	.modal-card {
@@ -916,13 +1127,6 @@ $effect(() => {
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 1.25rem 1.5rem 0.75rem;
-	}
-
-	.modal-head h2 {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 600;
-		color: var(--deep-text);
 	}
 
 	.modal-body {
@@ -989,9 +1193,6 @@ $effect(() => {
 	}
 
 	.modal-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 		padding: 0 1.5rem 1.5rem;
 	}
 

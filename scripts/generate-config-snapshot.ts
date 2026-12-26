@@ -9,7 +9,10 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CONFIG_ITEMS } from "../src/utils/admin-settings";
 
-const OUT = path.resolve(process.cwd(), "src/constants/admin-config-snapshot.ts");
+const OUT = path.resolve(
+	process.cwd(),
+	"src/constants/admin-config-snapshot.ts",
+);
 
 type SnapshotEntry = { data?: unknown; source: string };
 const snapshot: Record<string, SnapshotEntry> = {};
@@ -40,11 +43,8 @@ for (const item of CONFIG_ITEMS) {
 		const fileUrl = pathToFileURL(filePath).href;
 		// 加 query 破模块缓存，确保读取磁盘上的最新内容
 		const mod = await import(`${fileUrl}?t=${Date.now()}+${Math.random()}`);
-		// 友链配置包含页面配置 + 友链条目两个导出，合并为复合快照
-		const data =
-			item.key === "friends"
-				? { page: mod["friendsPageConfig"], links: mod["friendsConfig"] }
-				: mod[item.exportName];
+		// 友链列表走 /api/admin/links/ 独立管理；快照只保存页面配置（friendsPageConfig）
+		const data = mod[item.exportName];
 		snapshot[item.key] = { data, source };
 		console.log(`[ConfigSnapshot] ${item.key} <- ${item.file} OK`);
 	} catch (error) {
@@ -58,7 +58,7 @@ for (const item of CONFIG_ITEMS) {
 }
 
 const content =
-	'// 由 scripts/generate-config-snapshot.ts 自动生成（构建时），请勿手动修改\n' +
+	"// 由 scripts/generate-config-snapshot.ts 自动生成（构建时），请勿手动修改\n" +
 	"// 用途：后台配置页面读取的配置快照（data=求值结果、source=源码原文）\n" +
 	`export const ADMIN_CONFIG_SNAPSHOT: Record<string, unknown> = ${JSON.stringify(
 		snapshot,

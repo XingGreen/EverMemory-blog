@@ -117,13 +117,13 @@ function goAction(action: TourAction) {
 				</div>
 				<div class="tour-actions">
 					{#if current > 0}
-						<button class="tour-btn ghost" type="button" onclick={() => current--}>
+						<button class="ui-btn ui-btn-ghost" type="button" onclick={() => current--}>
 							{i18n(I18nKey.adminTourPrev)}
 						</button>
 					{/if}
 					{#if steps[current]?.action}
 						<button
-							class="tour-btn primary"
+							class="ui-btn ui-btn-primary"
 							type="button"
 							onclick={() => goAction(steps[current].action!)}
 						>
@@ -131,12 +131,12 @@ function goAction(action: TourAction) {
 							<Icon icon="material-symbols:arrow-forward" size="sm" />
 						</button>
 					{:else if current < total - 1}
-						<button class="tour-btn primary" type="button" onclick={() => current++}>
+						<button class="ui-btn ui-btn-primary" type="button" onclick={() => current++}>
 							{i18n(I18nKey.adminTourNext)}
 							<Icon icon="material-symbols:arrow-forward" size="sm" />
 						</button>
 					{:else}
-						<button class="tour-btn primary" type="button" onclick={closeTour}>
+						<button class="ui-btn ui-btn-primary" type="button" onclick={closeTour}>
 							<Icon icon="material-symbols:check" size="sm" />
 							{i18n(I18nKey.adminTourDone)}
 						</button>
@@ -274,37 +274,4 @@ function goAction(action: TourAction) {
 		gap: 0.625rem;
 	}
 
-	.tour-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.5625rem 1rem;
-		border: none;
-		border-radius: var(--radius-md);
-		font-size: 0.875rem;
-		font-weight: 500;
-		cursor: pointer;
-		font-family: inherit;
-		transition: all 0.2s;
-	}
-
-	.tour-btn.primary {
-		background: var(--primary);
-		color: var(--primary-foreground);
-	}
-
-	/* hover 只改亮度，不做位移：后台固定布局里按钮位置须稳定 */
-	.tour-btn.primary:hover {
-		filter: brightness(1.05);
-	}
-
-	.tour-btn.ghost {
-		background: transparent;
-		color: var(--content-meta);
-	}
-
-	.tour-btn.ghost:hover {
-		color: var(--deep-text);
-		background: rgba(0, 0, 0, 0.05);
-	}
 </style>

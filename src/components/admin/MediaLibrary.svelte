@@ -336,7 +336,7 @@ onMount(() => {
 <AdminPage title={i18n(I18nKey.adminMediaLibrary)}>
 	{#snippet actions()}
 		{#if writable}
-			<button class="media-upload" onclick={() => uploadInput?.click()} disabled={busy}>
+			<button class="ui-btn ui-btn-primary media-upload" onclick={() => uploadInput?.click()} disabled={busy}>
 				<Icon icon="material-symbols:upload" />
 				<span>{i18n(I18nKey.adminMediaUpload)}</span>
 			</button>
@@ -436,7 +436,7 @@ onMount(() => {
 		{#if error}
 			<div class="media-empty" role="alert">
 				<p>{error}</p>
-				<button class="media-btn" onclick={() => load()}>{i18n(I18nKey.postRetry)}</button>
+				<button class="ui-btn ui-btn-soft" onclick={() => load()}>{i18n(I18nKey.postRetry)}</button>
 			</div>
 		{:else if loading}
 			<div class="media-empty"><p>{i18n(I18nKey.postLoading)}</p></div>
@@ -444,7 +444,7 @@ onMount(() => {
 			<div class="media-empty">
 				<p>{unusedOnly ? i18n(I18nKey.adminMediaUnusedEmpty) : i18n(I18nKey.adminMediaEmpty)}</p>
 				<button
-					class="media-btn"
+					class="ui-btn ui-btn-soft"
 					onclick={() => {
 						if (unusedOnly) {
 							unusedOnly = false;
@@ -553,7 +553,7 @@ onMount(() => {
 
 					<footer class="media-browser-footer">
 						{#if hasMore}
-							<button class="media-btn" onclick={() => (visibleCount += 60)}>
+							<button class="ui-btn ui-btn-soft" onclick={() => (visibleCount += 60)}>
 								{i18n(I18nKey.adminMediaLoadMore)}
 							</button>
 						{:else}
@@ -614,12 +614,12 @@ onMount(() => {
 
 						<div class="detail-actions">
 							<!-- 图标形状对齐参考项目：复制=双方块，替换=上箭头+托盘 -->
-							<button class="media-btn" onclick={() => copyPath(selected)}>
+							<button class="ui-btn ui-btn-soft" onclick={() => copyPath(selected)}>
 								<Icon icon="material-symbols:content-copy-outline" />
 								<span>{i18n(I18nKey.adminMediaCopyLink)}</span>
 							</button>
 							<button
-								class="media-btn"
+								class="ui-btn ui-btn-soft"
 								onclick={() => {
 									renaming = selected;
 									renameValue = selected.name;
@@ -633,12 +633,12 @@ onMount(() => {
 						{#if renaming?.path === selected.path}
 							<div class="detail-rename">
 								<input bind:value={renameValue} class="ui-input" />
-								<button class="media-btn" onclick={() => doRename()}>{i18n(I18nKey.taxonomyConfirm)}</button>
-								<button class="media-btn" onclick={() => (renaming = null)}>{i18n(I18nKey.postCancel)}</button>
+								<button class="ui-btn ui-btn-primary" onclick={() => doRename()}>{i18n(I18nKey.taxonomyConfirm)}</button>
+								<button class="ui-btn ui-btn-ghost" onclick={() => (renaming = null)}>{i18n(I18nKey.postCancel)}</button>
 							</div>
 						{:else if writable}
 							<!-- 删除独立成行、红色文字，与参考项目一致 -->
-							<button class="detail-delete" onclick={() => (pendingDelete = selected)}>
+							<button class="ui-btn ui-btn-ghost detail-delete" onclick={() => (pendingDelete = selected)}>
 								{i18n(I18nKey.adminMediaDelete)}
 							</button>
 						{/if}
@@ -669,33 +669,16 @@ onMount(() => {
 />
 
 <style>
-	.media-upload {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		height: 2.625rem;
-		padding: 0 1.125rem;
-		border: none;
-		border-radius: 0.75rem;
-		background: var(--primary);
-		color: var(--page-bg);
-		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.media-upload:hover:not(:disabled) {
-		filter: brightness(1.06);
-	}
-
-	.media-upload:disabled {
-		opacity: 0.5;
-		cursor: default;
-	}
-
 	.media-workspace {
 		position: relative;
+	}
+
+	/* 窄屏外壳是贴边画布，媒体库没有卡片包裹，内边距由自己给出同一条 token */
+	@media (max-width: 1023px) {
+		.media-workspace {
+			padding: var(--admin-block-gap, 16px) var(--admin-gutter, 16px)
+				var(--admin-gutter, 16px);
+		}
 	}
 
 	/* 统计小字：标题正下方，低调的灰 */
@@ -1032,32 +1015,6 @@ onMount(() => {
 		color: var(--content-meta);
 	}
 
-	/* 详情面板的操作按钮：实心底板，不用描线。
-	   项目里没有「无色描线按钮」这一级——ADMIN_UI.md §7 只有 primary / soft / ghost /
-	   destructive 四种。按钮靠底板与悬停区分，不靠 1px 边框。 */
-	.media-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.625rem 1rem;
-		border: none;
-		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
-		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
-		color: var(--deep-text);
-		cursor: pointer;
-	}
-
-	.media-btn:hover:not(:disabled) {
-		background: var(--btn-regular-bg-hover);
-		color: var(--primary);
-	}
-
-	.media-btn.danger {
-		color: var(--destructive);
-	}
-
 	.media-empty {
 		display: flex;
 		flex-direction: column;
@@ -1248,16 +1205,10 @@ onMount(() => {
 		color: var(--content-meta);
 	}
 
-	/* 删除：独立一行、红色文字、无边框 */
+	/* 删除：独立一行、红色文字（尺寸沿用 ui-btn-ghost） */
 	.detail-delete {
 		align-self: flex-start;
-		padding: 0;
-		border: none;
-		background: transparent;
-		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
 		color: var(--destructive);
-		cursor: pointer;
 	}
 
 	/* 删除是操作按钮，不是链接：不能用下划线或删除线示意可点（ADMIN_UI.md §7）。

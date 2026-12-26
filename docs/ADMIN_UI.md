@@ -123,6 +123,27 @@ Floating-label input. Props: `label`, `value` (`$bindable`), `type?`, `hint?`, `
 The page shell: card, `PageHeader`, one scroll region, optional footer. The page supplies
 content.
 
+### Dialog base classes (`src/styles/admin.css`)
+
+All fixed overlays share one base instead of each component defining its own backdrop,
+card surface, title, close button and footer. The classes are top-level (not `.admin-shell`-scoped)
+so dialogs portaled to `body` still match; they reference only `:root` tokens
+(`--float-panel-bg`, `--shadow-md`, `--radius-large`).
+
+| Class | Provides |
+| :--- | :--- |
+| `.ui-modal-overlay` | `position: fixed; inset: 0; z-index: 12000`, flex-centred, `1rem` padding, `rgb(0 0 0 / .25)` + `blur(4px)` |
+| `.ui-modal-card` | `--float-panel-bg`, `--radius-large`, `--shadow-md`, `overflow: hidden` |
+| `.ui-modal-title` | `1.0625rem / 600`, `--deep-text` |
+| `.ui-modal-close` | 1.75rem square ghost icon button |
+| `.ui-modal-footer` | flex end, `0.5rem` gap |
+
+Components add the base class alongside their own and keep only genuine differences:
+width/max-height, inner padding, animations, and `z-index` stacking tiers
+(`9999` base modal, `10000` stacked confirm, `12000` picker / top-level confirm).
+Dialogs portaled via `portalToBody` need the tokens they use listed in `SHELL_SCOPED_TOKENS`
+(`src/utils/floating.ts`).
+
 ### List rows and filter rows
 
 These are **not** extracted components. Each list page owns its row grid and filter row, because
@@ -160,6 +181,8 @@ Use a vertical rail instead:
 
 The settings page is the reference implementation (`CONFIG_GROUPS` → `settingsGroups`).
 
+Inside a single config item, when `resolveSections` yields at least three titled sections, the section bar becomes a tab switch (only the active section is mounted) rather than in-page anchor chips. That is a page switch, not a long navigation strip of eight-plus peer items, so it does not conflict with the rule above.
+
 ## 6. Page skeleton
 
 Every page is: `PageHeader` → optional `Toolbar` → one scroll region → optional footer.
@@ -174,17 +197,49 @@ for its heading.
   (`--input-border`), not a transparent one.
 - Empty and error states live inside the scroll region and use `ui-btn` variants.
 
+## 6a. Mobile shell (≤ 1023px)
+
+The shell owns the frame, and below 1023px the frame is not the desktop one: the app bar is
+flush to the screen edges and the page under it is full-bleed.
+
+- **App bar.** Full width, `64px` tall, `--admin-sidebar-bg` surface, one bottom hairline. It
+  carries the menu button, the page name and the page's primary action — which is why the page
+  header hides its own title at this width.
+- **One gutter.** `--admin-gutter` is `16px` below 1023px — written in `px` because the root
+  font size is 14px at that width, so `1rem` would shrink the gutter to 14px and leave the
+  spacing scale. Page bodies, headers, list rows and the save bar read that token; no component
+  re-declares `1rem` / `1.125rem` / `1.5rem` as its own mobile inset, and no component adds a
+  second one on top of the shell's.
+- **No floating card.** The page surface loses its radius, border and shadow and fills the
+  width. The 24px canvas around a rounded card is a desktop affordance only.
+- **Nav drawer.** Fixed, full height, flush to the left/top/bottom edges, rounded on the content
+  side only, `min(86vw, 20rem)` wide, scrim behind it, Esc closes it.
+- **Empty page headers disappear.** A header with no rail and no actions has nothing left once
+  the title is hidden; it is removed rather than leaving a padded strip and a second hairline.
+
 ## 7. Actions
+
+One button geometry for every level (reference: the leave-confirm dialog's primary button
+"留在本页"): **14px font, 1.5 line-height, 8px 16px padding, 8px radius, 1px transparent
+border, ~39px resting height**. Variants change colour and weight only — never font size,
+padding, radius or height. Do not collapse every button into the primary style: hierarchy is
+carried by the variant, not by size.
 
 | Level | Style | Limit |
 | :--- | :--- | :--- |
-| Primary | `ui-btn ui-btn-primary` | at most one per page |
-| Secondary | `ui-btn ui-btn-soft` | header actions |
-| Tertiary | `ui-btn ui-btn-ghost` | reset, clear, cancel |
-| Destructive | quiet text button, red on hover | editor header, confirm dialogs |
+| Primary | `ui-btn ui-btn-primary` (accent fill, 600 weight, button shadow) | at most one per page |
+| Secondary | `ui-btn ui-btn-soft` (regular button tint) | header actions, dialogs |
+| Tertiary | `ui-btn ui-btn-ghost` (accent text on transparent) | reset, clear, cancel |
+| Destructive | `ui-btn ui-btn-primary danger` (solid) / `ui-btn ui-btn-soft danger` or `ui-btn ui-btn-ghost danger` (quiet red text, red-tint hover) | editor header, confirm dialogs |
 
-`ui-btn-sm` (36px) exists for a single action inside a dense row — a managed-key row, a table
-cell. It is a size, not a level: pair it with one of the three variants above.
+The `danger` modifier lives in `ui-base.css` and only changes colour, never geometry: on
+`.ui-btn-primary` it is a solid `--destructive` fill; on `.ui-btn-soft` / `.ui-btn-ghost` it is
+red text with a red-tint hover. Do not redefine `.ui-btn.danger` locally.
+
+`ui-btn-sm` (36px, 12px text) is the only size variant: it exists for a single action inside
+a dense row — a managed-key row, a table cell. It is a size, not a level: pair it with one of
+the three variants above. Do not add component-local font-size/padding/height overrides on
+`ui-btn`; if a dense row needs a smaller button, use `ui-btn-sm`.
 
 Destructive actions do not live in list rows. Deleting a post happens in the editor, where the
 decision belongs; a row is for finding things.

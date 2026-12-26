@@ -158,9 +158,9 @@ let {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1.25rem;
+		gap: 1rem;
 		flex-wrap: wrap;
-		padding: 0.75rem 1.5rem;
+		padding: 0.75rem var(--admin-gutter, 1.5rem);
 		border-top: 1px solid var(--line-divider);
 		background: var(--admin-inset-surface);
 	}
@@ -199,13 +199,13 @@ let {
 	}
 
 	.notice-chevron {
-		margin-left: 0.125rem;
+		margin-left: 0.25rem;
 	}
 
 	.savebar-actions {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.5rem;
 		flex-shrink: 0;
 		margin-left: auto;
 		/* 375px 下「生效方式 + 重载 + 放弃 + 保存」四个块合起来超过一行，

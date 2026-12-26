@@ -284,7 +284,7 @@ function handleOutside(e: PointerEvent) {
 		width: 100%;
 		height: 2.625rem;
 		padding: 0 0.875rem;
-		border: 1px solid transparent;
+		border: 1px solid var(--admin-input-border);
 		border-radius: 0.75rem;
 		background: var(--admin-input-bg);
 		color: var(--deep-text);
@@ -292,7 +292,7 @@ function handleOutside(e: PointerEvent) {
 		font-size: 0.875rem;
 		text-align: left;
 		cursor: pointer;
-		transition: background-color 0.15s;
+		transition: background-color 0.15s, border-color 0.15s;
 	}
 
 	.select-trigger:hover:not(:disabled) {
@@ -300,7 +300,7 @@ function handleOutside(e: PointerEvent) {
 	}
 
 	.select-trigger:focus {
-		border-color: transparent;
+		border-color: var(--primary);
 		background: var(--admin-input-bg-focus);
 	}
 

@@ -17,22 +17,13 @@ export const prerender = false;
 
 /**
  * 从配置源码注释提取字段描述（路径 → 中文原文，前端再接入 i18n）。
- * html 等无字段配置返回空对象；friends 的 `page` 分组对应 `friendsPageConfig` 导出。
+ * html 等无字段配置返回空对象。
  */
 function buildConfigHints(
-	key: string,
 	item: { kind?: string; exportName?: string },
 	source: string | null | undefined,
 ): Record<string, string> {
 	if (!source || item.kind === "html") return {};
-	if (key === "friends") {
-		const page = extractConfigHints(source, "friendsPageConfig");
-		const out: Record<string, string> = {};
-		for (const [path, hint] of Object.entries(page)) {
-			out[`page.${path}`] = hint;
-		}
-		return out;
-	}
 	if (!item.exportName) return {};
 	return extractConfigHints(source, item.exportName);
 }
@@ -109,7 +100,7 @@ export async function GET({ request, params }) {
 				{
 					success: true,
 					data,
-					hints: buildConfigHints(params.key, item, source ?? entry?.source),
+					hints: buildConfigHints(item, source ?? entry?.source),
 					file: item.file,
 					remote: true,
 				},
@@ -124,7 +115,7 @@ export async function GET({ request, params }) {
 			{
 				success: true,
 				data,
-				hints: buildConfigHints(params.key, item, source),
+				hints: buildConfigHints(item, source),
 				file: item.file,
 				remote: false,
 			},

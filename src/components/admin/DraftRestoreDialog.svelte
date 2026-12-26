@@ -50,14 +50,14 @@ function handleKeydown(e: KeyboardEvent) {
 
 {#if open}
 	<div
-		class="modal-overlay"
+		class="modal-overlay ui-modal-overlay"
 		role="presentation"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) onCancel();
 		}}
 	>
 		<div
-			class="modal-content"
+			class="modal-content ui-modal-card"
 			role="alertdialog"
 			aria-modal="true"
 			aria-labelledby="draft-restore-title"
@@ -70,7 +70,7 @@ function handleKeydown(e: KeyboardEvent) {
 				<span class="header-icon">
 					<Icon icon="material-symbols:history-rounded" />
 				</span>
-				<h2 id="draft-restore-title">{i18n(I18nKey.postDraftRestoreTitle)}</h2>
+				<h2 id="draft-restore-title" class="ui-modal-title">{i18n(I18nKey.postDraftRestoreTitle)}</h2>
 			</div>
 
 			<div class="modal-body">
@@ -101,7 +101,7 @@ function handleKeydown(e: KeyboardEvent) {
 				<p class="hint">{i18n(I18nKey.postDraftRestoreHint)}</p>
 			</div>
 
-			<div class="modal-footer">
+			<div class="modal-footer ui-modal-footer">
 				<button class="ui-btn ui-btn-soft" type="button" onclick={onUseBody}>
 					{i18n(I18nKey.postDraftRestoreUseBody)}
 				</button>
@@ -119,18 +119,8 @@ function handleKeydown(e: KeyboardEvent) {
 {/if}
 
 <style>
+	/* 遮罩/卡片表面/标题/操作栏走 ui-modal-* 基座；这里只留尺寸与动画 */
 	.modal-overlay {
-		position: fixed;
-		inset: 0;
-		/* 与 ConfirmDialog 同层：都是压住内容的询问框 */
-		z-index: 12000;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		background: rgb(0 0 0 / 0.25);
-		-webkit-backdrop-filter: blur(4px);
-		backdrop-filter: blur(4px);
 		animation: fadeIn 0.2s ease-out;
 	}
 
@@ -148,10 +138,6 @@ function handleKeydown(e: KeyboardEvent) {
 		/* 单栏询问框：只有一句话 + 一行事实，与 ConfirmDialog 同尺度（440px），
 		   再宽就只剩空白，读起来像被拉长的提示条。 */
 		max-width: 440px;
-		background: var(--float-panel-bg);
-		border-radius: var(--radius-large);
-		box-shadow: var(--shadow-card-hover);
-		overflow: hidden;
 		animation: slideIn 0.3s ease-out;
 	}
 
@@ -177,13 +163,6 @@ function handleKeydown(e: KeyboardEvent) {
 		display: flex;
 		color: var(--primary);
 		font-size: 1.25rem;
-	}
-
-	.modal-header h2 {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 600;
-		color: var(--deep-text);
 	}
 
 	.modal-body {
@@ -240,9 +219,6 @@ function handleKeydown(e: KeyboardEvent) {
 	}
 
 	.modal-footer {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 		padding: 0 1.5rem 1.5rem;
 	}
 </style>

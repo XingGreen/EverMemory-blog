@@ -1955,11 +1955,11 @@ function actionLabel(action: string, title: string): string {
 		}
 
 		.filter-row {
-			padding: 0.5rem 1.125rem 0;
+			padding: 0.5rem var(--admin-gutter, 16px) 0;
 		}
 
 		.list-scroll {
-			padding: 0 1.125rem 0.75rem;
+			padding: 0 var(--admin-gutter, 16px) 0.75rem;
 		}
 	}
 
@@ -2070,11 +2070,11 @@ function actionLabel(action: string, title: string): string {
 	/* ── 手机（≤768px）：把纵向空间还给列表 ── */
 	@media (max-width: 768px) {
 		.filter-row {
-			padding: 0.375rem 1rem 0;
+			padding: 0.375rem var(--admin-gutter, 16px) 0;
 		}
 
 		.list-scroll {
-			padding: 0 1rem 0.5rem;
+			padding: 0 var(--admin-gutter, 16px) 0.5rem;
 		}
 
 		.title {

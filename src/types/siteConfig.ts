@@ -64,13 +64,20 @@ export type SiteConfig = {
 	}>;
 
 	navbar: {
-		/** 导航栏Logo图标，可选类型：icon库、本地图片、网络图片链接 */
+		/**
+		 * 导航栏 Logo。按 `value` 形态自动识别来源，无需手动选择类型：
+		 * - 远程图片：https:// / http:// / // / data:image/
+		 * - public 路径：以单个 / 开头（不优化）
+		 * - src 相对路径：./ ../ 或含路径分隔符、图片扩展名（自动优化）
+		 * - Iconify 图标名：collection:name
+		 * `type` 仅作旧配置兼容兜底，新配置省略即可。
+		 */
 		logo?: {
-			type: "icon" | "image" | "url";
-			value: string; // icon名、本地图片路径或网络图片url
-			alt?: string; // 图片alt文本
+			type?: "icon" | "image" | "url"; // 旧配置兼容兜底，可省略
+			value: string; // 图标名、本地路径或远程 URL
+			alt?: string; // 图片 alt 文本（仅图片时有意义）
 		};
-		title?: string; // 导航栏标题，如果不设置则使用 title
+		title?: string; // 导航栏标题；留空或与站点标题相同则跟随 siteConfig.title
 		widthFull?: boolean; // 导航栏是否占满屏幕宽度
 		menuAlign?: "left" | "center"; // 导航菜单对齐方式（仅桌面端菜单）
 		followTheme?: boolean; // 导航栏图标和标题是否跟随主题色
