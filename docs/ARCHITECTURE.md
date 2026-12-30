@@ -107,9 +107,10 @@ All admin data is read at runtime so a site rebuild never invalidates a running 
 - **Vercel (second project)** — create a second project from the same repository with
   Root Directory `admin`, Install Command `cd .. && pnpm install`, Build Command
   `cd .. && pnpm admin:build`, and Output Directory `.vercel/output` (the Vercel adapter
-  writes it under `admin/.vercel/output`). Configure the same environment variables as the
-  site (GitHub App, JWT secret, KV REST, Turnstile, etc.). Route the admin paths to this
-  project via a reverse proxy or a dedicated subdomain.
+  writes it under `admin/.vercel/output`). `admin/vercel.json` already sets the Install
+  and Build commands; the dashboard still needs Root Directory `admin` and the same
+  environment variables as the site (GitHub App, JWT secret, KV REST, Turnstile, etc.).
+  Route the admin paths to this project via a reverse proxy or a dedicated subdomain.
 
 Because both apps are built from the same repository, deploy only the project whose inputs
 changed: the site project ignores `admin/**` changes and the admin project ignores site-only
