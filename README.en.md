@@ -129,8 +129,8 @@ Posts live in `src/content/posts/` (`.md` / `.mdx`); the about, guestbook, and f
 
 | Path | Contents |
 | :--- | :--- |
-| `src/pages/` | Astro page routes; admin entry under `src/pages/admin/` |
-| `src/pages/api/admin/` | Admin API endpoints |
+| `src/pages/` | Public site Astro page routes |
+| `admin/` | Standalone admin app (`/admin`, `/login`, `/setup`, `/api/admin`), built and deployed separately |
 | `src/components/` | Components; admin components under `src/components/admin/` |
 | `src/layouts/` | Page layouts |
 | `src/content/` | Posts, plus about, guestbook, and friends page content |

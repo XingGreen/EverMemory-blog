@@ -181,7 +181,7 @@ Use a vertical rail instead:
 
 The settings page is the reference implementation (`CONFIG_GROUPS` → `settingsGroups`).
 
-Inside a single config item, when `resolveSections` yields at least three titled sections, the section bar becomes a tab switch (only the active section is mounted) rather than in-page anchor chips. That is a page switch, not a long navigation strip of eight-plus peer items, so it does not conflict with the rule above.
+Inside a single config item, when `resolveSections` yields at least three titled sections, the section bar becomes a tab switch (only the active section is mounted) rather than in-page anchor chips. That is a page switch, not a long navigation strip of eight-plus peer items, so it does not conflict with the rule above. Below 1023px those sections are not a drawer either: the config item opens a section list page (same row shape as the settings directory) and tapping a section enters that section's page; both levels own history entries and use the cover transition. Configs below the threshold keep the single scrolling page.
 
 ## 6. Page skeleton
 
@@ -202,34 +202,60 @@ for its heading.
 The shell owns the frame, and below 1023px the frame is not the desktop one: the app bar is
 flush to the screen edges and the page under it is full-bleed.
 
-- **App bar.** Full width, `64px` tall, `--admin-sidebar-bg` surface, one bottom hairline. It
+- **App bar.** Full width, `56px` tall, `--admin-sidebar-bg` surface, one bottom hairline. It
   carries the menu button, the page name and the page's primary action — which is why the page
-  header hides its own title at this width.
+  header hides its own title at this width. The settings field page's back bar uses the same
+  height, padding, `36px` buttons and `8px` gap, so both bars put the title on the same x.
+  The leading icon is optically aligned to the gutter: a `24px` icon in a `36px` button pulled
+  out by `6px` starts at `16px`, the same line as the content below.
 - **One gutter.** `--admin-gutter` is `16px` below 1023px — written in `px` because the root
   font size is 14px at that width, so `1rem` would shrink the gutter to 14px and leave the
-  spacing scale. Page bodies, headers, list rows and the save bar read that token; no component
-  re-declares `1rem` / `1.125rem` / `1.5rem` as its own mobile inset, and no component adds a
-  second one on top of the shell's.
+  spacing scale. Page bodies, headers, list rows, the save bar, the app bar and the nav drawer
+  read that token; no component re-declares `1rem` / `1.125rem` / `1.5rem` as its own mobile
+  inset, and no component adds a second one on top of the shell's. Desktop-only structural
+  indents (such as the settings section's `2.5rem`) are removed below 1023px.
 - **No floating card.** The page surface loses its radius, border and shadow and fills the
   width. The 24px canvas around a rounded card is a desktop affordance only.
 - **Nav drawer.** Fixed, full height, flush to the left/top/bottom edges, rounded on the content
-  side only, `min(86vw, 20rem)` wide, scrim behind it, Esc closes it.
+  side only, `min(86vw, 20rem)` wide, scrim behind it, Esc closes it. Its horizontal padding is
+  the same `16px` gutter (no border), and its inner icon column uses `px` (`22px` left inset,
+  `24px` icon, `22px` gap; user row `14 + 40 + 14`) so brand, nav, user and footer icons share
+  one centre line and their text shares one left edge at 14px root font size.
 - **Empty page headers disappear.** A header with no rail and no actions has nothing left once
   the title is hidden; it is removed rather than leaving a padded strip and a second hairline.
+- **Page switch is a cover.** On mobile, in-app navigation uses a View Transitions cover: the
+  new page slides in from the right over the old snapshot while the old page stays put.
+  Same-route page switches (the settings directory ↔ field page) use the same transition;
+  the animation is driven by the view change, not by loading skeletons. Duration follows
+  `adminConfig.pageTransition.duration`; when transitions are disabled, unsupported, or the
+  user prefers reduced motion, it falls back to the desktop enter animation. Desktop keeps
+  the configured `slide-fade` / `fade` / `slide` / `zoom` enter animation.
+- **Predictive back.** The nav drawer and each settings page level own a history entry on
+  mobile: system back closes the open drawer without changing page, returns from a section
+  page to the section list, and returns from the section list or a single-page field page to
+  the settings directory (the same as the in-page back button). History traversal plays the
+  cover in reverse — the current page slides out to the right revealing the previous snapshot
+  — while forward navigation plays the forward cover. Navigation from an open drawer replaces
+  the drawer entry instead of stacking an extra one.
 
 ## 7. Actions
 
 One button geometry for every level (reference: the leave-confirm dialog's primary button
 "留在本页"): **14px font, 1.5 line-height, 8px 16px padding, 8px radius, 1px transparent
-border, ~39px resting height**. Variants change colour and weight only — never font size,
-padding, radius or height. Do not collapse every button into the primary style: hierarchy is
+border, ~39px resting height**. Height is content-driven, not fixed: text wraps when space is
+tight and the button grows vertically; on touch screens the hit area is expanded with a
+pseudo-element instead of inflating the visual height. Variants change colour and weight only —
+never font size or padding. Do not collapse every button into the primary style: hierarchy is
 carried by the variant, not by size.
+
+Default (secondary/tertiary) buttons use ink, not the primary hue: `--primary` only means
+"needs you" (§4). Only the single primary action on a page uses the accent fill.
 
 | Level | Style | Limit |
 | :--- | :--- | :--- |
 | Primary | `ui-btn ui-btn-primary` (accent fill, 600 weight, button shadow) | at most one per page |
-| Secondary | `ui-btn ui-btn-soft` (regular button tint) | header actions, dialogs |
-| Tertiary | `ui-btn ui-btn-ghost` (accent text on transparent) | reset, clear, cancel |
+| Secondary | `ui-btn ui-btn-soft` (neutral ink tint) | header actions, dialogs |
+| Tertiary | `ui-btn ui-btn-ghost` (ink text on transparent) | reset, clear, cancel |
 | Destructive | `ui-btn ui-btn-primary danger` (solid) / `ui-btn ui-btn-soft danger` or `ui-btn ui-btn-ghost danger` (quiet red text, red-tint hover) | editor header, confirm dialogs |
 
 The `danger` modifier lives in `ui-base.css` and only changes colour, never geometry: on

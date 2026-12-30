@@ -278,7 +278,7 @@ onMount(() => {
 		border-radius: 0.75rem;
 		background: var(--muted);
 		color: var(--deep-text) !important;
-		font-size: var(--admin-fs-body, 0.925rem);
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	.status-banner.error {
@@ -311,7 +311,7 @@ onMount(() => {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: var(--admin-fs-meta, 0.9rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -327,7 +327,7 @@ onMount(() => {
 
 	/* 数据时间戳：会话是实时数据，必须显式标出这份列表的采集时刻 */
 	.updated-at {
-		font-size: var(--admin-fs-data, 0.8rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		white-space: nowrap;
 	}
@@ -340,7 +340,7 @@ onMount(() => {
 		gap: 0.5rem;
 		padding: 3rem 1rem;
 		color: var(--content-meta);
-		font-size: var(--admin-fs-body, 0.925rem);
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	.sessions-empty :global(.empty-icon) {
@@ -380,12 +380,12 @@ onMount(() => {
 
 	.session-device {
 		font-weight: 600;
-		font-size: var(--admin-fs-body, 0.95rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--deep-text);
 	}
 
 	.badge {
-		font-size: var(--admin-fs-data, 0.7rem);
+		font-size: var(--admin-fs-data, 11px);
 		padding: 0.1rem 0.5rem;
 		border-radius: 999px;
 	}
@@ -405,7 +405,7 @@ onMount(() => {
 		display: flex;
 		gap: 1rem;
 		flex-wrap: wrap;
-		font-size: var(--admin-fs-data, 0.8rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 </style>

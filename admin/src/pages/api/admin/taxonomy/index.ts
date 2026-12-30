@@ -1,6 +1,5 @@
-import { getCollection } from "astro:content";
-
 import { requireAuth } from "@/utils/auth";
+import { listRuntimePosts } from "@/utils/runtime-posts";
 import {
 	normalizeName,
 	readPostFile,
@@ -44,7 +43,7 @@ async function collect(): Promise<{
 	slugsByCategory: Map<string, string[]>;
 	slugsByTag: Map<string, string[]>;
 }> {
-	const posts = await getCollection("posts");
+	const posts = await listRuntimePosts();
 	const registry = await readRegistry();
 
 	const catMap = new Map<string, { total: number; published: number }>();
@@ -162,7 +161,7 @@ async function rewriteAll(
 	to: string | null,
 	message: string,
 ): Promise<{ updated: number; failed: string[]; aborted: boolean }> {
-	const posts = await getCollection("posts");
+	const posts = await listRuntimePosts();
 	const pending: { slug: string; content: string }[] = [];
 	const failed: string[] = [];
 

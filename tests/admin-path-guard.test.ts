@@ -6,9 +6,8 @@
  *   - 同步执行的条目路径（push 方向会把读到的文件提交进公开仓库）
  */
 import { describe, expect, it } from "vitest";
-
-import { isAllowedPostPath } from "@/pages/api/admin/sync/apply";
 import { isValidPostSlug } from "@/utils/github-app";
+import { isAllowedPostPath } from "../admin/src/pages/api/admin/sync/apply";
 
 describe("isValidPostSlug", () => {
 	it("接受常规文章标识", () => {

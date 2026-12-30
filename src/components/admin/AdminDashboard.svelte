@@ -2,15 +2,14 @@
 import { onMount, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { adminConfig } from "@/config/adminConfig";
-import { backgroundWallpaper } from "@/config/backgroundWallpaper";
 import { configFieldLabel } from "@/config/configFieldLabels";
-import { editorConfig } from "@/config/editorConfig";
-import { fontConfig } from "@/config/fontConfig";
-import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminPostsResponse } from "@/types/adminApi";
 import type { AppearanceOption } from "@/types/adminConfig";
+import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
+import type { FontSelectionConfig } from "@/types/fontConfig";
+import type { SiteConfig } from "@/types/siteConfig";
 import { probeAdminService, runProbeWithStages } from "@/utils/admin-probe";
 import {
 	CONFIG_GROUPS,
@@ -28,6 +27,7 @@ import {
 	onAuthExpired,
 	relogin,
 } from "@/utils/auth-expired";
+import { playMobileCoverTransition } from "@/utils/cover-transition";
 import { FetchTimeoutError, fetchWithTimeout } from "@/utils/fetch-timeout";
 import { portalToBody } from "@/utils/floating";
 import { isTourDone } from "@/utils/onboarding";
@@ -151,6 +151,10 @@ let {
 	logoFollowTheme = false,
 	wallpaperDesktop = "",
 	wallpaperMobile = "",
+	siteConfig = {},
+	backgroundWallpaper = {},
+	fontConfig = {},
+	editorMaxPageWidth = "100%",
 }: {
 	avatarUrl?: string;
 	siteName?: string;
@@ -159,10 +163,15 @@ let {
 	logoUrl?: string | null;
 	logoAlt?: string;
 	logoFollowTheme?: boolean;
-	/** 前台壁纸首张（桌面）。src 目录图片由 resolveAdminWallpaper 在服务端解析成产物 URL */
+	/** 前台壁纸首张（桌面）。src 目录图片由 resolveAdminWallpaper 在服务端解析成运行时 URL */
 	wallpaperDesktop?: string;
 	/** 前台壁纸首张（移动）。为空时复用桌面图 */
 	wallpaperMobile?: string;
+	/** 跟随前台时使用的运行时配置（服务端实时读取后下发） */
+	siteConfig?: Partial<SiteConfig>;
+	backgroundWallpaper?: Partial<BackgroundWallpaperConfig>;
+	fontConfig?: Partial<FontSelectionConfig>;
+	editorMaxPageWidth?: string;
 } = $props();
 
 // 直接读取会话状态，避免后台页在未登录时先闪现登录表单
@@ -233,7 +242,7 @@ const wallpaperUrl = (raw: string): string => {
 /** 壁纸模式：跟随前台时读 backgroundWallpaper.mode */
 const wallpaperMode = optionValue(
 	appearance.wallpaper?.mode,
-	backgroundWallpaper.mode,
+	backgroundWallpaper.mode ?? "banner",
 	"banner",
 );
 
@@ -270,10 +279,9 @@ const clampHue = (value: number): number =>
 	Math.min(360, Math.max(0, Number.isFinite(value) ? value : 270));
 
 const hueOption = appearance.themeColor?.hue;
+const followHue = siteConfig.themeColor?.hue ?? 270;
 const resolvedHue = clampHue(
-	isCustomOption(hueOption)
-		? (hueOption?.value ?? siteConfig.themeColor.hue)
-		: siteConfig.themeColor.hue,
+	isCustomOption(hueOption) ? (hueOption?.value ?? followHue) : followHue,
 );
 
 /** 卡片描边：后台单独设置时按该项取值，否则由前台的 enable-card-border 类决定 */
@@ -293,9 +301,11 @@ const cardFollowTheme = optionValue(
 /** 字体：跟随前台时按 fontConfig.selected 生成与前台一致的字体栈 */
 const followFontFamily = (() => {
 	if (!fontConfig.enable) return "";
-	const selected = Array.isArray(fontConfig.selected)
-		? fontConfig.selected
-		: [fontConfig.selected];
+	const selected = fontConfig.selected
+		? Array.isArray(fontConfig.selected)
+			? fontConfig.selected
+			: [fontConfig.selected]
+		: [];
 	const vars = selected.filter((item) => item && item !== "system");
 	return vars.length
 		? [...vars.map((item) => `var(${item})`), "var(--font-sans)"].join(", ")
@@ -592,6 +602,32 @@ function toggleTheme() {
 // 侧边栏状态
 let isSidebarOpen = $state(false); // 移动端侧边栏抽屉是否打开
 let sidebarCollapsed = $state(false); // 桌面端侧边栏是否折叠（仅图标模式）
+
+/* ── Predictive Back 历史栈 ──
+   手机端把抽屉与设置字段页也放进历史：系统返回先关抽屉、再从字段页退回目录，
+   最后才离开当前页面；popstate 前进/后退按历史深度决定 Cover Transition 方向。 */
+let historyDepth = 0;
+/** 抽屉打开时占用的历史条目：关闭时 back 掉，导航时用 replaceState 覆盖 */
+let sidebarHistoryPushed = false;
+/** 主动 history.back() 关抽屉时忽略随之而来的 popstate */
+let ignoreNextPop = false;
+
+function openSidebar() {
+	if (isSidebarOpen) return;
+	isSidebarOpen = true;
+	if (!window.matchMedia("(max-width: 1023px)").matches) return;
+	history.pushState({ ...(history.state ?? {}), adminLayer: "sidebar" }, "");
+	sidebarHistoryPushed = true;
+}
+
+function closeSidebar() {
+	if (!isSidebarOpen) return;
+	isSidebarOpen = false;
+	if (!sidebarHistoryPushed) return;
+	sidebarHistoryPushed = false;
+	ignoreNextPop = true;
+	history.back();
+}
 
 /* 抽屉展开时锁住底层页面的滚动。
    手机上侧栏是 fixed 浮层，底层若仍可滚动，手指在抽屉外滑动会带着背后页面
@@ -1115,7 +1151,8 @@ const railTabStopId = $derived.by(() => {
 /** 切到某个 tab：直接跳对应配置项详情页，并清空筛选以免侧栏残留 */
 function goSettingsTab(tabId: string) {
 	railQuery = "";
-	goSettings(tabId);
+	/* 标记为字段页历史条目：手机端返回时据此退回配置目录 */
+	goSettings(tabId, { settingsDetail: true });
 }
 
 /**
@@ -1696,7 +1733,7 @@ function applyRoute() {
 		!window.location.pathname.replace(/\/$/, "").endsWith(next.section)
 	) {
 		window.history.replaceState(
-			{},
+			window.history.state ?? {},
 			"",
 			`${DASHBOARD_PATH}settings/${next.section}/`,
 		);
@@ -1745,7 +1782,40 @@ onMount(() => {
 			`${url.pathname}${url.search}${url.hash}`,
 		);
 	}
-	window.addEventListener("popstate", applyRoute);
+	historyDepth = Number(window.history.state?.adminDepth ?? 0);
+	let lastHistoryPath = window.location.pathname;
+	const onPopState = () => {
+		if (ignoreNextPop) {
+			ignoreNextPop = false;
+			return;
+		}
+		const nextPath = window.location.pathname;
+		const pathChanged = nextPath !== lastHistoryPath;
+		lastHistoryPath = nextPath;
+		const nextDepth = Number(window.history.state?.adminDepth ?? 0);
+		const direction: "back" | "forward" =
+			nextDepth < historyDepth ? "back" : "forward";
+		historyDepth = nextDepth;
+		/* 抽屉打开时按返回：先关抽屉，不切页 */
+		if (isSidebarOpen) {
+			isSidebarOpen = false;
+			sidebarHistoryPushed = false;
+			return;
+		}
+		if (sidebarHistoryPushed) {
+			sidebarHistoryPushed = false;
+			if (!pathChanged) return;
+		}
+		if (!pathChanged) {
+			/* 同地址历史条目（设置字段页 ↔ 目录）由 SettingsWorkspace 播反向 Cover */
+			applyRoute();
+			return;
+		}
+		const commit = () => applyRoute();
+		if (playMobileCoverTransition(commit, direction)) return;
+		commit();
+	};
+	window.addEventListener("popstate", onPopState);
 	window.addEventListener("pagehide", releaseAllLocks);
 	/* 从往返缓存（bfcache）恢复时 onMount 不会重跑，状态是退出前那一份。
 	   不处理的话「退出 → 后退」会看到一个仍然登录着的后台。 */
@@ -1756,7 +1826,7 @@ onMount(() => {
 	};
 	window.addEventListener("pageshow", onPageShow);
 	return () => {
-		window.removeEventListener("popstate", applyRoute);
+		window.removeEventListener("popstate", onPopState);
 		window.removeEventListener("pageshow", onPageShow);
 	};
 });
@@ -1863,6 +1933,12 @@ const headerTitle = $derived.by(() => {
 	if (viewMode === "create") return i18n(I18nKey.adminNewPost);
 	return i18n(I18nKey.adminPosts);
 });
+
+/* 顶栏 h1 始终显示页面名：设置页路由保留具体配置项，但顶栏标题不应被
+   配置项名称（如「站点配置」「页脚」）替换。 */
+const topbarTitle = $derived(
+	activePage === "settings" ? i18n(I18nKey.adminSettings) : headerTitle,
+);
 
 /* 浏览器标签标题跟随当前页：后台是 SPA（pushState 切页），若不主动写
    document.title，标签页会一直停在首屏进入时的标题。
@@ -2265,7 +2341,7 @@ function onIntroKeydown(event: KeyboardEvent) {
 	if (event.key === "Escape") introOpen = false;
 }
 
-function navigate(path: string) {
+function navigate(path: string, state: Record<string, unknown> = {}) {
 	isSidebarOpen = false;
 	/* 防护：pushState 会把相对路径基于当前 URL 解析，得到错乱地址后 applyRoute
 	   解析不到页面，表现为「闪一下但没跳过去」且没有任何报错。统一补成绝对路径。 */
@@ -2273,6 +2349,11 @@ function navigate(path: string) {
 		? path
 		: `${DASHBOARD_PATH}${path.replace(/^\/+/, "")}`;
 	if (window.location.pathname === target) {
+		if (sidebarHistoryPushed) {
+			sidebarHistoryPushed = false;
+			ignoreNextPop = true;
+			history.back();
+		}
 		applyRoute();
 		return;
 	}
@@ -2290,10 +2371,21 @@ function navigate(path: string) {
 		leaveConfirmOpen = true;
 		return;
 	}
-	history.pushState({}, "", target);
-	applyRoute();
-	/* 只有「用户点击导航」走到这里，才播入场动画。
-	   刷新、直接打开链接、浏览器前进后退都不经过 navigate()，因此不会播。 */
+	const commit = () => {
+		const nextState = { ...state, adminDepth: ++historyDepth };
+		if (sidebarHistoryPushed) {
+			/* 抽屉占用的是当前同地址条目：直接覆盖成新路由，历史里不留空条目 */
+			sidebarHistoryPushed = false;
+			history.replaceState(nextState, "", target);
+		} else {
+			history.pushState(nextState, "", target);
+		}
+		applyRoute();
+	};
+	/* 手机端用 Cover Transition 覆盖整页；桌面端或不支持时走原入场动画。
+	   浏览器前进后退走 popstate 的反向/前进 Cover。 */
+	if (playMobileCoverTransition(commit)) return;
+	commit();
 	playViewTransition();
 }
 
@@ -2303,9 +2395,19 @@ function confirmLeave() {
 	leaveConfirmOpen = false;
 	pendingPath = "";
 	if (path) {
-		history.pushState({}, "", path);
-		applyRoute();
+		const commit = () => {
+			const nextState = { adminDepth: ++historyDepth };
+			if (sidebarHistoryPushed) {
+				sidebarHistoryPushed = false;
+				history.replaceState(nextState, "", path);
+			} else {
+				history.pushState(nextState, "", path);
+			}
+			applyRoute();
+		};
 		/* 用户点了「离开」确认，同样属于主动导航 */
+		if (playMobileCoverTransition(commit)) return;
+		commit();
 		playViewTransition();
 	}
 }
@@ -2314,11 +2416,12 @@ function goDashboard() {
 	navigate(DASHBOARD_PATH);
 }
 
-function goSettings(section?: string) {
+function goSettings(section?: string, state: Record<string, unknown> = {}) {
 	navigate(
 		section
 			? `${DASHBOARD_PATH}settings/${section}/`
 			: `${DASHBOARD_PATH}settings/`,
+		state,
 	);
 }
 
@@ -2652,7 +2755,7 @@ function formatDate(dateStr: string | null): string {
 		/* Esc 关抽屉：移动端抽屉盖住整屏，唯一的关闭手段是左上角按钮和点遮罩，
 		   手机单手操作点左上角很别扭，退回键（Esc）是自然出口。 */
 		if (event.key === "Escape") {
-			if (isSidebarOpen) isSidebarOpen = false;
+			if (isSidebarOpen) closeSidebar();
 			onIntroKeydown(event);
 		}
 	}}
@@ -3066,7 +3169,7 @@ function formatDate(dateStr: string | null): string {
 				class="sidebar-backdrop"
 				aria-label="关闭菜单"
 				tabindex="-1"
-				onclick={() => (isSidebarOpen = false)}
+				onclick={closeSidebar}
 			></button>
 		{/if}
 
@@ -3313,15 +3416,15 @@ function formatDate(dateStr: string | null): string {
 			<div class="card-base mobile-topbar">
 				<button
 					class="menu-toggle"
-					onclick={() => (isSidebarOpen = true)}
+					onclick={openSidebar}
 					aria-label="打开菜单"
 					aria-expanded={isSidebarOpen}
 					aria-controls="admin-sidebar"
 				>
-					<Icon icon="material-symbols:menu-rounded" style="font-size: 28px" />
+					<Icon icon="material-symbols:menu-rounded" style="font-size: 24px" />
 				</button>
 				<div class="topbar-heading">
-					<h1 class="topbar-title">{headerTitle}</h1>
+					<h1 class="topbar-title">{topbarTitle}</h1>
 					{#if pageIntro.value}
 						<!-- 页面说明收进问号，与标题并排（不占正文区） -->
 						<div class="topbar-help" bind:this={introWrap}>
@@ -3341,24 +3444,18 @@ function formatDate(dateStr: string | null): string {
 					     在窄屏上左右越界 -->
 					<div class="topbar-help-bubble">{pageIntro.value}</div>
 				{/if}
-				{#if activePage === "posts" && viewMode === "list"}
-					<!-- 主操作上移到顶栏（参考项目 MobileTopBar 的 primaryAction 槽位）：
-					     页面自身的 h1 与按钮组在窄屏已隐藏，操作不能跟着一起消失 -->
-					<button
-						class="topbar-sync"
-						onclick={() => navigate(`${DASHBOARD_PATH}sync/`)}
-						disabled={isLoading || isSyncing || syncBlocked}
-						title={syncBlockedTip}
-						aria-label={syncBlocked ? i18n(I18nKey.syncLocalOnly) : i18n(I18nKey.postSyncNow)}
-					>
-						<Icon icon="material-symbols:cloud" style="font-size: 20px" />
-					</button>
-					<button class="ui-btn ui-btn-primary topbar-create" onclick={goCreatePost}>
-						<Icon icon="material-symbols:add" style="font-size: 20px" />
-						<span>{i18n(I18nKey.adminNewPost)}</span>
-					</button>
-				{/if}
 			</div>
+			{/if}
+
+			{#if activePage === "posts" && viewMode === "list" && !immersiveWorkspace}
+				<button
+					class="posts-fab"
+					onclick={goCreatePost}
+					aria-label={i18n(I18nKey.adminNewPost)}
+					title={i18n(I18nKey.adminNewPost)}
+				>
+					<Icon icon="material-symbols:add" style="font-size: 24px" />
+				</button>
 			{/if}
 
 			{#if storageDegraded}
@@ -3380,7 +3477,7 @@ function formatDate(dateStr: string | null): string {
 				activePage === "apps" ||
 				activePage === "announcement" ||
 				activePage === "categories-and-tags"}
-			style={`--editor-max-page-width: ${editorConfig.maxPageWidth}`}
+			style={`--editor-max-page-width: ${editorMaxPageWidth}`}
 		>
 				{#if contentLocked}
 					<!-- 只读态需要说清「为什么点不动」，提示留在 inert 层之外 -->
@@ -3484,6 +3581,7 @@ function formatDate(dateStr: string | null): string {
 									importExportBusy={importExportBusy}
 								onOpenDiff={(slug) => navigate(`${DASHBOARD_PATH}sync/${slug}/`)}
 								onOpenSync={() => navigate(`${DASHBOARD_PATH}sync/`)}
+								lang={siteConfig.lang ?? "en"}
 								{isSyncing}
 							/>
 						</div>
@@ -3491,6 +3589,8 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={editingPost}
 							mode="edit"
+							editorMaxPageWidth={editorMaxPageWidth}
+							titleFallback={siteConfig.post?.titleFallback ?? {}}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -3503,6 +3603,8 @@ function formatDate(dateStr: string | null): string {
 						<PostEditor
 							post={null}
 							mode="create"
+							editorMaxPageWidth={editorMaxPageWidth}
+							titleFallback={siteConfig.post?.titleFallback ?? {}}
 							onSave={handleSaveSuccess}
 							onCancel={handleCancelEdit}
 							onNotify={(msg, type) => showToast(msg, type)}
@@ -4048,8 +4150,8 @@ function formatDate(dateStr: string | null): string {
 		   品牌区可用宽度 162px，0.875rem 下 "EverMemory's Blog" 约 140px，
 		   留有余量不会截断 */
 		font-family: var(--font-navbar-title, inherit);
-		font-size: 0.875rem;
-		font-weight: 700;
+		font-size: var(--admin-fs-body, 14px);
+		font-weight: 600;
 		color: inherit;
 		line-height: 1.45;
 		transition:
@@ -4158,7 +4260,7 @@ function formatDate(dateStr: string | null): string {
 		/* 保持 14px（0.875rem）不放大：一级项还要容纳展开箭头，
 		   240px 侧栏内文字可用仅 160px，而俄文「Управление статьями」
 		   需 150px、英文「Post Management」需 122px，提到 15px 会溢出换行 */
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		border-radius: var(--radius-xl);
 		cursor: pointer;
@@ -4272,7 +4374,9 @@ function formatDate(dateStr: string | null): string {
 	.sidebar-user {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		/* 14 + 头像 40 + 14 = 68px，与导航项 22 + 图标 24 + 22 同宽，
+		   user 文字左缘才能与导航文字左缘对齐 */
+		gap: 0.875rem;
 		width: 100%;
 		/* 左 0.875rem + 头像 20px = 中心 46px，与图标列对齐 */
 		padding: 0.625rem 0.75rem 0.625rem 0.875rem;
@@ -4320,7 +4424,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.user-name {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 		white-space: nowrap;
@@ -4330,7 +4434,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.user-role {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		line-height: 1.4;
 	}
@@ -4430,7 +4534,7 @@ function formatDate(dateStr: string | null): string {
 		flex: 0 1 auto;
 		min-width: 0;
 		margin: 0;
-		font-size: 1.0625rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 		white-space: nowrap;
@@ -4491,7 +4595,7 @@ function formatDate(dateStr: string | null): string {
 		background: var(--float-panel-bg);
 		box-shadow: var(--shadow-lg);
 		color: var(--deep-text);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 400;
 		line-height: 1.6;
 		white-space: normal;
@@ -4502,44 +4606,50 @@ function formatDate(dateStr: string | null): string {
 	/* 同步入口禁用说明：Meta 档，与说明文字同色阶 */
 	.sync-blocked-note {
 		margin: 0.5rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 		max-width: 42rem;
 	}
 
-	.topbar-sync {
-		display: inline-flex;
+	/* 文章列表主操作：手机端右下角 FAB（56dp 圆形，避开底部同步栏） */
+	.posts-fab {
+		display: none;
+		position: fixed;
+		right: var(--admin-gutter, 16px);
+		bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+		z-index: 40;
 		align-items: center;
 		justify-content: center;
-		width: 2.25rem;
-		height: 2.25rem;
-		flex-shrink: 0;
+		width: 56px;
+		height: 56px;
 		padding: 0;
 		border: none;
-		border-radius: 0.625rem;
-		background: var(--btn-regular-bg);
-		color: var(--btn-content);
+		border-radius: 50%;
+		background: var(--primary);
+		color: var(--primary-foreground, #fff);
+		box-shadow: var(--shadow-md);
 		cursor: pointer;
+		transition: background-color 150ms ease, box-shadow 150ms ease,
+			transform 150ms ease;
 	}
 
-	.topbar-create {
-		flex-shrink: 0;
+	.posts-fab:hover {
+		background: color-mix(in srgb, var(--primary) 88%, #000);
+		box-shadow: var(--shadow-lg);
 	}
 
-	/* 视觉 36px 低于 44px 触控下限：伪元素上下各外扩 4px 补足，
-	   两个按钮间距正好 8px，热区边界相接但不重叠 */
-	.topbar-sync,
-	.topbar-create {
-		position: relative;
+	.posts-fab:active {
+		transform: scale(0.96);
 	}
 
-	.topbar-sync::after,
-	.topbar-create::after {
-		content: "";
-		position: absolute;
-		inset: -4px;
-		border-radius: inherit;
+	.posts-fab:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	:global(.dark) .posts-fab {
+		color: rgb(0 0 0 / 0.75);
 	}
 
 	/* 汉堡按钮：无底色、无描边的纯图标按钮（MD3 icon button），
@@ -4618,7 +4728,7 @@ function formatDate(dateStr: string | null): string {
 		border-radius: var(--radius-large);
 		background: color-mix(in oklab, var(--warning) 10%, transparent);
 		color: var(--warning);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 	}
 
@@ -4657,7 +4767,7 @@ function formatDate(dateStr: string | null): string {
 
 	.modal-desc {
 		margin: 0 0 1.25rem;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.7;
 		color: var(--content-meta);
 	}
@@ -4770,8 +4880,8 @@ function formatDate(dateStr: string | null): string {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.9375rem;
-		font-weight: 500;
+		font-size: var(--admin-fs-body, 14px);
+		font-weight: 400;
 		color: var(--content-meta);
 		margin-bottom: 0.5rem;
 	}
@@ -4781,13 +4891,13 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.welcome-content h2 {
-		font-size: 1.5rem;
-		font-weight: 700;
+		font-size: var(--admin-fs-page, 28px);
+		font-weight: 600;
 		margin-bottom: 0.375rem;
 	}
 
 	.welcome-content p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -4804,7 +4914,7 @@ function formatDate(dateStr: string | null): string {
 		padding: 0.75rem 1.25rem;
 		border: none;
 		border-radius: var(--radius-2xl);
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		cursor: pointer;
 		font-family: inherit;
@@ -4856,7 +4966,7 @@ function formatDate(dateStr: string | null): string {
 	.stat-title {
 		position: relative;
 		z-index: 1;
-		font-size: 1rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		line-height: 1.3;
 		color: var(--deep-text);
@@ -4866,8 +4976,8 @@ function formatDate(dateStr: string | null): string {
 		position: relative;
 		z-index: 1;
 		margin-top: 0.375rem;
-		font-size: 0.875rem;
-		font-weight: 500;
+		font-size: var(--admin-fs-body, 14px);
+		font-weight: 400;
 		line-height: 1.3;
 		color: var(--content-meta);
 	}
@@ -4919,13 +5029,13 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.section-header h2 {
-		font-size: 1rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.section-link {
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		/* --primary 是 oklch(0.70 0.14 275)≈#8696F5，压白底仅 2.7:1。
 		   前台同类文字链接用 --btn-content（同色相深色版），此处对齐。 */
@@ -4949,7 +5059,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.quick-actions h2 {
-		font-size: 1rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 		margin-bottom: 1rem;
@@ -4976,7 +5086,7 @@ function formatDate(dateStr: string | null): string {
 		/* 前台 --btn-content(0.55) 压这个底只有 4.3:1，13px 需 4.5；
 		   改用同用途且已压深的 --title-active(0.52)，4.89:1。 */
 		color: var(--title-active);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 400;
 		font-family: inherit;
 		cursor: pointer;
@@ -5098,8 +5208,8 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.post-title {
-		font-size: 0.9375rem;
-		font-weight: 500;
+		font-size: var(--admin-fs-item, 17px);
+		font-weight: 600;
 		color: var(--deep-text);
 		white-space: nowrap;
 		overflow: hidden;
@@ -5107,7 +5217,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.post-meta {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -5136,7 +5246,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.empty-state p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -5182,11 +5292,11 @@ function formatDate(dateStr: string | null): string {
 	/* } */
 	/* .ring-value { */
 		/* font-size: 1.25rem; */
-		/* font-weight: 700; */
+		/* font-weight: 600; */
 		/* color: var(--deep-text); */
 	/* } */
 	/* .ring-caption { */
-		/* font-size: 0.6875rem; */
+		/* font-size: var(--admin-fs-data, 11px); */
 		/* color: var(--content-meta); */
 	/* } */
 	/* .chart-legend { */
@@ -5199,7 +5309,7 @@ function formatDate(dateStr: string | null): string {
 		/* display: flex; */
 		/* align-items: center; */
 		/* gap: 0.5rem; */
-		/* font-size: 0.875rem; */
+		/* font-size: var(--admin-fs-body, 14px); */
 	/* } */
 	/* .legend-dot { */
 		/* width: 0.5rem; */
@@ -5276,7 +5386,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.status-label {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -5333,7 +5443,7 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.status-detail-empty {
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		text-align: center;
 		padding: 1.25rem 0.5rem;
@@ -5343,7 +5453,7 @@ function formatDate(dateStr: string | null): string {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		animation: probe-in 0.15s ease-out;
 	}
 
@@ -5392,13 +5502,13 @@ function formatDate(dateStr: string | null): string {
 
 	.probe-detail {
 		margin-right: 0.375rem;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		opacity: 0.75;
 	}
 
 	.status-value {
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -5505,13 +5615,13 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.placeholder-page h2 {
-		font-size: 1.125rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.placeholder-page p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 		max-width: 28rem;
 		line-height: 1.6;
@@ -5523,7 +5633,7 @@ function formatDate(dateStr: string | null): string {
 		border-radius: 999px;
 		background: var(--btn-regular-bg);
 		color: var(--content-meta);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	/* ── Toast ──
@@ -5669,7 +5779,7 @@ function formatDate(dateStr: string | null): string {
 
 	.toast-message {
 		min-width: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		word-break: break-word;
 	}
@@ -5822,9 +5932,9 @@ function formatDate(dateStr: string | null): string {
 			gap: 0;
 			/* 页面高度用显式减法，不再传 100%：
 			   百分比高度在「display: contents + flex 分配」的链路里解析不到，
-			   页面会缩成内容高度，顶栏随文档滚走。顶栏固定 64px，减法即确定值。 */
-			--admin-viewport-h: calc(100vh - 64px);
-			--admin-viewport-h: calc(100dvh - 64px);
+			   页面会缩成内容高度，顶栏随文档滚走。顶栏固定 56px，减法即确定值。 */
+			--admin-viewport-h: calc(100vh - 56px);
+			--admin-viewport-h: calc(100dvh - 56px);
 			/* 用 px 而不是 rem：<md 断点根字号是 14px（Layout.astro），
 			   1rem 只有 14px，既不在 4/8/12/16/24/32 的间距集内，
 			   也会让「16px 内边距」缩水成 14px */
@@ -5846,20 +5956,37 @@ function formatDate(dateStr: string | null): string {
 			gap: 0;
 		}
 
+		/* 设置字段页按样张使用自己的返回顶栏；目录页仍显示全局顶栏。 */
+		:global(.admin-layout:has(.settings-workspace:not(.mobile-list))) {
+			--admin-viewport-h: 100vh;
+			--admin-viewport-h: 100dvh;
+		}
+
+		:global(.admin-layout:has(.settings-workspace:not(.mobile-list)) .mobile-topbar) {
+			display: none;
+		}
+
 		/* 桌面紧贴模式给内容区留过 1.5rem 外距，窄屏贴边后必须清零 */
 		.admin-layout[data-sidebar-flush="on"] .admin-main {
 			margin: 0;
+		}
+
+		/* 手机端文章列表的 FAB 替代顶栏新建按钮 */
+		.posts-fab {
+			display: inline-flex;
 		}
 
 		/* 顶栏：全宽直角应用栏。材质取侧栏底色，让导航与抽屉看起来是同一种表面；
 		   只用一条底边线分界，不再作为一张悬浮卡片。 */
 		.mobile-topbar {
 			display: flex;
-			/* 固定 64px：下面的内容高度按「视口 - 64px」计算，这里不能再被内容撑高 */
-			height: 64px;
-			min-height: 64px;
-			/* 上下 8px + 48px 汉堡按钮 = 64px；用 px 抵消 14px 根字号 */
-			padding: 8px var(--admin-gutter);
+			align-items: center;
+			gap: 8px;
+			/* 固定 56px：下面的内容高度按「视口 - 56px」计算，这里不能再被内容撑高 */
+			height: 56px;
+			min-height: 56px;
+			/* 上下 10px + 36px 汉堡按钮 = 56px；用 px 抵消 14px 根字号 */
+			padding: 10px var(--admin-gutter);
 			border: none;
 			border-bottom: 1px solid var(--line-divider);
 			border-radius: 0;
@@ -5906,15 +6033,47 @@ function formatDate(dateStr: string | null): string {
 			max-width: 320px;
 			z-index: 120;
 			overflow-y: auto;
-			/* 与桌面态同材质：无实线边框，靠背景/毛玻璃/阴影分层 */
-			border: 1px solid transparent;
+			/* 与桌面态同材质：无实线边框，靠背景/毛玻璃/阴影分层；
+			   窄屏去掉占位边框，让抽屉内按钮左缘正好落在 16px gutter 上 */
+			border: none;
 			border-radius: 0 var(--radius-large) var(--radius-large) 0;
-			/* 竖向内距避开刘海与手势条；不支持的浏览器 env() 取 0，退回 12px。
-			   横向 12px 与图标列的触控留白一致，同样用 px 抵消 14px 根字号 */
-			padding: max(12px, env(safe-area-inset-top)) 12px
+			/* 横向与顶栏、内容区共用同一条 --admin-gutter，按钮左缘因此对齐；
+			   竖向内距避开刘海与手势条，不支持的浏览器 env() 取 0 */
+			padding: max(12px, env(safe-area-inset-top)) var(--admin-gutter)
 				max(12px, env(safe-area-inset-bottom));
 			transform: translateX(-100%);
 			transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		/* 抽屉内图标列用 px 固定：根字号 14px 会让 rem 内距缩水，
+		   品牌、导航、用户与底部按钮的图标中心/文字左缘才能对齐 */
+		.admin-sidebar .sidebar-brand,
+		.admin-sidebar .nav-item {
+			gap: 22px;
+			padding: 10px 12px 10px 22px;
+		}
+
+		.admin-sidebar .nav-item :global(.inline-icon) {
+			font-size: 24px;
+		}
+
+		.admin-sidebar .brand-logo {
+			width: 24px;
+			height: 24px;
+		}
+
+		.admin-sidebar .brand-home {
+			font-size: 24px;
+		}
+
+		.admin-sidebar .sidebar-user {
+			gap: 14px;
+			padding: 10px 12px 10px 14px;
+		}
+
+		.admin-sidebar .user-avatar {
+			width: 40px;
+			height: 40px;
 		}
 
 		.admin-sidebar.open {
@@ -5945,12 +6104,21 @@ function formatDate(dateStr: string | null): string {
 			z-index: 110;
 		}
 
-		/* 汉堡按钮 48×48（MD3 icon button 标准热区，高于 44px 下限）。
-		   用 px：根字号在 <md 是 14px，2.75rem 只有 38.5px。 */
+		/* 汉堡按钮 36×36，左移 6px 让 24px 图标的左缘落在 16px gutter 上，
+		   与内容区、设置页返回键同一条对齐线；热区由 ::after 补足 44px。 */
 		.menu-toggle {
 			display: inline-flex;
-			width: 48px;
-			height: 48px;
+			position: relative;
+			width: 36px;
+			height: 36px;
+			margin-left: -6px;
+		}
+
+		.menu-toggle::after {
+			content: "";
+			position: absolute;
+			inset: -4px;
+			border-radius: 50%;
 		}
 	}
 
@@ -5976,13 +6144,18 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	@media (max-width: 768px) {
-		/* 触控目标：后台按钮多为 32~36px 高，桌面上没问题，手机上低于
-		   44px 的可点热区下限（iOS HIG / Material 都是 44~48），
-		   保存、删除这类高危操作很容易点空或点错。
-		   注意用 px 而非 rem：<md 断点根字号是 14px（Layout.astro
-		   text-[14px]），2.75rem 只有 38.5px，此前 44px 的意图被缩水。 */
+		/* 触控目标：不再把按钮视觉高度写死为 44px（窄屏文字一长就只剩宽度变化，
+		   显得臃肿）。按钮高度由内距与行高决定，文字换行时自然长高；
+		   热区用伪元素上下各外扩 4px 补足 44px，视觉保持紧凑。 */
 		.admin-layout :global(.ui-btn) {
-			min-height: 44px;
+			position: relative;
+		}
+
+		.admin-layout :global(.ui-btn::after) {
+			content: "";
+			position: absolute;
+			inset: -4px 0;
+			border-radius: inherit;
 		}
 
 		/* 搜索框窄屏全宽（设置索引页头内自动换行） */
@@ -6018,7 +6191,7 @@ function formatDate(dateStr: string | null): string {
 		}
 
 		.welcome-content h2 {
-			font-size: 1.25rem;
+			font-size: var(--admin-fs-page-dense, 21px);
 		}
 
 		.welcome-actions {
@@ -6065,20 +6238,20 @@ function formatDate(dateStr: string | null): string {
 	}
 
 	.guide-head h2 {
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 		margin-bottom: 0.375rem;
 	}
 
 	.guide-head p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 		line-height: 1.7;
 	}
 
 	.guide-subtitle {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 		margin-bottom: 0.875rem;
@@ -6110,12 +6283,12 @@ function formatDate(dateStr: string | null): string {
 		border-radius: 50%;
 		background: var(--btn-regular-bg);
 		color: var(--deep-text);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 	}
 
 	.guide-step p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--deep-text);
 		line-height: 1.7;
 	}
@@ -6124,7 +6297,7 @@ function formatDate(dateStr: string | null): string {
 		display: flex;
 		align-items: flex-start;
 		gap: 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		line-height: 1.6;
 		background: var(--admin-panel-surface);
@@ -6347,12 +6520,12 @@ function formatDate(dateStr: string | null): string {
 
 	.config-error-card h2 {
 		margin: 0.5rem 0 0.75rem;
-		font-size: 1.0625rem;
+		font-size: var(--admin-fs-item, 17px);
 	}
 
 	.config-error-card p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 	}
 

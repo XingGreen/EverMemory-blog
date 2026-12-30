@@ -17,6 +17,7 @@ import { remarkMdxFlatten } from "@/plugins/remark-mdx-flatten.mjs";
 import {
 	buildSharedRehypePlugins,
 	buildSharedRemarkPlugins,
+	getMarkdownConfigSignature,
 } from "@/utils/markdown-renderer";
 
 type Renderer = Awaited<
@@ -25,9 +26,16 @@ type Renderer = Awaited<
 
 let processorInstance: ReturnType<typeof unified> | null = null;
 let rendererPromise: Promise<Renderer> | null = null;
+let processorSignature = "";
 
 function getRenderer() {
+	const signature = getMarkdownConfigSignature();
+	if (rendererPromise && signature !== processorSignature) {
+		processorInstance = null;
+		rendererPromise = null;
+	}
 	if (!rendererPromise) {
+		processorSignature = signature;
 		processorInstance = unified({
 			remarkPlugins: [
 				remarkMdx as never,

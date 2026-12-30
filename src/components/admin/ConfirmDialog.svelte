@@ -227,14 +227,14 @@ function handleKeydown(e: KeyboardEvent) {
 
 	.lead {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.7;
 		color: var(--deep-text);
 	}
 
 	.hint {
 		margin: 0.5rem 0 0;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.65;
 		color: var(--content-meta);
 	}

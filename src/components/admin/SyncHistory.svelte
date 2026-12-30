@@ -163,8 +163,8 @@ $effect(() => {
 		align-items: center;
 		gap: 0.5rem;
 		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 700;
+		font-size: var(--admin-fs-item, 17px);
+		font-weight: 600;
 	}
 
 	.icon-btn {
@@ -185,7 +185,7 @@ $effect(() => {
 
 	.hint {
 		margin: 0;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -194,7 +194,7 @@ $effect(() => {
 		padding: 0.5rem 0.75rem;
 		border-radius: 0.5rem;
 		background: color-mix(in srgb, var(--destructive, #d33) 12%, transparent);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		white-space: pre-wrap;
 	}
 
@@ -216,7 +216,7 @@ $effect(() => {
 		gap: 0.75rem;
 		padding: 0.5rem 0.625rem;
 		border-radius: 0.5rem;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.history-row:hover {
@@ -238,7 +238,7 @@ $effect(() => {
 		flex-shrink: 0;
 		padding: 0.0625rem 0.375rem;
 		border-radius: 0.25rem;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		background: var(--btn-regular-bg);
 		color: var(--content-meta);
 	}
@@ -264,7 +264,7 @@ $effect(() => {
 		border: 1px solid var(--line-divider);
 		border-radius: 0.5rem;
 		background: transparent;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 	}

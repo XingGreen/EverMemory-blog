@@ -139,7 +139,7 @@ $effect(() => {
 	}
 
 	.toc-empty {
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 	}

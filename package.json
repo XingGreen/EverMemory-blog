@@ -5,6 +5,11 @@
   "scripts": {
     "predev": "node scripts/generate-icons.js",
     "dev": "node scripts/dev.mjs",
+    "preadmin:dev": "node scripts/generate-icons.js",
+    "admin:dev": "node scripts/dev-admin.mjs",
+    "preadmin:build": "node scripts/generate-icons.js && pnpm snapshot",
+    "admin:build": "astro build --root admin",
+    "admin:start": "node --max-old-space-size=4096 ./admin/dist/server/entry.mjs",
     "start": "node --max-old-space-size=4096 ./node_modules/astro/bin/astro.mjs dev",
     "precheck": "node scripts/generate-icons.js",
     "check": "astro check",

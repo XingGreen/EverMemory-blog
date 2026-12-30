@@ -74,7 +74,7 @@ let {
 	}
 
 	.stat-text {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.4;
 	}
 </style>

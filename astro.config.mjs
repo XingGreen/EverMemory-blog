@@ -60,6 +60,34 @@ const adapter = process.env.CF_WORKERS
 		})
 		: node({ mode: "standalone" });
 
+// 后台已拆为独立应用（admin/，默认端口 4322），独立构建、独立部署。
+// dev 下前台 `pnpm dev` 会一并启动后台 dev server；前台 dev 遇到 /admin、
+// /login、/setup 的页面导航时 302 跳到后台 dev server，让它以自己的源加载
+// 资源（两个 Vite dev server 的 /src、/@vite 资源无法在同一源下共存）。
+const adminDevOrigin = process.env.ADMIN_DEV_ORIGIN || "http://localhost:4322";
+
+function devAdminRedirect(origin) {
+	return {
+		name: "dev-admin-redirect",
+		apply: "serve",
+		configureServer(server) {
+			server.middlewares.use((req, res, next) => {
+				const url = req.url || "";
+				const accept = req.headers.accept || "";
+				if (
+					!accept.includes("text/html") ||
+					!/^\/(admin|login|setup)(\/|\?|$)/.test(url)
+				) {
+					return next();
+				}
+				res.statusCode = 302;
+				res.setHeader("Location", `${origin}${url}`);
+				res.end();
+			});
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
@@ -296,7 +324,7 @@ export default defineConfig({
 		}),
 	},
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [tailwindcss(), devAdminRedirect(adminDevOrigin)],
 		optimizeDeps: {
 			include: ["pinyin-pro"],
 		},

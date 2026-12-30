@@ -199,7 +199,7 @@ function handleOutside(e: PointerEvent) {
 		background: var(--admin-input-bg);
 		color: var(--deep-text);
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 		transition: background-color 0.15s, border-color 0.15s;
@@ -257,7 +257,7 @@ function handleOutside(e: PointerEvent) {
 
 	.date-panel-head h4 {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		color: var(--deep-text);
 	}
@@ -285,7 +285,7 @@ function handleOutside(e: PointerEvent) {
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
 		margin-bottom: 0.25rem;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		text-align: center;
 	}
@@ -315,7 +315,7 @@ function handleOutside(e: PointerEvent) {
 		background: transparent;
 		color: var(--deep-text);
 		font-family: inherit;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		cursor: pointer;
 	}
 

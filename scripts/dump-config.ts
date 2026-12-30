@@ -8,6 +8,34 @@ import { CONFIG_ITEMS, getConfigItem } from "../src/utils/admin-settings";
 
 const key = process.argv[2];
 
+/* `--all`：一次子进程求出全部 JSON 配置，供后台运行时读取外观/站点配置，
+   避免每个配置项各起一次 tsx 子进程。 */
+if (key === "--all") {
+	const out: Record<string, unknown> = {};
+	for (const entry of CONFIG_ITEMS) {
+		if (entry.kind === "html" || !entry.exportName) continue;
+		try {
+			const fileUrl = pathToFileURL(
+				path.resolve(process.cwd(), entry.file),
+			).href;
+			const mod = (await import(
+				`${fileUrl}?t=${Date.now()}+${Math.random()}`
+			)) as Record<string, unknown>;
+			if (mod[entry.exportName] !== undefined) {
+				out[entry.key] = mod[entry.exportName];
+			}
+		} catch (error) {
+			console.error(
+				`[DumpConfig] 跳过 ${entry.key}: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+			);
+		}
+	}
+	process.stdout.write(JSON.stringify(out));
+	process.exit(0);
+}
+
 const item = getConfigItem(key);
 if (!item) {
 	console.error(

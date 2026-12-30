@@ -832,7 +832,7 @@ $effect(() => {
 	}
 
 	.savebar-text {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -863,12 +863,12 @@ $effect(() => {
 	}
 
 	.toggle-label {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 	}
 
 	.toggle-hint {
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -893,7 +893,7 @@ $effect(() => {
 		background: transparent;
 		color: var(--content-meta);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -924,7 +924,7 @@ $effect(() => {
 
 	.state {
 		margin: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -951,7 +951,7 @@ $effect(() => {
 	.table-head {
 		padding: 0 0.75rem 0.625rem;
 		border-bottom: 1px solid var(--line-divider);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -992,7 +992,7 @@ $effect(() => {
 	}
 
 	.name {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		color: var(--deep-text);
 		overflow: hidden;
@@ -1001,7 +1001,7 @@ $effect(() => {
 	}
 
 	.desc {
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1009,7 +1009,7 @@ $effect(() => {
 	}
 
 	.c-site a {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--primary);
 		text-decoration: none;
 		overflow: hidden;
@@ -1032,17 +1032,17 @@ $effect(() => {
 		padding: 0.0625rem 0.375rem;
 		border-radius: 0.25rem;
 		background: var(--btn-regular-bg);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
 	.muted {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
 	.c-weight {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		font-variant-numeric: tabular-nums;
 	}
@@ -1052,7 +1052,7 @@ $effect(() => {
 	.status {
 		display: inline-block;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -1148,7 +1148,7 @@ $effect(() => {
 
 	/* 只给字段标签上灰：不排除提示类的话，.field > span 的特异性会压过 .field-error */
 	.field > span:not(.field-error):not(.field-hint) {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1166,7 +1166,7 @@ $effect(() => {
 		flex-direction: row;
 		align-items: flex-start;
 		gap: 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		padding-bottom: 0.5rem;
 	}
@@ -1174,7 +1174,7 @@ $effect(() => {
 	.dialog-notice {
 		margin: 0;
 		padding: 0 1.5rem 0.75rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		color: var(--content-meta);
 		flex-shrink: 0;
@@ -1183,7 +1183,7 @@ $effect(() => {
 	/* 字段级提示：贴在对应输入框正下方，用户不用在弹窗里找。
 	   用 .field > 前缀压过 .field > span 的灰色。 */
 	.field > .field-error {
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.5;
 		color: var(--destructive, #d33);
 	}

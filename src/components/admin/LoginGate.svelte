@@ -108,12 +108,12 @@ onMount(async () => {
 
 	.config-error-card h2 {
 		margin: 0.5rem 0 0.75rem;
-		font-size: 1.0625rem;
+		font-size: var(--admin-fs-item, 17px);
 	}
 
 	.config-error-card p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 	}
 

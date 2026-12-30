@@ -228,7 +228,7 @@ function removeAt(index: number) {
 	}
 
 	.wp-title {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -248,7 +248,7 @@ function removeAt(index: number) {
 		background: transparent;
 		color: var(--content-meta);
 		font: inherit;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		cursor: pointer;
 	}
 
@@ -299,7 +299,7 @@ function removeAt(index: number) {
 	}
 
 	.wp-fixed-name {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--deep-text);
 		overflow: hidden;
@@ -308,7 +308,7 @@ function removeAt(index: number) {
 	}
 
 	.wp-fixed-hint {
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -354,7 +354,7 @@ function removeAt(index: number) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 	}
 
@@ -384,7 +384,7 @@ function removeAt(index: number) {
 
 	.wp-list-hint {
 		margin: 0;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 </style>

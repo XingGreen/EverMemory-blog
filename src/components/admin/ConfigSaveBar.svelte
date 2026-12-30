@@ -29,9 +29,11 @@ export type ConfigSaveBarProps = {
 </script>
 
 <script lang="ts">
+import { onMount, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import ConfirmDialog from "./ConfirmDialog.svelte";
 import DirtyDiffList from "./DirtyDiffList.svelte";
 
 /**
@@ -57,21 +59,118 @@ let {
 	onToggleList,
 	onJump,
 }: ConfigSaveBarProps = $props();
+
+/* 手机端保存栏为三栏：脏列表入口 / 放弃修改 / 保存配置。
+   点击“脏列表”时脏列表作为保存栏的一体部分向上展开，列表只做垂直滚动；
+   桌面端保持原有布局与就地展开列表。 */
+let isMobile = $state(false);
+let savebarEl = $state<HTMLElement>();
+let menuTriggerEl = $state<HTMLButtonElement>();
+let menuWasOpen = false;
+let discardConfirmOpen = $state(false);
+
+const listVisible = $derived(open && dirty && rows.length > 0);
+const menuOpen = $derived(listVisible && isMobile);
+
+onMount(() => {
+	const mq = window.matchMedia("(max-width: 768px)");
+	isMobile = mq.matches;
+	const onChange = (event: MediaQueryListEvent) => {
+		isMobile = event.matches;
+	};
+	mq.addEventListener("change", onChange);
+	return () => mq.removeEventListener("change", onChange);
+});
+
+function closeMenu() {
+	if (open) onToggleList();
+}
+
+function requestDiscard() {
+	if (saving) return;
+	closeMenu();
+	discardConfirmOpen = true;
+}
+
+function confirmDiscard() {
+	discardConfirmOpen = false;
+	onDiscard();
+}
+
+$effect(() => {
+	if (menuOpen && !menuWasOpen) {
+		menuWasOpen = true;
+		tick().then(() =>
+			savebarEl
+				?.querySelector<HTMLElement>(".dirty-menu .dirty-item")
+				?.focus(),
+		);
+	} else if (!menuOpen && menuWasOpen) {
+		menuWasOpen = false;
+		tick().then(() => menuTriggerEl?.focus());
+	}
+});
+
+$effect(() => {
+	if (!menuOpen || typeof document === "undefined") return;
+	const onPointerDown = (event: MouseEvent) => {
+		if (savebarEl?.contains(event.target as Node)) return;
+		closeMenu();
+	};
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key === "Escape") closeMenu();
+	};
+	document.addEventListener("mousedown", onPointerDown);
+	document.addEventListener("keydown", onKeyDown);
+	return () => {
+		document.removeEventListener("mousedown", onPointerDown);
+		document.removeEventListener("keydown", onKeyDown);
+	};
+});
 </script>
 
-<div class="savebar" role="status">
+<div class="savebar-shell" bind:this={savebarEl}>
+	{#if menuOpen}
+		<div
+			class="dirty-menu"
+			role="region"
+			aria-label={i18n(I18nKey.configDirtyList)}
+		>
+			<header class="dirty-menu-head">
+				<span>{i18n(I18nKey.configDirtyList)}</span>
+				<span class="dirty-menu-count">{count}</span>
+			</header>
+			<DirtyDiffList
+				{rows}
+				{listId}
+				embedded
+				onJump={(key) => {
+					onJump(key);
+					closeMenu();
+				}}
+			/>
+		</div>
+	{/if}
+	<div class="savebar" class:has-dirty={dirty} role="status">
 	{#if dirty}
 		<!-- 复用环境变量页的未保存提示：点开就是逐字段 diff -->
 		<button
 			class="savebar-notice"
 			type="button"
+			bind:this={menuTriggerEl}
 			aria-expanded={open}
 			aria-controls={listId}
 			onclick={onToggleList}
 		>
 			<Icon icon="material-symbols:error-outline" />
-			<span
+			<span class="notice-full"
 				>{i18n(I18nKey.secretsUnsavedCount).replace(
+					"{count}",
+					String(count),
+				)}</span
+			>
+			<span class="notice-short"
+				>{i18n(I18nKey.configDirtyCount).replace(
 					"{count}",
 					String(count),
 				)}</span
@@ -89,7 +188,7 @@ let {
 		     常驻在保存按钮旁，不占据字段上方首屏。 -->
 		{#if runtime !== undefined}
 			<span
-				class="savebar-effect"
+				class="savebar-effect savebar-secondary"
 				class:runtime
 				title={i18n(
 					runtime ? I18nKey.configEffectRuntime : I18nKey.configEffectRebuild,
@@ -113,7 +212,7 @@ let {
 		{#if onReload}
 			<button
 				type="button"
-				class="ui-btn ui-btn-ghost"
+				class="ui-btn ui-btn-ghost savebar-secondary"
 				onclick={onReload}
 				disabled={loading || saving}
 			>
@@ -126,7 +225,7 @@ let {
 				class="ui-btn ui-btn-ghost"
 				type="button"
 				disabled={saving}
-				onclick={onDiscard}
+				onclick={requestDiscard}
 			>
 				{i18n(I18nKey.secretsDiscard)}
 			</button>
@@ -145,13 +244,34 @@ let {
 			<span>{saveLabel}</span>
 		</button>
 	</div>
+	</div>
+	{#if listVisible && !isMobile}
+		<DirtyDiffList {rows} {listId} onJump={onJump} />
+	{/if}
 </div>
 
-{#if open && dirty && rows.length > 0}
-	<DirtyDiffList {rows} {listId} onJump={onJump} />
-{/if}
+<ConfirmDialog
+	open={discardConfirmOpen}
+	title={i18n(I18nKey.secretsLeaveTitle)}
+	body={i18n(I18nKey.configDiscardConfirmBody).replace(
+		"{count}",
+		String(count),
+	)}
+	confirmText={i18n(I18nKey.secretsDiscard)}
+	cancelText={i18n(I18nKey.taxonomyCancel)}
+	tone="danger"
+	onConfirm={confirmDiscard}
+	onCancel={() => (discardConfirmOpen = false)}
+/>
 
 <style>
+	/* 保存栏外壳：脏列表与保存栏上下相连，作为同一块底栏展示 */
+	.savebar-shell {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
 	/* 保存栏：容器页脚，靠 border-top 与内容分隔。
 	   因为不在滚动容器内，无需 sticky —— 它天然不参与内容滚动。 */
 	.savebar {
@@ -160,7 +280,7 @@ let {
 		justify-content: space-between;
 		gap: 1rem;
 		flex-wrap: wrap;
-		padding: 0.75rem var(--admin-gutter, 1.5rem);
+		padding: 12px var(--admin-gutter, 1.5rem);
 		border-top: 1px solid var(--line-divider);
 		background: var(--admin-inset-surface);
 	}
@@ -178,7 +298,7 @@ let {
 		border-radius: 10px;
 		background: color-mix(in srgb, var(--warning) 12%, transparent);
 		color: var(--warning);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-family: inherit;
 		font-weight: 500;
 		cursor: pointer;
@@ -198,6 +318,10 @@ let {
 		flex-shrink: 0;
 	}
 
+	.notice-short {
+		display: none;
+	}
+
 	.notice-chevron {
 		margin-left: 0.25rem;
 	}
@@ -213,17 +337,107 @@ let {
 		flex-wrap: wrap;
 	}
 
-	/* 窄屏：操作组独占一行，保存按钮占满整行——它是最需要拇指够到的那个 */
+	/* 手机端：三栏布局（脏列表入口 / 放弃修改 / 保存配置）。
+	   无改动时只剩保存按钮，仍占满整行。 */
 	@media (max-width: 768px) {
-		.savebar-actions {
-			width: 100%;
-			margin-left: 0;
+		.savebar {
+			display: grid;
+			grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 1fr);
+			gap: 8px;
+			align-items: center;
 		}
 
-		.savebar-actions :global(.ui-btn-primary) {
-			flex: 1 1 100%;
-			justify-content: center;
+		.savebar:not(.has-dirty) {
+			grid-template-columns: minmax(0, 1fr);
 		}
+
+		.savebar-notice {
+			width: auto;
+			min-width: 0;
+			justify-content: center;
+			gap: 0.25rem;
+			padding: 0.5rem 0.5rem;
+		}
+
+		.notice-full,
+		.notice-chevron {
+			display: none;
+		}
+
+		.notice-short {
+			display: inline;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.savebar-actions {
+			display: contents;
+		}
+
+		.savebar-actions :global(.ui-btn) {
+			width: 100%;
+			min-width: 0;
+		}
+
+		.savebar-actions .savebar-secondary {
+			display: none;
+		}
+	}
+
+	/* ── 手机端脏列表上拉区：与保存栏一体，向上展开 ──
+	   只保留顶部圆角，不投影、不分离；列表只做垂直滚动。 */
+	.dirty-menu {
+		display: flex;
+		flex-direction: column;
+		max-height: min(50vh, 24rem);
+		overflow: hidden;
+		border: 1px solid var(--line-divider);
+		border-bottom: none;
+		border-radius: var(--radius-large) var(--radius-large) 0 0;
+		background: var(--admin-inset-surface);
+		animation: dirty-menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	@keyframes dirty-menu-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dirty-menu {
+			animation: none;
+		}
+	}
+
+	.dirty-menu-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		flex-shrink: 0;
+		padding: 10px 12px;
+		border-bottom: 1px solid var(--line-divider);
+		font-size: var(--admin-fs-body, 14px);
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+
+	.dirty-menu-count {
+		min-width: 1.25rem;
+		padding: 0 0.375rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--warning) 14%, transparent);
+		color: var(--warning);
+		font-size: var(--admin-fs-meta, 12px);
+		font-weight: 600;
+		text-align: center;
 	}
 
 	/* 保存栏里的生效方式：常驻状态，不是提示条 */
@@ -231,7 +445,7 @@ let {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		white-space: nowrap;
 	}

@@ -180,7 +180,7 @@ function goAction(action: TourAction) {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		color: var(--btn-content);
 	}
@@ -227,14 +227,14 @@ function goAction(action: TourAction) {
 	}
 
 	.tour-body h2 {
-		font-size: 1.125rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 		margin-bottom: 0.5rem;
 	}
 
 	.tour-desc {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 		line-height: 1.7;
 	}

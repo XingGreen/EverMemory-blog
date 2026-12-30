@@ -15,7 +15,7 @@ if (canBootstrap(Astro.request)) {
 const title = "控制面板";
 const description = "登录后台管理";
 
-const avatarUrl = resolveAvatarUrl();
+const avatarUrl = await resolveAvatarUrl();
 ---
 
 <AdminLayout title={title} description={description}>

@@ -55,7 +55,7 @@
 	background: transparent;
 	padding: 0 0.5rem;
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--admin-fs-body, 14px);
 	color: var(--deep-text);
 }
 
@@ -120,7 +120,7 @@
 	border: 1px solid var(--line-divider);
 	border-radius: 0.75rem;
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--admin-fs-body, 14px);
 	color: var(--deep-text);
 	transition:
 		border-color 0.15s,
@@ -171,7 +171,7 @@ textarea.ui-input {
 	border: 1px solid var(--line-divider);
 	border-radius: 0.75rem;
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--admin-fs-body, 14px);
 	color: var(--deep-text);
 	cursor: pointer;
 	text-overflow: ellipsis;
@@ -203,32 +203,44 @@ textarea.ui-input {
 
 /* ── 按钮 ──
    规格以未保存确认框主按钮（留在本页）为参考：
-   14px 字号 / 1.5 行高 / 8px 16px 内距 / 8px 圆角 / 1px 透明描边，常态约 39px 高。
+   14px 字号 / 1.5 行高 / 8px 16px 内距 / 8px 圆角 / 1px 透明描边。
+   高度不写死：由内距与行高决定，空间不足时文字换行、按钮自然长高。
    变体只改变语义层级，不改变尺寸与字体：
    primary=主色实心 + 600 字重 + 主按钮阴影（每页最多一个主操作），
-   soft=浅紫次级底（--btn-regular-bg / --btn-content），
-   ghost=透明主色文字钮（reset / clear / cancel 等三级动作）。 */
+   soft=中性墨色次级底（deep-text 8%），
+   ghost=透明墨色文字钮（reset / clear / cancel 等三级动作）。
+   主色只表示「需要你处理」，默认按钮一律用墨色，不借用主色相。 */
 .ui-btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	/* 图标与文字间距归入间距闭合集 4/8/12/16/24/32px（0.5rem = 8px） */
 	gap: 0.5rem;
+	max-width: 100%;
 	padding: 0.5rem 1rem;
 	border: 1px solid transparent;
 	border-radius: 8px;
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--admin-fs-body, 14px);
 	font-weight: 500;
 	line-height: 1.5;
+	text-align: center;
+	white-space: normal;
+	overflow-wrap: anywhere;
 	cursor: pointer;
-	white-space: nowrap;
 	transition:
 		background-color 0.15s,
 		color 0.15s,
 		filter 0.15s,
 		box-shadow 0.15s,
 		opacity 0.15s;
+}
+
+/* 仅含图标的按钮保持正方形：文字按钮的横向内距会把图标钮拉成扁条 */
+.ui-btn:has(> .inline-icon:only-child) {
+	width: 36px;
+	height: 36px;
+	padding: 0;
 }
 
 /* 禁用态：中性灰底 + 淡化文字 + 无阴影，一眼就是「不可点」。
@@ -268,25 +280,25 @@ textarea.ui-input {
 }
 
 .ui-btn-soft {
-	background: var(--btn-regular-bg);
-	color: var(--btn-content);
+	background: color-mix(in srgb, var(--deep-text) 8%, transparent);
+	color: var(--deep-text);
 }
 
 .ui-btn-soft:hover:not(:disabled) {
-	background: var(--btn-regular-bg-hover);
+	background: color-mix(in srgb, var(--deep-text) 14%, transparent);
 }
 
 .ui-btn-soft:active:not(:disabled) {
-	background: var(--btn-regular-bg-active);
+	background: color-mix(in srgb, var(--deep-text) 20%, transparent);
 }
 
 .ui-btn-ghost {
 	background: transparent;
-	color: var(--primary);
+	color: var(--deep-text);
 }
 
 .ui-btn-ghost:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--primary) 8%, transparent);
+	background: color-mix(in srgb, var(--deep-text) 8%, transparent);
 }
 
 /* 破坏性语义：只改配色/字重，尺寸与字体沿用所搭配的变体（§7）。
@@ -314,11 +326,11 @@ textarea.ui-input {
 }
 
 /* 小一号：给密集行内的单个动作（状态行里的「轮换」这类）。
-   只改高度、内距和字号，配色沿用上面三个变体。 */
+   只改最小高度、内距和字号，配色沿用上面三个变体；文字换行时仍可长高。 */
 .ui-btn-sm {
-	height: 36px;
-	padding: 0 0.75rem;
-	font-size: var(--admin-fs-meta, 0.75rem);
+	min-height: 36px;
+	padding: 0.25rem 0.75rem;
+	font-size: var(--admin-fs-meta, 12px);
 }
 
 /**
@@ -386,7 +398,7 @@ textarea.ui-input {
 	padding: 0.25rem 0.75rem 0.375rem;
 	border-bottom: 1px solid var(--line-divider);
 	margin-bottom: 0.25rem;
-	font-size: 0.6875rem;
+	font-size: var(--admin-fs-data, 11px);
 	letter-spacing: 0.02em;
 	color: var(--content-meta);
 	opacity: 0.75;
@@ -404,7 +416,7 @@ textarea.ui-input {
 	border-radius: 0.5rem;
 	background: transparent;
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--admin-fs-body, 14px);
 	line-height: 1.5;
 	color: var(--content-meta);
 	text-align: left;
@@ -441,5 +453,5 @@ textarea.ui-input {
 .ui-menu-item-check {
 	flex-shrink: 0;
 	margin-left: auto;
-	font-size: 1rem;
+	font-size: var(--admin-fs-body, 14px);
 }

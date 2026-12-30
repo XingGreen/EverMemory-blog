@@ -135,7 +135,7 @@ function onKeydown(event: KeyboardEvent) {
 
 	.picker-head h2 {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -170,7 +170,7 @@ function onKeydown(event: KeyboardEvent) {
 		margin: 0;
 		padding: 3rem 0;
 		text-align: center;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -222,7 +222,7 @@ function onKeydown(event: KeyboardEvent) {
 	}
 
 	.picker-name {
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		white-space: nowrap;
 		overflow: hidden;

@@ -743,6 +743,7 @@ export const ru: Translation = {
 	[Key.postGroupEarlier]: "Ранее",
 	[Key.postSyncSummary]: "{count} не синхронизировано с GitHub",
 	[Key.postFootSyncLedger]: "Синхронизировано {time} · {count} в репозитории",
+	[Key.postFootSyncLedgerShort]: "Синхронизировано {time}",
 	[Key.adminSyncLastAt]: "Последняя синхронизация: {time}",
 	[Key.adminSyncRemoteTotal]: "В удалённом репозитории {count} статей",
 
@@ -884,6 +885,10 @@ export const ru: Translation = {
 	[Key.configSectionNav]: "Разделы страницы",
 	[Key.configDiffRemoved]: "Строка удалена",
 	[Key.configDiffMasked]: "Значение заменено (скрыто)",
+	[Key.configDirtyList]: "Список изменений",
+	[Key.configDirtyCount]: "Изменений: {count}",
+	[Key.configDiscardConfirmBody]:
+		"Несохранённые изменения ({count}) будут потеряны. Это действие нельзя отменить.",
 	[Key.configSecBasics]: "Основная информация",
 	[Key.configSecTheme]: "Тема и оформление",
 	[Key.configSecArticles]: "Статьи и списки",

@@ -129,8 +129,8 @@ pnpm dev
 
 | 路徑 | 內容 |
 | :--- | :--- |
-| `src/pages/` | Astro 頁面路由，後台入口在 `src/pages/admin/` |
-| `src/pages/api/admin/` | 後台介面 |
+| `src/pages/` | 前台 Astro 頁面路由 |
+| `admin/` | 獨立後台應用程式（`/admin`、`/login`、`/setup`、`/api/admin`，獨立建置與部署） |
 | `src/components/` | 元件，後台元件集中於 `src/components/admin/` |
 | `src/layouts/` | 頁面版面 |
 | `src/content/` | 文章，以及關於頁、留言板與友鏈頁的內容 |

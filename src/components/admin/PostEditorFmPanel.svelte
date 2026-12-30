@@ -824,7 +824,7 @@ function answerConfirm(ok: boolean) {
 	}
 
 	.fm-section-title {
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		white-space: nowrap;
 	}
@@ -832,7 +832,7 @@ function answerConfirm(ok: boolean) {
 	.fm-section-hint {
 		flex: 1;
 		min-width: 0;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -877,7 +877,7 @@ function answerConfirm(ok: boolean) {
 
 	/* 参考 metadata 的 label:text-xs fuwari-text-50(小号灰字);开关识别不到该规则 */
 	.form-group > label:not(.md3-switch) {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 400;
 		color: var(--content-meta);
 		display: flex;
@@ -908,7 +908,7 @@ function answerConfirm(ok: boolean) {
 
 	.slug-prefix {
 		flex-shrink: 0;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -1004,14 +1004,14 @@ function answerConfirm(ok: boolean) {
 		padding: 0 0.75rem;
 		border-radius: 0.75rem;
 		background: var(--btn-regular-bg);
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
 	/* 可见性三选一：规格取自 .taxonomy-mode-tabs（同一类「分段选择」控件）。
 	   容器底、圆角、按钮高度与选中态配色都照它，不另造一套。 */
 	.field-label {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 400;
 		color: var(--content-meta);
 	}
@@ -1033,7 +1033,7 @@ function answerConfirm(ok: boolean) {
 		background: transparent;
 		color: var(--content-meta);
 		font-family: inherit;
-		font-size: 13px;
+		font-size: var(--admin-fs-body, 14px);
 		cursor: pointer;
 		transition:
 			background 0.15s ease,
@@ -1059,7 +1059,7 @@ function answerConfirm(ok: boolean) {
 		width: 100%;
 		min-height: 2.5rem;
 		cursor: pointer;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 		position: relative;
 		user-select: none;
@@ -1079,7 +1079,7 @@ function answerConfirm(ok: boolean) {
 	/* 标题重名的即时提示：跟随 MD3 错误色，字号略小于正文 */
 	.field-error {
 		margin: 0.375rem 0 0;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.4;
 		color: var(--destructive);
 	}
@@ -1100,7 +1100,7 @@ function answerConfirm(ok: boolean) {
 	/* 正文字数与预计阅读时长 */
 	.field-stats {
 		margin: 0.375rem 0 0;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.4;
 		color: var(--content-meta);
 	}
@@ -1187,12 +1187,12 @@ function answerConfirm(ok: boolean) {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		height: 1.75rem;
+		min-height: 1.75rem;
 		padding: 0 0.5rem;
 		border-radius: 0.5rem;
 		background: var(--card-bg);
 		color: var(--btn-content);
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	.tag-chip-name {
@@ -1252,7 +1252,7 @@ function answerConfirm(ok: boolean) {
 		background: transparent;
 		color: var(--deep-text);
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	.tag-selector-input::placeholder {
@@ -1292,7 +1292,7 @@ function answerConfirm(ok: boolean) {
 		background: transparent;
 		color: var(--content-meta);
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -1329,7 +1329,7 @@ function answerConfirm(ok: boolean) {
 	.tag-option-empty {
 		margin: 0;
 		padding: 0.5rem 0.75rem;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 </style>

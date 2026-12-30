@@ -17,7 +17,11 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import remarkSmartypants from "remark-smartypants";
-import { expressiveCodeConfig, plantumlConfig, siteConfig } from "@/config";
+import {
+	expressiveCodeConfig as defaultExpressiveCodeConfig,
+	plantumlConfig as defaultPlantumlConfig,
+	siteConfig as defaultSiteConfig,
+} from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import rehypeEmailProtection from "@/plugins/rehype-email-protection.mjs";
@@ -31,6 +35,9 @@ import { remarkImageGrid } from "@/plugins/remark-image-grid.js";
 import { remarkMermaid } from "@/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "@/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "@/plugins/remark-reading-time.mjs";
+import type { ExpressiveCodeConfig } from "@/types/expressiveCodeConfig";
+import type { PlantUMLConfig } from "@/types/plantumlConfig";
+import type { SiteConfig } from "@/types/siteConfig";
 
 let processorInstance: ReturnType<typeof unified> | null = null;
 type Renderer = Awaited<
@@ -38,77 +45,117 @@ type Renderer = Awaited<
 >;
 let rendererPromise: Promise<Renderer> | null = null;
 
+export type MarkdownRenderConfig = {
+	expressiveCode: ExpressiveCodeConfig;
+	plantuml: PlantUMLConfig;
+	site: SiteConfig;
+};
+
+let activeConfig: MarkdownRenderConfig = {
+	expressiveCode: defaultExpressiveCodeConfig,
+	plantuml: defaultPlantumlConfig,
+	site: defaultSiteConfig,
+};
+let activeConfigSignature = "";
+let rehypeExpressiveCodePreviewInstance: ReturnType<
+	typeof rehypeExpressiveCode
+> | null = null;
+
+/** 当前配置签名：配置变化时据此重建缓存中的渲染器 */
+export function getMarkdownConfigSignature(): string {
+	return JSON.stringify(activeConfig);
+}
+
+/** 由后台按运行时配置设置渲染配置；配置未变时不重置缓存 */
+export function setMarkdownRenderConfig(config: MarkdownRenderConfig): void {
+	const nextSignature = JSON.stringify(config);
+	if (nextSignature === activeConfigSignature) return;
+	activeConfig = config;
+	activeConfigSignature = nextSignature;
+	processorInstance = null;
+	rendererPromise = null;
+	rehypeExpressiveCodePreviewInstance = null;
+}
+
 /**
  * 预览代码块渲染：与前台文章页一致的 expressive-code（高亮/复制/折叠/行号/双主题）。
  * 注意：unified 会把传入的插件当「工厂」在 use() 时立即调用，因此这里不能直接传
  * rehypeExpressiveCode(...) 返回的 transformer，而要包一层工厂，返回共享的
  * transformer 实例（其内部 asyncRenderer 缓存保证 engine/主题只构建一次）。
  */
-const rehypeExpressiveCodePreviewInstance = rehypeExpressiveCode({
-	themes: [
-		expressiveCodeConfig.darkTheme as unknown as ThemeObjectOrShikiThemeName,
-		expressiveCodeConfig.lightTheme as unknown as ThemeObjectOrShikiThemeName,
-	],
-	useDarkModeMediaQuery: false,
-	themeCssSelector: (theme) => `[data-theme='${theme.name}']`,
-	plugins: [
-		...(expressiveCodeConfig.pluginLanguageBadge?.enable === true
-			? [pluginLanguageBadge()]
-			: []),
-		pluginCollapsibleSections(),
-		pluginLineNumbers(),
-		...(expressiveCodeConfig.pluginCollapsible?.enable === true
-			? [
-					pluginCollapsible({
-						lineThreshold:
-							expressiveCodeConfig.pluginCollapsible.lineThreshold || 15,
-						previewLines:
-							expressiveCodeConfig.pluginCollapsible.previewLines || 8,
-						defaultCollapsed:
-							expressiveCodeConfig.pluginCollapsible.defaultCollapsed ?? true,
-						expandButtonText: i18n(I18nKey.codeCollapsibleShowMore),
-						collapseButtonText: i18n(I18nKey.codeCollapsibleShowLess),
-						expandedAnnouncement: i18n(I18nKey.codeCollapsibleExpanded),
-						collapsedAnnouncement: i18n(I18nKey.codeCollapsibleCollapsed),
-					}),
-				]
-			: []),
-	],
-	defaultProps: {
-		wrap: false,
-		overridesByLang: {
-			shellsession: {
-				showLineNumbers: false,
+function getRehypeExpressiveCodePreviewInstance() {
+	if (rehypeExpressiveCodePreviewInstance) {
+		return rehypeExpressiveCodePreviewInstance;
+	}
+	const expressiveCodeConfig = activeConfig.expressiveCode;
+	rehypeExpressiveCodePreviewInstance = rehypeExpressiveCode({
+		themes: [
+			expressiveCodeConfig.darkTheme as unknown as ThemeObjectOrShikiThemeName,
+			expressiveCodeConfig.lightTheme as unknown as ThemeObjectOrShikiThemeName,
+		],
+		useDarkModeMediaQuery: false,
+		themeCssSelector: (theme) => `[data-theme='${theme.name}']`,
+		plugins: [
+			...(expressiveCodeConfig.pluginLanguageBadge?.enable === true
+				? [pluginLanguageBadge()]
+				: []),
+			pluginCollapsibleSections(),
+			pluginLineNumbers(),
+			...(expressiveCodeConfig.pluginCollapsible?.enable === true
+				? [
+						pluginCollapsible({
+							lineThreshold:
+								expressiveCodeConfig.pluginCollapsible.lineThreshold || 15,
+							previewLines:
+								expressiveCodeConfig.pluginCollapsible.previewLines || 8,
+							defaultCollapsed:
+								expressiveCodeConfig.pluginCollapsible.defaultCollapsed ?? true,
+							expandButtonText: i18n(I18nKey.codeCollapsibleShowMore),
+							collapseButtonText: i18n(I18nKey.codeCollapsibleShowLess),
+							expandedAnnouncement: i18n(I18nKey.codeCollapsibleExpanded),
+							collapsedAnnouncement: i18n(I18nKey.codeCollapsibleCollapsed),
+						}),
+					]
+				: []),
+		],
+		defaultProps: {
+			wrap: false,
+			overridesByLang: {
+				shellsession: {
+					showLineNumbers: false,
+				},
 			},
 		},
-	},
-	styleOverrides: {
-		borderRadius: "0.75rem",
-		codeFontSize: "0.875rem",
-		codeFontFamily:
-			"var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-		codeLineHeight: "1.5rem",
-		frames: {},
-		textMarkers: {
-			delHue: "0",
-			insHue: "180",
-			markHue: "250",
+		styleOverrides: {
+			borderRadius: "0.75rem",
+			codeFontSize: "0.875rem",
+			codeFontFamily:
+				"var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+			codeLineHeight: "1.5rem",
+			frames: {},
+			textMarkers: {
+				delHue: "0",
+				insHue: "180",
+				markHue: "250",
+			},
+			languageBadge: {
+				fontSize: "0.75rem",
+				fontWeight: "bold",
+				borderRadius: "0.25rem",
+				opacity: "1",
+				borderWidth: "0px",
+				borderColor: "transparent",
+			},
 		},
-		languageBadge: {
-			fontSize: "0.75rem",
-			fontWeight: "bold",
-			borderRadius: "0.25rem",
-			opacity: "1",
-			borderWidth: "0px",
-			borderColor: "transparent",
+		frames: {
+			showCopyToClipboardButton: true,
 		},
-	},
-	frames: {
-		showCopyToClipboardButton: true,
-	},
-});
+	});
+	return rehypeExpressiveCodePreviewInstance;
+}
 
-const rehypeExpressiveCodePreview = () => rehypeExpressiveCodePreviewInstance;
+const rehypeExpressiveCodePreview = () =>
+	getRehypeExpressiveCodePreviewInstance();
 
 /** 与 unified() 入参一致的插件列表类型：抽成函数后需要它来保留元组的上下文推断 */
 type RemarkPluginList = NonNullable<
@@ -127,7 +174,8 @@ type RemarkPluginList = NonNullable<
  */
 export function buildSharedRemarkPlugins(): RemarkPluginList {
 	return [
-		...(siteConfig.post.rehypeCallouts.enablePythonMarkdownAdmonitions !== false
+		...(activeConfig.site.post.rehypeCallouts
+			.enablePythonMarkdownAdmonitions !== false
 			? [remarkAdmonitionToBlockquoteCallout]
 			: []),
 		remarkMath,
@@ -138,7 +186,7 @@ export function buildSharedRemarkPlugins(): RemarkPluginList {
 		remarkSectionize,
 		parseDirectiveNode,
 		remarkMermaid,
-		[remarkPlantuml, plantumlConfig],
+		[remarkPlantuml, activeConfig.plantuml],
 	];
 }
 
@@ -160,7 +208,8 @@ export function buildMdxRuntimeRemarkPlugins(): RemarkPluginList {
 		   预先调用会把 transformer 当 attacher 用，freeze 阶段直接炸。
 		   其类型经 retext 包装，与 unified 的 Pluggable 不兼容，用 as never 绕过 */
 		[remarkSmartypants as never, {}],
-		...(siteConfig.post.rehypeCallouts.enablePythonMarkdownAdmonitions !== false
+		...(activeConfig.site.post.rehypeCallouts
+			.enablePythonMarkdownAdmonitions !== false
 			? [remarkAdmonitionToBlockquoteCallout]
 			: []),
 		remarkMath,
@@ -169,7 +218,7 @@ export function buildMdxRuntimeRemarkPlugins(): RemarkPluginList {
 		remarkSectionize,
 		parseDirectiveNode,
 		remarkMermaid,
-		[remarkPlantuml, plantumlConfig],
+		[remarkPlantuml, activeConfig.plantuml],
 	];
 }
 
@@ -178,15 +227,19 @@ export function buildMdxRuntimeRemarkPlugins(): RemarkPluginList {
  * 注意 rehypeExpressiveCodePreview 是共享单例（内部缓存了 shiki 主题），
  * 两条管线复用同一个实例，不会重复构建。
  */
-export function buildSharedRehypePlugins() {
+type RehypePluginList = NonNullable<
+	ReturnType<typeof unified>["options"]["rehypePlugins"]
+>;
+
+export function buildSharedRehypePlugins(): RehypePluginList {
 	return [
 		[rehypeKatex, { katex }],
-		[rehypeCallouts, { theme: siteConfig.post.rehypeCallouts.theme }],
+		[rehypeCallouts, { theme: activeConfig.site.post.rehypeCallouts.theme }],
 		rehypeSlug,
 		rehypeMermaid,
 		rehypePlantuml,
 		rehypeFigure as any,
-		[rehypeExternalLinks as any, { siteUrl: siteConfig.site_url }],
+		[rehypeExternalLinks as any, { siteUrl: activeConfig.site.site_url }],
 		[rehypeEmailProtection, { method: "base64" }],
 		/* 参考 astro.config 的 rehypeComponents + GithubCardComponent 需要
 		   Astro 组件渲染上下文，运行时管线取不到，故跳过——github 短代码

@@ -7,8 +7,6 @@ import MediaPicker from "@/components/admin/MediaPicker.svelte";
 import Skeleton from "@/components/admin/Skeleton.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import "@/styles/expressive-code.css";
-import { editorConfig } from "@/config/editorConfig";
-import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminWriteResponse } from "@/types/adminApi";
@@ -43,8 +41,18 @@ let {
 	onDelete,
 	onNotify,
 	onImport,
+	editorMaxPageWidth = "100%",
+	titleFallback = {},
 }: {
 	post: any;
+	/** 编辑区页面宽度上限（运行时配置传入） */
+	editorMaxPageWidth?: string;
+	/** 标题留空时的兜底策略（运行时配置传入 siteConfig.post.titleFallback） */
+	titleFallback?: {
+		mode?: "extract" | "filename" | "require";
+		maxLength?: number;
+		stopAtComma?: boolean;
+	};
 	mode: "edit" | "create";
 	/** 传参时展示后端返回的文案，用于区分「仅本地保存」与「已同步」 */
 	onSave: (message?: string) => void;
@@ -322,7 +330,7 @@ function readEditorWidth(): number | null {
 	} catch {
 		// SSR / 隐私模式：用配置默认值
 	}
-	// null 表示「未拖拽过」，继续沿用 editorConfig.maxPageWidth
+	// null 表示「未拖拽过」，继续沿用 editorMaxPageWidth
 	return null;
 }
 
@@ -1903,7 +1911,7 @@ async function handleSave() {
 		if (editorState.password.trim()) {
 			editorState.title = buildEncryptedTitle();
 		} else {
-			const fallbackConf = siteConfig.post?.titleFallback ?? {};
+			const fallbackConf = titleFallback;
 			const mode = fallbackConf.mode ?? "extract";
 
 			if (mode === "require") {
@@ -2411,7 +2419,7 @@ $effect(() => {
 						? /* maxPageWidth 本身就是 CSS 长度（当前配置为 "100%"），
 						     不能再拼 px——拼出来是 "100%px"，非法值会让
 						     max-width 在计算值阶段失效、静默退回 none。 */
-							editorConfig.maxPageWidth
+							editorMaxPageWidth
 						: `${editorMaxWidth}px`
 			}; --rail-left: ${railLeftCollapsed ? 0 : railLeft}px; --rail-right: ${
 				railRightCollapsed ? 0 : railRight
@@ -2572,7 +2580,7 @@ $effect(() => {
 		border-radius: var(--radius-large);
 		background: color-mix(in srgb, var(--warning) 12%, transparent);
 		color: var(--warning);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.content-load-error span {
@@ -2597,14 +2605,14 @@ $effect(() => {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		height: 36px;
+		min-height: 36px;
 		padding: 0 0.625rem;
 		border: none;
 		border-radius: 8px;
 		background: none;
 		color: var(--content-meta);
 		font: inherit;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		cursor: pointer;
 		transition:
 			color 0.15s,
@@ -2691,7 +2699,7 @@ $effect(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -2699,7 +2707,7 @@ $effect(() => {
 	/* 访问路径：机器数据用等宽 11px，和标题一前一后构成文档身份 */
 	.header-doc-path {
 		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		white-space: nowrap;
 		overflow: hidden;
@@ -2739,7 +2747,7 @@ $effect(() => {
 		align-items: center;
 		gap: 0.375rem;
 		color: var(--content-meta);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		white-space: nowrap;
 	}
@@ -2783,7 +2791,7 @@ $effect(() => {
 		align-items: baseline;
 		gap: 0.25rem 0.5rem;
 		min-width: 0;
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -2842,7 +2850,7 @@ $effect(() => {
 		align-items: center;
 		gap: 0.35rem;
 		max-width: min(26rem, 52vw);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		white-space: nowrap;
 		overflow: hidden;
@@ -2991,7 +2999,7 @@ $effect(() => {
 	.rail-count {
 		margin-left: auto;
 		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -3150,7 +3158,7 @@ $effect(() => {
 	}
 
 	.drawer-head h3 {
-		font-size: 1rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}

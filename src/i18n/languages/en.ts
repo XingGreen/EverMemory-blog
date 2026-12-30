@@ -744,6 +744,7 @@ export const en: Translation = {
 	[Key.postGroupEarlier]: "Earlier",
 	[Key.postSyncSummary]: "{count} not synced to GitHub",
 	[Key.postFootSyncLedger]: "Last synced {time} · {count} on the remote",
+	[Key.postFootSyncLedgerShort]: "Last synced {time}",
 	[Key.adminSyncLastAt]: "Last synced {time}",
 	[Key.adminSyncRemoteTotal]: "{count} posts in the remote repository",
 
@@ -885,6 +886,10 @@ export const en: Translation = {
 	[Key.configSectionNav]: "Sections on this page",
 	[Key.configDiffRemoved]: "Line removed",
 	[Key.configDiffMasked]: "Value replaced (hidden)",
+	[Key.configDirtyList]: "Dirty list",
+	[Key.configDirtyCount]: "{count} change(s)",
+	[Key.configDiscardConfirmBody]:
+		"This will discard {count} unsaved change(s). This cannot be undone.",
 	[Key.configSecBasics]: "Basic info",
 	[Key.configSecTheme]: "Theme & appearance",
 	[Key.configSecArticles]: "Posts & lists",

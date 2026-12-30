@@ -4,7 +4,8 @@
 
 An Astro 7 + Svelte 5 personal blog with a built-in admin dashboard. Posts are
 Markdown / MDX files in `src/content/posts/`; frontend pages are prerendered at
-build time; admin pages and API routes run on the server adapter. Swup handles
+build time. The admin (`/admin`, `/login`, `/setup`, `/api/admin`) is a separate
+Astro application under `admin/` with its own build and deployment. Swup handles
 in-site navigation and skips `/admin/` and `/login/`. Development must stay
 cross-platform: scripts and commands work on Windows, macOS and Linux.
 
@@ -283,7 +284,8 @@ documents only when a task touches them; no mass rewrites.
 
 ## Validation
 
-- `pnpm dev` serves `http://localhost:4321`; the dashboard is at `/admin/`.
+- `pnpm dev` serves the site at `http://localhost:4321` and the standalone admin at
+  `http://localhost:4322`; `/admin/` on 4321 redirects there.
 - Pre-commit minimum: `pnpm check` + `npx biome check <files>` on touched
   files. Add `pnpm test:run` for logic changes, `pnpm type-check` when types
   changed. Full `pnpm build` (icons → LQIPs → config snapshot → taxonomy →

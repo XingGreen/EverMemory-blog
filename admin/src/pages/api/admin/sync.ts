@@ -1,8 +1,8 @@
-import { getCollection } from "astro:content";
 import path from "node:path";
 import { requireAuth } from "@/utils/auth";
 import { saveFileLocally } from "@/utils/github-app";
 import { getStorageProvider } from "@/utils/providers/registry";
+import { listLocalPosts } from "@/utils/runtime-posts";
 
 export const prerender = false;
 
@@ -29,7 +29,7 @@ export async function POST({ request }) {
 		console.log(`[Admin Sync] GitHub files: ${githubFiles.length}`);
 
 		// 2. 获取本地已有的文章列表
-		const localPosts = await getCollection("posts");
+		const localPosts = listLocalPosts();
 		const localSlugs = new Set(localPosts.map((p) => p.id));
 		console.log(`[Admin Sync] Local files: ${localSlugs.size}`);
 

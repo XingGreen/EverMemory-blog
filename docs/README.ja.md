@@ -129,8 +129,8 @@ pnpm dev
 
 | パス | 内容 |
 | :--- | :--- |
-| `src/pages/` | Astro のページルーティング、管理画面の入口は `src/pages/admin/` |
-| `src/pages/api/admin/` | 管理画面の API |
+| `src/pages/` | 公開サイトの Astro ページルーティング |
+| `admin/` | 独立した管理画面アプリ（`/admin`、`/login`、`/setup`、`/api/admin`、個別にビルド・デプロイ） |
 | `src/components/` | コンポーネント、管理画面用は `src/components/admin/` に集約 |
 | `src/layouts/` | ページレイアウト |
 | `src/content/` | 記事、および概要ページ・ゲストブック・リンクページの内容 |

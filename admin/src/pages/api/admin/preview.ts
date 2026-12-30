@@ -1,6 +1,10 @@
 import { rewriteRelativeSrc } from "@/utils/admin-asset-url";
+import { getAdminRuntimeConfig } from "@/utils/admin-runtime-config";
 import { requireAuth } from "@/utils/auth";
-import { renderMarkdown } from "@/utils/markdown-renderer";
+import {
+	renderMarkdown,
+	setMarkdownRenderConfig,
+} from "@/utils/markdown-renderer";
 import { renderMdxFallback } from "@/utils/mdx-fallback";
 import { renderMdxRuntime } from "@/utils/mdx-runtime";
 
@@ -49,6 +53,14 @@ export async function POST({ request }) {
 		const isMdx =
 			mdx === true ||
 			(typeof filePath === "string" && /\.mdx$/i.test(filePath.trim()));
+
+		// 预览渲染按运行时配置构建插件管线（保存配置后无需重建后台即可生效）
+		const runtimeConfig = await getAdminRuntimeConfig();
+		setMarkdownRenderConfig({
+			expressiveCode: runtimeConfig.expressiveCode,
+			plantuml: runtimeConfig.plantuml,
+			site: runtimeConfig.site,
+		});
 
 		let html: string;
 		if (isMdx) {

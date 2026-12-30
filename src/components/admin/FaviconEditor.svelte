@@ -563,7 +563,7 @@ onDestroy(() => {
 		padding: 0.625rem 0.75rem;
 		border-radius: 0.625rem;
 		background: var(--admin-panel-surface);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -603,14 +603,14 @@ onDestroy(() => {
 
 	.fav-group-heading h3 {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.fav-group-heading p {
 		margin: 0.25rem 0 0;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.4;
 		color: var(--content-meta);
 	}
@@ -624,7 +624,7 @@ onDestroy(() => {
 		padding: 0.75rem;
 		border-radius: 0.5rem;
 		border: 1px dashed var(--line-divider);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		text-align: center;
 	}
@@ -794,7 +794,7 @@ onDestroy(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--deep-text);
 	}
@@ -813,7 +813,7 @@ onDestroy(() => {
 		padding: 0 0.5rem;
 		border-radius: 999px;
 		background: var(--btn-regular-bg);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -860,7 +860,7 @@ onDestroy(() => {
 	}
 
 	.fav-advanced summary {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 	}
@@ -880,7 +880,7 @@ onDestroy(() => {
 
 	.fav-advanced-hint {
 		margin: 0;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -889,12 +889,12 @@ onDestroy(() => {
 		padding: 0 0.25rem;
 		border-radius: 0.25rem;
 		background: var(--btn-regular-bg);
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 	}
 
 	.fav-advanced-empty {
 		margin: 0;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 

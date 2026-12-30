@@ -1,15 +1,19 @@
+import { invalidateAdminRuntimeConfigCache } from "@/utils/admin-runtime-config";
 import { getConfigItem } from "@/utils/admin-settings";
 import { requireAuth } from "@/utils/auth";
 import { canBootstrap } from "@/utils/bootstrap-mode";
 import { extractConfigHints } from "@/utils/config-comments";
 import {
+	hashConfigSource,
 	isRemoteRuntime,
 	readConfigJson,
+	readConfigOverlay,
 	readConfigSnapshot,
 	readConfigSource,
 	readConfigSourceFromGitHub,
 	saveConfigJson,
 	saveConfigJsonRemote,
+	writeConfigOverlay,
 } from "@/utils/config-io";
 import { getStorageProvider } from "@/utils/providers/registry";
 
@@ -86,8 +90,14 @@ export async function GET({ request, params }) {
 				);
 			}
 
-			const data = entry?.data;
-			// 没有构建快照就没有可编辑的配置值：如实报错，不降级成编辑源码。
+			// 后台保存过的覆盖值：GitHub 源码与保存时一致（或读不到源码）时优先，
+			// 保证保存后无需重建后台即可看到最新配置。
+			const overlay = await readConfigOverlay(params.key);
+			const overlayValid =
+				overlay !== null &&
+				(source === null || hashConfigSource(source) === overlay.sourceHash);
+			const data = overlayValid ? overlay.data : entry?.data;
+			// 没有构建快照（且无有效覆盖值）就没有可编辑的配置值：如实报错，不降级成编辑源码。
 			if (data === undefined)
 				return json(
 					{
@@ -200,12 +210,14 @@ export async function POST({ request, params }) {
 			}
 			if (body?.data && typeof body.data === "object") {
 				try {
-					const ok = await saveConfigJsonRemote(params.key, body.data);
-					if (!ok)
+					const result = await saveConfigJsonRemote(params.key, body.data);
+					if (!result.ok)
 						return json(
 							{ success: false, message: "GitHub 保存失败，请稍后重试" },
 							500,
 						);
+					await writeConfigOverlay(params.key, body.data, result.source);
+					invalidateAdminRuntimeConfigCache();
 					return json(
 						{
 							success: true,
@@ -238,6 +250,7 @@ export async function POST({ request, params }) {
 		}
 
 		const result = await saveConfigJson(params.key, data);
+		invalidateAdminRuntimeConfigCache();
 		console.log(
 			`[Admin Config] 已保存 ${item.file}（本地: ${result.local}，GitHub: ${result.github}）`,
 		);

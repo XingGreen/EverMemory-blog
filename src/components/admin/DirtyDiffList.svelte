@@ -21,16 +21,19 @@ let {
 	rows,
 	listId,
 	onJump,
+	embedded = false,
 }: {
 	rows: DirtyDiffRow[];
 	listId: string;
 	/** 点击某一行时定位到对应字段（路径为 row.key） */
 	onJump: (key: string) => void;
+	/** 放进浮层时去掉自身边框与高度，由浮层负责尺寸与滚动 */
+	embedded?: boolean;
 } = $props();
 </script>
 
 <!-- 逐行 diff：说清改了哪一项，而不只是「有未保存修改」 -->
-<div class="dirty-list" id={listId}>
+<div class="dirty-list" class:embedded id={listId}>
 	{#each rows as row (row.key)}
 		<button
 			class="dirty-item"
@@ -80,6 +83,20 @@ let {
 		background: var(--admin-inset-surface);
 	}
 
+	/* 浮层内：列表占满中间区域并只做垂直滚动，不参与拖拽排序 */
+	.dirty-list.embedded {
+		flex: 1;
+		min-height: 0;
+		max-height: none;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		padding: 8px 0;
+		border-top: none;
+		background: transparent;
+	}
+
 	.dirty-item {
 		display: grid;
 		grid-template-columns: 0.75rem 11rem minmax(0, 1fr);
@@ -106,8 +123,8 @@ let {
 
 	.dirty-sign {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-body, 0.875rem);
-		font-weight: 700;
+		font-size: var(--admin-fs-body, 14px);
+		font-weight: 600;
 		line-height: 1.4;
 	}
 
@@ -125,7 +142,7 @@ let {
 
 	.dirty-key {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 		color: var(--deep-text);
 		overflow: hidden;
@@ -139,7 +156,7 @@ let {
 		gap: 0.25rem;
 		min-width: 0;
 		font-family: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		letter-spacing: 0;
 	}
 
@@ -152,7 +169,7 @@ let {
 
 	.dirty-path {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 		color: var(--content-meta);
 		overflow: hidden;
@@ -162,7 +179,7 @@ let {
 
 	.dirty-change {
 		min-width: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 		overflow-wrap: anywhere;

@@ -1,12 +1,12 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, tick } from "svelte";
 import PageHeader from "@/components/admin/ui/PageHeader.svelte";
 import Dropdown from "@/components/common/Dropdown.svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { AdminPostSummary } from "@/types/adminApi";
+import { floatingStyle, placeUnder, portalToBody } from "@/utils/floating";
 import Select from "./Select.svelte";
 
 let {
@@ -25,6 +25,7 @@ let {
 	onOpenSync,
 	isSyncing = false,
 	heading,
+	lang = "en",
 }: {
 	posts: AdminPostSummary[];
 	isLoading: boolean;
@@ -49,12 +50,25 @@ let {
 	/** 是否渲染自带页头。默认 true（独立使用）；
 	 *  套进 AdminPage 时传 false，页头由外壳的 title/actions 承担。 */
 	heading?: boolean;
+	/** 站点语言（运行时配置传入），用于相对时间本地化 */
+	lang?: string;
 } = $props();
 
 /** 页头溢出菜单（导出 / 导入 / 同步）的开合 */
 let moreMenuOpen = $state(false);
 /** 页头筛选弹层（分类 / 标签 / 排序）的开合 */
 let filterMenuOpen = $state(false);
+let filterTrigger = $state<HTMLButtonElement>();
+let filterSheetEl = $state<HTMLElement>();
+let filterCloseEl = $state<HTMLButtonElement>();
+let filterReturnFocus: HTMLElement | null = null;
+
+/** 手机行菜单：一个共享浮层服务所有行，避免每行各挂一份菜单。 */
+let rowMenuOpen = $state(false);
+let rowMenuPost = $state<AdminPostSummary | null>(null);
+let rowMenuAnchor: HTMLElement | null = null;
+let rowMenuStyle = $state("");
+let rowMenuFirst = $state<HTMLButtonElement>();
 
 /**
  * 手机断点（≤768px，与 CSS 里的媒体查询同值）。
@@ -141,9 +155,9 @@ function railState(post: AdminPostSummary): RailState {
 
 /* 相对时间交给 Intl：五套语言自带词形（「昨天」「3 日前」「last week」），
    不必为它新增 i18n 词条。locale 取站点语言，下划线换连字符。 */
-const RELATIVE_LOCALE = (siteConfig.lang || "en")
-	.replace(/_/g, "-")
-	.toLowerCase();
+const RELATIVE_LOCALE = $derived(
+	(lang || "en").replace(/_/g, "-").toLowerCase(),
+);
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -310,14 +324,9 @@ const lastSyncAt = $derived.by(() => {
 	return latest || null;
 });
 
-/** 页脚那条同步账；没有远端记录时不编造时间 */
-const footLedger = $derived.by(() => {
-	const count = String(remoteCount);
-	if (!lastSyncAt) {
-		return i18n(I18nKey.postFootSyncLedger)
-			.replace("{time}", "—")
-			.replace("{count}", count);
-	}
+/** 页脚那条同步账的时间部分；没有远端记录时不编造时间 */
+const syncTimeText = $derived.by(() => {
+	if (!lastSyncAt) return "—";
 	const diff = lastSyncAt - Date.now();
 	const abs = Math.abs(diff);
 	/* 词形取自 Intl（不编造单位词），只在数字与单位之间补一个空格：
@@ -331,11 +340,18 @@ const footLedger = $derived.by(() => {
 	else if (abs < MONTH) raw = rtf.format(Math.round(diff / WEEK), "week");
 	else if (abs < YEAR) raw = rtf.format(Math.round(diff / MONTH), "month");
 	else raw = rtf.format(Math.round(diff / YEAR), "year");
-	const time = raw.replace(/^(\d+)(\D)/, "$1 $2");
-	return i18n(I18nKey.postFootSyncLedger)
-		.replace("{time}", time)
-		.replace("{count}", count);
+	return raw.replace(/^(\d+)(\D)/, "$1 $2");
 });
+
+const footLedger = $derived(
+	i18n(I18nKey.postFootSyncLedger)
+		.replace("{time}", syncTimeText)
+		.replace("{count}", String(remoteCount)),
+);
+
+const footLedgerShort = $derived(
+	i18n(I18nKey.postFootSyncLedgerShort).replace("{time}", syncTimeText),
+);
 
 const filteredPosts = $derived.by(() => {
 	let result = [...posts];
@@ -610,7 +626,184 @@ function actionLabel(action: string, title: string): string {
 		.replace("{action}", action)
 		.replace("{title}", title);
 }
+
+function openFilter() {
+	filterReturnFocus = document.activeElement as HTMLElement | null;
+	filterMenuOpen = true;
+	tick().then(() => filterCloseEl?.focus());
+}
+
+function closeFilter() {
+	filterMenuOpen = false;
+	const target = filterReturnFocus ?? filterTrigger;
+	tick().then(() => target?.focus());
+}
+
+function handleFilterKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape") {
+		event.preventDefault();
+		event.stopPropagation();
+		closeFilter();
+		return;
+	}
+	if (event.key !== "Tab" || !filterSheetEl) return;
+	const focusable = Array.from(
+		filterSheetEl.querySelectorAll<HTMLElement>(
+			"button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])",
+		),
+	).filter((el) => el.getClientRects().length > 0);
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (!first || !last) return;
+	if (event.shiftKey && document.activeElement === first) {
+		event.preventDefault();
+		last.focus();
+	} else if (!event.shiftKey && document.activeElement === last) {
+		event.preventDefault();
+		first.focus();
+	}
+}
+
+$effect(() => {
+	if (!filterMenuOpen || !isPhone || typeof document === "undefined") return;
+	const previous = document.body.style.overflow;
+	document.body.style.overflow = "hidden";
+	return () => {
+		document.body.style.overflow = previous;
+	};
+});
+
+async function toggleRowMenu(
+	post: AdminPostSummary,
+	anchor: HTMLButtonElement,
+) {
+	if (rowMenuOpen && rowMenuPost?.id === post.id) {
+		closeRowMenu();
+		return;
+	}
+	rowMenuAnchor = anchor;
+	rowMenuPost = post;
+	rowMenuOpen = true;
+	rowMenuStyle = floatingStyle(placeUnder(anchor, "end", 240));
+	await tick();
+	rowMenuFirst?.focus();
+}
+
+function closeRowMenu(restoreFocus = true) {
+	if (!rowMenuOpen) return;
+	rowMenuOpen = false;
+	rowMenuPost = null;
+	const anchor = rowMenuAnchor;
+	rowMenuAnchor = null;
+	if (restoreFocus && anchor?.isConnected) tick().then(() => anchor.focus());
+}
+
+function handleRowMenuKeydown(event: KeyboardEvent) {
+	if (event.key !== "Escape") return;
+	event.preventDefault();
+	event.stopPropagation();
+	closeRowMenu();
+}
+
+function runRowAction(action: () => void) {
+	closeRowMenu(false);
+	action();
+}
+
+$effect(() => {
+	if (!rowMenuOpen || typeof document === "undefined") return;
+	const onPointerDown = (event: PointerEvent) => {
+		if (!(event.target instanceof Element)) return;
+		if (!event.target.closest(".post-row-menu, .row-more")) closeRowMenu(false);
+	};
+	const onResize = () => closeRowMenu(false);
+	document.addEventListener("pointerdown", onPointerDown, true);
+	window.addEventListener("resize", onResize);
+	return () => {
+		document.removeEventListener("pointerdown", onPointerDown, true);
+		window.removeEventListener("resize", onResize);
+	};
+});
 </script>
+
+{#snippet filterButton()}
+	<button
+		type="button"
+		bind:this={filterTrigger}
+		class="ui-btn ui-btn-soft header-filter"
+		class:has-filter={hasExtraFilter}
+		aria-label={i18n(I18nKey.postFilterTitle)}
+		title={i18n(I18nKey.postFilterTitle)}
+		aria-expanded={filterMenuOpen}
+		onclick={() => (isPhone ? openFilter() : (filterMenuOpen = !filterMenuOpen))}
+	>
+		<Icon icon="material-symbols:tune" class="btn-icon" />
+		<span class="header-filter-label">{i18n(I18nKey.postFilterTitle)}</span>
+		{#if activeFilterCount > 0}
+			<span class="filter-count">{activeFilterCount}</span>
+		{/if}
+	</button>
+{/snippet}
+
+{#snippet filterFields()}
+	<div class="filter-menu-field">
+		<span>{i18n(I18nKey.postFilterCategory)}</span>
+		<div class="filter-options">
+			<label class="filter-option">
+				<input
+					type="radio"
+					name="post-category-filter"
+					checked={categoryFilter === ""}
+					onchange={() => (categoryFilter = "")}
+				/>
+				<span class="filter-option-name">{i18n(I18nKey.postAll)}</span>
+				<span class="filter-option-count">{posts.length}</span>
+			</label>
+			{#each categories as c (c)}
+				<label class="filter-option">
+					<input
+						type="radio"
+						name="post-category-filter"
+						checked={categoryFilter === c}
+						onchange={() => (categoryFilter = c)}
+					/>
+					<span class="filter-option-name">{c}</span>
+					<span class="filter-option-count">{categoryCounts.get(c) ?? 0}</span>
+				</label>
+			{/each}
+		</div>
+	</div>
+	<div class="filter-menu-field">
+		<span>{i18n(I18nKey.postFilterTag)}</span>
+		<div class="filter-options">
+			{#each tags as t (t)}
+				<label class="filter-option">
+					<input
+						type="checkbox"
+						checked={tagFilters.includes(t)}
+						onchange={(e) => toggleTag(t, e.currentTarget.checked)}
+					/>
+					<span class="filter-option-name">#{t}</span>
+					<span class="filter-option-count">{tagCounts.get(t) ?? 0}</span>
+				</label>
+			{/each}
+		</div>
+	</div>
+	<label class="filter-menu-field">
+		<span>{i18n(I18nKey.postSort)}</span>
+		<Select
+			value={sortKey}
+			options={[
+				{ value: "updated", label: i18n(I18nKey.postSortUpdated) },
+				{ value: "newest", label: i18n(I18nKey.postSortNewest) },
+				{ value: "oldest", label: i18n(I18nKey.postSortOldest) },
+				{ value: "titleAsc", label: i18n(I18nKey.postSortTitleAsc) },
+				{ value: "titleDesc", label: i18n(I18nKey.postSortTitleDesc) },
+			]}
+			onChange={(v) => (sortKey = v as typeof sortKey)}
+		/>
+	</label>
+{/snippet}
 
 <div class="md3-list-container">
 	<!-- 页头走公共原语（docs/ADMIN_UI.md §5）：标题 + 状态轨 + 操作一条基线，
@@ -660,121 +853,50 @@ function actionLabel(action: string, title: string): string {
 		{/snippet}
 
 		{#snippet actions()}
-			<div class="ui-search search-bar">
-				<Icon icon="material-symbols:search" class="ui-search-icon" />
-				<input
-					type="search"
-					bind:value={searchTerm}
-					placeholder={i18n(I18nKey.postSearchPlaceholder)}
-					aria-label={i18n(I18nKey.postSearchLabel)}
-					class="ui-search-input"
-					data-post-list-search
-				/>
-				{#if searchTerm}
-					<button
-						class="ui-search-clear"
-						onclick={() => (searchTerm = "")}
-						aria-label={i18n(I18nKey.postSearchClear)}
-					>
-						<Icon icon="material-symbols:close" />
-					</button>
-				{/if}
+			<div class="post-mobile-search">
+				<div class="ui-search search-bar">
+					<Icon icon="material-symbols:search" class="ui-search-icon" />
+					<input
+						type="search"
+						bind:value={searchTerm}
+						placeholder={i18n(I18nKey.postSearchPlaceholder)}
+						aria-label={i18n(I18nKey.postSearchLabel)}
+						class="ui-search-input"
+						data-post-list-search
+					/>
+					{#if searchTerm}
+						<button
+							class="ui-search-clear"
+							onclick={() => (searchTerm = "")}
+							aria-label={i18n(I18nKey.postSearchClear)}
+						>
+							<Icon icon="material-symbols:close" />
+						</button>
+					{/if}
+				</div>
 			</div>
 
-			<!-- 分类 / 标签 / 排序收进「筛选」弹层。
-			     样张的页头只有搜索 + 新建，首行因此在 120px；
-			     此前这三枚下拉独占一行 59px，把首行推到 224px。
-			     它们是真实功能不能砍，但都不是高频动作——收进弹层后
-			     页头仍是一条基线，且筛选生效时按钮会显示计数。 -->
-			<Dropdown bind:open={filterMenuOpen} title={i18n(I18nKey.postFilterTitle)}>
-				{#snippet trigger()}
-					<button
-						class="ui-btn ui-btn-soft header-filter"
-						class:has-filter={hasExtraFilter}
-						aria-label={i18n(I18nKey.postFilterTitle)}
-						title={i18n(I18nKey.postFilterTitle)}
-						aria-expanded={filterMenuOpen}
-						onclick={() => (filterMenuOpen = !filterMenuOpen)}
-					>
-						<Icon icon="material-symbols:tune" class="btn-icon" />
-						{#if activeFilterCount > 0}
-							<span class="filter-count">{activeFilterCount}</span>
-						{/if}
-					</button>
-				{/snippet}
-				{#snippet content()}
-					<div class="filter-menu">
-						<div class="filter-menu-field">
-							<span>{i18n(I18nKey.postFilterCategory)}</span>
-							<!-- 分类仍是单选：一篇文章只属于一个分类，多选没有意义 -->
-							<div class="filter-options">
-								<label class="filter-option">
-									<input
-										type="radio"
-										name="post-category-filter"
-										checked={categoryFilter === ""}
-										onchange={() => (categoryFilter = "")}
-									/>
-									<span class="filter-option-name">{i18n(I18nKey.postAll)}</span>
-									<span class="filter-option-count">{posts.length}</span>
-								</label>
-								{#each categories as c (c)}
-									<label class="filter-option">
-										<input
-											type="radio"
-											name="post-category-filter"
-											checked={categoryFilter === c}
-											onchange={() => (categoryFilter = c)}
-										/>
-										<span class="filter-option-name">{c}</span>
-										<span class="filter-option-count">{categoryCounts.get(c) ?? 0}</span>
-									</label>
-								{/each}
-							</div>
+			<div class="post-mobile-tools">
+			<!-- 桌面使用原弹层；手机使用底部弹层，二者共享同一份筛选字段。 -->
+			{#if isPhone}
+				{@render filterButton()}
+			{:else}
+				<Dropdown bind:open={filterMenuOpen} title={i18n(I18nKey.postFilterTitle)}>
+					{#snippet trigger()}
+						{@render filterButton()}
+					{/snippet}
+					{#snippet content()}
+						<div class="filter-menu">
+							{@render filterFields()}
+							{#if hasExtraFilter}
+								<button type="button" class="filter-menu-reset" onclick={clearAllFilters}>
+									{i18n(I18nKey.postClearFilter)}
+								</button>
+							{/if}
 						</div>
-						<div class="filter-menu-field">
-							<span>{i18n(I18nKey.postFilterTag)}</span>
-							<!-- 标签多选：左勾选、中名称、右数量 -->
-							<div class="filter-options">
-								{#each tags as t (t)}
-									<label class="filter-option">
-										<input
-											type="checkbox"
-											checked={tagFilters.includes(t)}
-											onchange={(e) => toggleTag(t, e.currentTarget.checked)}
-										/>
-										<span class="filter-option-name">#{t}</span>
-										<span class="filter-option-count">{tagCounts.get(t) ?? 0}</span>
-									</label>
-								{/each}
-							</div>
-						</div>
-						<label class="filter-menu-field">
-							<span>{i18n(I18nKey.postSort)}</span>
-							<Select
-								value={sortKey}
-								options={[
-									{ value: "updated", label: i18n(I18nKey.postSortUpdated) },
-									{ value: "newest", label: i18n(I18nKey.postSortNewest) },
-									{ value: "oldest", label: i18n(I18nKey.postSortOldest) },
-									{ value: "titleAsc", label: i18n(I18nKey.postSortTitleAsc) },
-									{ value: "titleDesc", label: i18n(I18nKey.postSortTitleDesc) },
-								]}
-								onChange={(v) => (sortKey = v as typeof sortKey)}
-							/>
-						</label>
-						{#if hasExtraFilter}
-							<button
-								type="button"
-								class="filter-menu-reset"
-								onclick={clearAllFilters}
-							>
-								{i18n(I18nKey.postClearFilter)}
-							</button>
-						{/if}
-					</div>
-				{/snippet}
-			</Dropdown>
+					{/snippet}
+				</Dropdown>
+			{/if}
 
 			<!-- 导出 / 导入 / 同步收进一个溢出菜单（docs/ADMIN_UI.md §5：页头一行放不下
 			     的控件移进 popover，页头只留「搜索 + 新建」）。
@@ -808,7 +930,7 @@ function actionLabel(action: string, title: string): string {
 									<span>{i18n(I18nKey.postExport)}</span>
 								</button>
 							{/if}
-							{#if onSync}
+							{#if onSync && !isPhone}
 								<button
 									class="more-item"
 									onclick={() => {
@@ -826,10 +948,11 @@ function actionLabel(action: string, title: string): string {
 				</Dropdown>
 			{/if}
 
-			<button class="ui-btn ui-btn-primary header-create" onclick={onCreate}>
-				<Icon icon="material-symbols:add" class="btn-icon" />
-				<span class="btn-label">{i18n(I18nKey.adminNewPost)}</span>
-			</button>
+				<button class="ui-btn ui-btn-primary header-create" onclick={onCreate}>
+					<Icon icon="material-symbols:add" class="btn-icon" />
+					<span class="btn-label">{i18n(I18nKey.adminNewPost)}</span>
+				</button>
+			</div>
 		{/snippet}
 	</PageHeader>
 
@@ -1005,6 +1128,10 @@ function actionLabel(action: string, title: string): string {
 								</button>
 							</div>
 						</div>
+						<Icon
+							icon="material-symbols:chevron-right"
+							class="row-chevron"
+						/>
 					</div>
 					{/each}
 				</div>
@@ -1047,7 +1174,8 @@ function actionLabel(action: string, title: string): string {
 							: i18n(I18nKey.postSourceLocal)}
 					</span>
 					<span class="footer-dot" aria-hidden="true">·</span>
-					<span>{footLedger}</span>
+					<span class="footer-ledger-full">{footLedger}</span>
+					<span class="footer-ledger-short">{footLedgerShort}</span>
 				</div>
 				{#if onOpenSync}
 					<button type="button" class="footer-reset" onclick={() => onOpenSync?.()}>
@@ -1060,6 +1188,97 @@ function actionLabel(action: string, title: string): string {
 			{i18n(I18nKey.postResultCount).replace("{count}", String(filteredPosts.length))}
 		</p>
 </div>
+
+{#if filterMenuOpen && isPhone}
+	<div
+		class="post-filter-overlay"
+		use:portalToBody
+		onclick={(event) => {
+			if (event.target === event.currentTarget) closeFilter();
+		}}
+		onkeydown={handleFilterKeydown}
+	>
+		<section
+			class="post-filter-sheet"
+			bind:this={filterSheetEl}
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="post-filter-sheet-title"
+		>
+			<div class="post-filter-grabber" aria-hidden="true"></div>
+			<header class="post-filter-header">
+				<h2 id="post-filter-sheet-title">{i18n(I18nKey.postFilterTitle)}</h2>
+				<button
+					type="button"
+					class="ui-btn ui-btn-ghost"
+					bind:this={filterCloseEl}
+					aria-label={i18n(I18nKey.secretsClose)}
+					onclick={closeFilter}
+				>
+					<Icon icon="material-symbols:close" />
+				</button>
+			</header>
+			<div class="post-filter-fields">{@render filterFields()}</div>
+			<footer class="post-filter-actions">
+				<button
+					type="button"
+					class="ui-btn ui-btn-ghost"
+					disabled={!hasExtraFilter}
+					onclick={clearAllFilters}
+				>
+					{i18n(I18nKey.postClearFilter)}
+				</button>
+				<button type="button" class="ui-btn ui-btn-primary" onclick={closeFilter}>
+					{i18n(I18nKey.postInfoDone)}
+				</button>
+			</footer>
+		</section>
+	</div>
+{/if}
+
+{#if rowMenuOpen && rowMenuPost}
+	{@const menuPost = rowMenuPost}
+	<div
+		class="ui-menu post-row-menu"
+		role="menu"
+		tabindex="-1"
+		aria-label={i18n(I18nKey.postMoreActions)}
+		style={rowMenuStyle}
+		use:portalToBody
+		onkeydown={handleRowMenuKeydown}
+	>
+		<button
+			type="button"
+			class="ui-menu-item"
+			role="menuitem"
+			bind:this={rowMenuFirst}
+			onclick={() => runRowAction(() => onEdit(menuPost, "preview"))}
+		>
+			<Icon icon="material-symbols:open-in-new-rounded" />
+			<span class="ui-menu-item-label">{i18n(I18nKey.postView)}</span>
+		</button>
+		<button
+			type="button"
+			class="ui-menu-item"
+			role="menuitem"
+			onclick={() => runRowAction(() => onEdit(menuPost, "editor"))}
+		>
+			<Icon icon="material-symbols:edit" />
+			<span class="ui-menu-item-label">{i18n(I18nKey.postEdit)}</span>
+		</button>
+		{#if onDownload}
+			<button
+				type="button"
+				class="ui-menu-item"
+				role="menuitem"
+				onclick={() => runRowAction(() => onDownload?.(menuPost))}
+			>
+				<Icon icon="material-symbols:download" />
+				<span class="ui-menu-item-label">{i18n(I18nKey.postDownload)}</span>
+			</button>
+		{/if}
+	</div>
+{/if}
 
 <!-- 冲突检查结果：显示状态；真冲突时给出两个方向的覆盖按钮，不做自动合并 -->
 
@@ -1153,7 +1372,7 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	:global(.filter-menu-field > span) {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		/* 菜单 portal 到 body，取不到 .md3-list-container 上的 --md-ink-2，
 		   一律用全局 token，否则这条 color 是空声明。 */
 		color: var(--content-meta);
@@ -1194,14 +1413,14 @@ function actionLabel(action: string, title: string): string {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 	}
 
 	/* 数量是机器数据：等宽、贴右、弱一档 */
 	:global(.filter-option-count) {
 		flex-shrink: 0;
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		font-variant-numeric: tabular-nums;
 		color: var(--content-meta);
 	}
@@ -1214,7 +1433,7 @@ function actionLabel(action: string, title: string): string {
 		background: transparent;
 		color: var(--btn-content);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		cursor: pointer;
 	}
 
@@ -1234,7 +1453,7 @@ function actionLabel(action: string, title: string): string {
 		border-radius: 999px;
 		background: var(--primary);
 		color: var(--page-bg);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		font-weight: 600;
 		line-height: 1;
 	}
@@ -1258,7 +1477,7 @@ function actionLabel(action: string, title: string): string {
 		background: transparent;
 		color: var(--md-on-surface);
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 		white-space: nowrap;
@@ -1298,7 +1517,7 @@ function actionLabel(action: string, title: string): string {
 		border-bottom: 1.5px solid transparent;
 		background: none;
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--md-on-surface-variant);
 		white-space: nowrap;
 		cursor: pointer;
@@ -1329,7 +1548,7 @@ function actionLabel(action: string, title: string): string {
 
 	.rail-count {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		font-variant-numeric: tabular-nums;
 		color: var(--md-on-surface-variant);
 	}
@@ -1346,8 +1565,25 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.header-sync,
-	.header-create {
+	.header-create,
+	.header-filter,
+	.header-more {
 		flex-shrink: 0;
+		white-space: nowrap;
+	}
+
+	/* 桌面：包装层不参与布局，搜索与筛选按钮仍直接排在页头操作行里 */
+	.post-mobile-search,
+	.post-mobile-tools {
+		display: contents;
+	}
+
+	:global(.row-chevron) {
+		display: none;
+	}
+
+	.footer-ledger-short {
+		display: none;
 	}
 
 	/* 按钮内图标统一 19px、文字左侧（图标先于文字，gap 8px） */
@@ -1378,7 +1614,7 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.filter-label {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--md-on-surface-variant);
 		white-space: nowrap;
 	}
@@ -1391,7 +1627,7 @@ function actionLabel(action: string, title: string): string {
 		background: none;
 		color: var(--btn-content);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -1439,7 +1675,7 @@ function actionLabel(action: string, title: string): string {
 
 	.state-text {
 		color: var(--md-on-surface-variant);
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	/* 加载骨架：占位块与真实行共用 .list-item 的列网格与 min-height，
@@ -1526,7 +1762,7 @@ function actionLabel(action: string, title: string): string {
 		gap: 0.875rem;
 		padding: 1.25rem 0 0.5625rem;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.04em;
 		font-weight: 500;
 		/* 三级墨色：分组头只是区间标记，不承担内容权重。
@@ -1603,7 +1839,7 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.ledger-state {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		letter-spacing: 0.02em;
 		color: var(--md-ink-2);
@@ -1616,8 +1852,8 @@ function actionLabel(action: string, title: string): string {
 
 /* 已发布是最安静的一档：它不需要你做任何事 */
 	.ledger-time {
-		font-size: var(--admin-fs-data, 0.71875rem);
-		font-weight: 500;
+		font-size: var(--admin-fs-data, 11px);
+		font-weight: 400;
 		/* 与状态字同色：靠字号（11 对 12）与字重（400 对 500）区分，
 		   不再压暗——透明度差 1.5 个对比度单位，人眼看不出来。
 		   docs/ADMIN_UI.md §3：Weight carries hierarchy before colour does. */
@@ -1627,8 +1863,8 @@ function actionLabel(action: string, title: string): string {
 	/* 绝对日期只在手机端出现（副标题要「发布时间」），桌面用相对时间 */
 	.ledger-abs {
 		display: none;
-		font-size: var(--admin-fs-data, 0.71875rem);
-		font-weight: 500;
+		font-size: var(--admin-fs-data, 11px);
+		font-weight: 400;
 		color: var(--md-ink-3);
 	}
 
@@ -1659,7 +1895,7 @@ function actionLabel(action: string, title: string): string {
 	/* 标题是列表的视觉锚点：加大加粗，并用 on-surface（暗色下接近纯白），
 	   亮色主题下 on-surface 是深色，符合「最亮/最重」的层级意图而非硬编码纯白。 */
 	.title {
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		letter-spacing: 0.01em;
 		color: var(--md-on-surface);
@@ -1698,9 +1934,8 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.intro {
-		font-size: var(--admin-fs-meta, 0.75rem);
-		/* 12px 下 400 在 1920 屏上发虚，提到 500 */
-		font-weight: 500;
+		font-size: var(--admin-fs-meta, 12px);
+		font-weight: 400;
 		color: var(--md-ink-2);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1716,7 +1951,7 @@ function actionLabel(action: string, title: string): string {
 	   标签加 # 前缀，和分类在视觉上分开，不必再加分隔符。 */
 	.belong,
 	.tag {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--md-ink-3);
 		white-space: nowrap;
 		flex-shrink: 0;
@@ -1731,7 +1966,7 @@ function actionLabel(action: string, title: string): string {
 
 	.spec {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 		color: var(--md-ink-3);
 		white-space: nowrap;
@@ -1751,7 +1986,7 @@ function actionLabel(action: string, title: string): string {
 	}
 
 	.meta-cat {
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--md-on-surface-variant);
 		white-space: nowrap;
 		overflow: hidden;
@@ -1760,7 +1995,7 @@ function actionLabel(action: string, title: string): string {
 
 	.meta-ext {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 		color: var(--md-on-surface-variant);
 		white-space: nowrap;
@@ -1812,7 +2047,7 @@ function actionLabel(action: string, title: string): string {
 		background: transparent;
 		color: var(--md-on-surface-variant);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		white-space: nowrap;
 		cursor: pointer;
 		text-decoration: none;
@@ -1878,7 +2113,7 @@ function actionLabel(action: string, title: string): string {
 		/* 与样张 .list-foot 一致：账目行用等宽小字，它是数据不是正文 */
 		font-family: var(--font-mono, ui-monospace, monospace);
 		color: var(--md-on-surface-variant);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 	}
 
@@ -1917,7 +2152,7 @@ function actionLabel(action: string, title: string): string {
 		color: var(--btn-content);
 		font: inherit;
 		/* 跟页脚同一档：页脚是等宽 11px，按钮不跟着缩会显得比账目还重 */
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		font-weight: 500;
 		cursor: pointer;
 		transition: background 0.15s;
@@ -1949,9 +2184,77 @@ function actionLabel(action: string, title: string): string {
 			display: none;
 		}
 
+		/* 页头在手机端让位给全宽状态 tab：去掉外层内距，由 tab 与操作区各自控制 */
+		:global(.md3-list-container .page-header) {
+			gap: 0;
+			padding: 0;
+			border-bottom: none;
+		}
+
+		:global(.md3-list-container .page-header-rail) {
+			display: block;
+			width: 100%;
+			overflow: visible;
+		}
+
+		:global(.md3-list-container .page-header-actions) {
+			flex: 1 1 100%;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			padding: 12px var(--admin-gutter, 16px) 0;
+		}
+
+		.rail-filter {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0;
+			width: 100%;
+			overflow: visible;
+			padding: 0 var(--admin-gutter, 16px);
+			border-bottom: 1px solid var(--line-divider);
+		}
+
+		.rail-btn {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 4px;
+			height: 44px;
+			padding: 0;
+			border-bottom: none;
+			font-size: 13px;
+			font-weight: 500;
+			color: var(--content-meta);
+		}
+
+		.rail-btn.selected {
+			color: var(--primary);
+			font-weight: 600;
+		}
+
+		.rail-btn.selected::after {
+			content: "";
+			position: absolute;
+			left: 8px;
+			right: 8px;
+			bottom: -1px;
+			height: 3px;
+			border-radius: 3px 3px 0 0;
+			background: var(--primary);
+		}
+
+		.rail-count {
+			font-family: inherit;
+			font-size: 12px;
+			font-weight: 500;
+			color: inherit;
+		}
+
 		.search-bar {
 			width: 100%;
 			max-width: none;
+			height: 44px;
 		}
 
 		.filter-row {
@@ -1959,7 +2262,61 @@ function actionLabel(action: string, title: string): string {
 		}
 
 		.list-scroll {
-			padding: 0 var(--admin-gutter, 16px) 0.75rem;
+			padding: 0 var(--admin-gutter, 16px)
+				calc(72px + env(safe-area-inset-bottom, 0px));
+		}
+
+		/* 手机：搜索独占一行，筛选与更多收成图标按钮排在搜索右侧同一行；
+		   排序并入筛选面板，不再单独占一个入口 */
+		.post-mobile-search {
+			display: block;
+			flex: 1 1 0;
+			min-width: 0;
+		}
+
+		.header-filter,
+		.header-more {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+			width: 40px;
+			min-height: 40px;
+			height: 40px;
+			padding: 0;
+			border-radius: 12px;
+			gap: 0;
+			white-space: nowrap;
+		}
+
+		.header-filter :global(.btn-icon) {
+			font-size: 18px;
+		}
+
+		.header-filter-label {
+			display: none;
+		}
+
+		.header-filter .filter-count {
+			position: absolute;
+			top: 2px;
+			right: 2px;
+			min-width: 16px;
+			height: 16px;
+			padding: 0 4px;
+			font-size: 10px;
+			line-height: 1;
+		}
+
+		.header-filter::after,
+		.header-more::after {
+			content: "";
+			position: absolute;
+			left: 0;
+			right: 0;
+			top: -2px;
+			bottom: -2px;
 		}
 	}
 
@@ -2003,7 +2360,7 @@ function actionLabel(action: string, title: string): string {
 			border-radius: 12px;
 			background: var(--btn-regular-bg);
 			color: var(--deep-text);
-			font-size: var(--admin-fs-meta, 0.75rem);
+			font-size: var(--admin-fs-meta, 12px);
 		}
 
 		/* 视觉 32px 仍低于 44px 触控下限，用伪元素纵向外扩 */
@@ -2078,9 +2435,105 @@ function actionLabel(action: string, title: string): string {
 		}
 
 		.title {
-			font-size: var(--admin-fs-item, 0.875rem);
-			font-weight: 700;
-			line-height: 1.35;
+			font-size: 15px;
+			font-weight: 600;
+			line-height: 1.4;
+			letter-spacing: 0;
+		}
+
+		/* 手机列表项：标题在上、状态/日期在下，右侧箭头提示整行可点 */
+		.list-item {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 18px;
+			grid-template-rows: auto auto;
+			column-gap: 12px;
+			row-gap: 6px;
+			align-items: start;
+			min-height: 0;
+			margin: 0;
+			padding: 12px 0;
+			border-bottom: 1px solid var(--line-divider);
+		}
+
+		.row-body {
+			grid-column: 1;
+			grid-row: 1;
+			gap: 0;
+		}
+
+		.row-side {
+			grid-column: 1;
+			grid-row: 2;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			height: auto;
+			min-height: 0;
+			align-self: start;
+		}
+
+		.ledger {
+			flex-direction: row;
+			align-items: center;
+			justify-content: flex-start;
+			gap: 8px;
+			font-family: inherit;
+			text-align: left;
+		}
+
+		.ledger-state {
+			font-size: 12px;
+			font-weight: 500;
+			color: var(--content-meta);
+		}
+
+		.ledger-state[data-tone="draft"] {
+			color: var(--deep-text);
+		}
+
+		.ledger-abs {
+			display: inline;
+			font-size: 12px;
+			color: var(--content-meta);
+		}
+
+		.title-line {
+			align-items: flex-start;
+			gap: 6px;
+		}
+
+		:global(.pin-icon),
+		:global(.lock-icon) {
+			margin-top: 2px;
+			color: var(--content-meta);
+		}
+
+		:global(.row-chevron) {
+			display: inline-flex;
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			align-self: center;
+			font-size: 18px;
+			color: var(--content-meta);
+		}
+
+		.list-group {
+			gap: 12px;
+			padding: 16px 0 0;
+			font-family: inherit;
+			font-size: 12px;
+			font-weight: 500;
+			letter-spacing: 0;
+			color: var(--content-meta);
+		}
+
+		.md3-list:first-of-type .list-group {
+			padding-top: 16px;
+		}
+
+		.list-group::after {
+			background: var(--line-divider);
 		}
 
 		/* 操作按钮：34px → 32px、圆角 8px、间距 4px；命中区保持 44px */
@@ -2109,7 +2562,44 @@ function actionLabel(action: string, title: string): string {
 		}
 
 		.list-footer {
-			padding: 0.875rem 0 0;
+			gap: 12px;
+			padding: 10px var(--admin-gutter, 16px) max(10px, env(safe-area-inset-bottom));
+			border-top: 1px solid var(--line-divider);
+			font-family: inherit;
+			font-size: 12px;
+			letter-spacing: 0;
+		}
+
+		.footer-stats {
+			gap: 6px;
+			flex-wrap: nowrap;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.footer-stats > span {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.footer-source-icon {
+			font-size: 16px;
+			opacity: 1;
+		}
+
+		.footer-ledger-full {
+			display: none;
+		}
+
+		.footer-ledger-short {
+			display: inline;
+		}
+
+		.footer-reset {
+			padding: 4px 0;
+			font-size: 12px;
+			color: var(--deep-text);
 		}
 
 		/* ── 手机端简化：标题 + 一行「发布时间 · 状态」 ──

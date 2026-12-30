@@ -717,6 +717,7 @@ export const zaku: Translation = {
 	[Key.postGroupEarlier]: "更早",
 	[Key.postSyncSummary]: "有 {count} 篇未同步到 GitHub",
 	[Key.postFootSyncLedger]: "上次同步 {time} · 远端 {count} 篇",
+	[Key.postFootSyncLedgerShort]: "上次同步 {time}",
 	[Key.adminSyncLastAt]: "上次同步于 {time}",
 	[Key.adminSyncRemoteTotal]: "远端仓库现有 {count} 篇文章",
 
@@ -846,6 +847,10 @@ export const zaku: Translation = {
 	[Key.configSectionNav]: "本页章节",
 	[Key.configDiffRemoved]: "移除该行",
 	[Key.configDiffMasked]: "值已替换（不回显）",
+	[Key.configDirtyList]: "脏列表",
+	[Key.configDirtyCount]: "{count}个改动",
+	[Key.configDiscardConfirmBody]:
+		"这 {count} 项没保存的改动会丢掉哦，确定要放弃吗？",
 	[Key.configSecBasics]: "基础信息",
 	[Key.configSecTheme]: "主题与外观",
 	[Key.configSecArticles]: "文章与列表",

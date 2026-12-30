@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* The standalone admin app uses admin/ as its Vite root; scan the shared src/
+   tree explicitly so utilities used by its layouts and components are generated. */
+@source "..";
 @import './layout-styles.css';
 @import './navbar.css';
 @import './banner-title.css';

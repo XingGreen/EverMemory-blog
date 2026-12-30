@@ -112,7 +112,7 @@ $effect(() => {
 		padding: 2rem 1.5rem;
 		text-align: center;
 		color: var(--content-meta);
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	.editor-status.error {
@@ -142,7 +142,7 @@ $effect(() => {
 		min-height: 18rem;
 		padding: 1rem;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 		color: var(--deep-text);
 		background: var(--admin-input-bg);

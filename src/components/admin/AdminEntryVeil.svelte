@@ -1,7 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import IntroSplash from "@/components/common/IntroSplash.svelte";
-import { siteConfig } from "@/config";
 import { isDirectImageSrc } from "@/utils/logo-utils";
 
 /**
@@ -16,25 +15,23 @@ import { isDirectImageSrc } from "@/utils/logo-utils";
  * 不传就会退回组件默认的占位图标——那与 OOBE 显示的不是同一个东西。
  */
 let {
+	title = "",
 	logoType,
 	logoValue,
 	logoAlt,
 	logoSrc,
 }: {
+	/** 站名：由服务端按运行时配置传入 */
+	title?: string;
 	logoType?: "icon" | "image" | "url";
 	logoValue?: string;
 	logoAlt?: string;
 	logoSrc?: string | null;
 } = $props();
 
-/* 未显式传入时回退到站点导航栏 logo。
-   admin-logo.ts 的解析要读文件系统（src 目录图片要 glob），只能在 astro 侧跑；
-   这里退而取 siteConfig 的原始声明，至少不会像此前那样凭空用默认占位图标——
-   那是与 OOBE 显示的完全不同的东西。 */
-const navLogo = siteConfig.navbar.logo;
-const resolvedType = $derived(logoType ?? navLogo?.type ?? "icon");
-const resolvedValue = $derived(logoValue ?? navLogo?.value ?? "");
-const resolvedAlt = $derived(logoAlt ?? navLogo?.alt ?? siteConfig.title);
+const resolvedType = $derived(logoType ?? "icon");
+const resolvedValue = $derived(logoValue ?? "");
+const resolvedAlt = $derived(logoAlt ?? title);
 /* 远程 / public 路径可直接当 src 用；
    src 目录的相对图片没经过 astro 优化拿不到 URL，交给 Icon 之外的 img 会 404，
    因此只在值是直接图片 URL 形态时才传 src。 */
@@ -70,7 +67,7 @@ onMount(() => {
 });
 
 /** 站名与状态取真实值，不写死 */
-const veilTitle = $derived(siteConfig.title ?? "");
+const veilTitle = $derived(title);
 const veilStatus = $derived(
 	phase === "fade" || phase === "done" ? "已就绪" : "正在载入控制台",
 );

@@ -9,15 +9,19 @@ An Astro 7 + Svelte 5 personal blog with a built-in admin dashboard.
 
 - Posts are Markdown / MDX files in `src/content/posts/`.
 - Frontend pages are prerendered at build time.
-- Admin pages and API routes opt out of prerendering with `export const prerender = false`
-  and run on the server adapter.
+- The admin dashboard is a separate Astro application under `admin/` with its own build
+  and deployment. It serves `/admin`, `/login`, `/setup` and `/api/admin/*` on the server
+  adapter, so rebuilding the site never takes the running dashboard offline.
 
 ## Commands
 
 | Command | Purpose |
 | :--- | :--- |
-| `pnpm dev` | Dev server at `http://localhost:4321` |
-| `pnpm build` | Full production build |
+| `pnpm dev` | Starts icons watch, site dev at `http://localhost:4321`, and admin dev at `http://localhost:4322` |
+| `pnpm admin:dev` | Admin dev only, at `http://localhost:4322` |
+| `pnpm admin:build` | Production build of the standalone admin (`--root admin`) |
+| `pnpm admin:start` | Run the Node standalone admin build |
+| `pnpm build` | Full production build of the public site |
 | `pnpm preview` | Preview the production build |
 | `pnpm check` | `astro check` for types and templates |
 | `pnpm type-check` | `tsc --noEmit --isolatedDeclarations` |
@@ -38,8 +42,12 @@ pnpm is enforced by `preinstall`. Node.js >= 22.
 - `.astro` components handle static content and layouts.
 - `.svelte` components handle interactive UI (search, settings, pagination, admin), mounted
   with `client:load` or `client:visible`.
-- Swup provides in-site navigation. `astro.config.mjs` skips `/admin/` and `/login/` so the
-  dashboard always loads as a full page.
+- Swup provides in-site navigation. `astro.config.mjs` skips `/admin/` and `/login/`, and
+  those paths are no longer routes of the site app at all — they belong to the standalone
+  `admin/` app.
+- In dev, `pnpm dev` starts the admin app on its own origin and the site dev server 302s
+  `/admin`, `/login`, and `/setup` page navigations there (`ADMIN_DEV_ORIGIN` overrides the
+  target, default `http://localhost:4322`).
 
 ### Configuration-driven
 
@@ -56,7 +64,57 @@ All features are toggled through TypeScript files in `src/config/`, exported fro
 
 - `src/layouts/Layout.astro` — HTML shell: head, theme init, metadata, analytics, Swup hooks
 - `src/layouts/MainGridLayout.astro` — page grid with sidebars, navbar, wallpaper, footer
-- `src/layouts/AdminLayout.astro` — dashboard shell
+- `src/layouts/AdminLayout.astro` — self-contained dashboard shell (no front-end layout,
+  styles, or Swup; the admin app imports it through its own `@/` alias)
+
+### Standalone admin app
+
+`admin/` is its own Astro project (`astro.config.mjs`, `tsconfig.json`, `svelte.config.js`)
+built with `--root admin`. It owns all admin routes (`/admin`, `/login`, `/setup`,
+`/api/admin/*`) and reuses the repo-root `src/` for components, utils, styles, config and
+i18n through Vite/TS aliases. `envDir` points at the repository root so both apps read the
+same `.env.local`; `publicDir` points at the root `public/` so preview assets and favicons
+resolve; `build.assets` is `_admin` so its static files never collide with the site's
+`/_astro` when both are served from one origin. `AdminLayout.astro` is a self-contained
+shell — it no longer wraps the public `Layout.astro`. The article review that led to
+this split is in [`ADMIN_DECOUPLING_REVIEW.md`](./ADMIN_DECOUPLING_REVIEW.md).
+
+The admin app does not register Astro content collections or MDX build integrations.
+All admin data is read at runtime so a site rebuild never invalidates a running dashboard:
+
+- **Posts / media / taxonomy / export** — `src/utils/runtime-posts.ts` scans
+  `src/content/posts/` when the source tree exists (dev / self-hosted Node), otherwise reads
+  Markdown from the configured storage provider (GitHub) with a short cache. Admin APIs no
+  longer call `getCollection("posts")`.
+- **Config** — `src/utils/admin-runtime-config.ts` reads site/profile/appearance/editor
+  config at request time: dynamic imports in dev, `scripts/dump-config.ts --all` in local
+  Node production, and the build snapshot overlaid with runtime-saved values on serverless.
+  Saving a config item remotely writes a `admin-config-overlay:<key>` record to the persist
+  store, so the dashboard shows the new value without redeploying the admin app.
+- **Assets** — admin logo/avatar/wallpaper resolve relative `src/assets/...` paths through
+  `/api/admin/post-asset/` at runtime instead of `import.meta.glob`.
+
+#### Deploying the admin app independently
+
+- **Node (self-hosted)** — `pnpm admin:build` then `pnpm admin:start` from the repository
+  root (keeps `process.cwd()` pointing at the repo so `src/`, `scripts/` and `.data/`
+  resolve). Configure the same `.env.local` as the site.
+- **Cloudflare Workers** — build with `CF_WORKERS=1 pnpm admin:build`, fill in the KV
+  namespace id in `admin/wrangler.jsonc`, then deploy with
+  `npx wrangler deploy -c admin/wrangler.jsonc`. Give the Worker its own hostname or route
+  (`/admin`, `/api/admin`, `/login`, `/setup`, `/_admin`) and forward the public site paths
+  from the site Worker/Pages project.
+- **Vercel (second project)** — create a second project from the same repository with
+  Root Directory `admin`, Install Command `cd .. && pnpm install`, Build Command
+  `cd .. && pnpm admin:build`, and Output Directory `.vercel/output` (the Vercel adapter
+  writes it under `admin/.vercel/output`). Configure the same environment variables as the
+  site (GitHub App, JWT secret, KV REST, Turnstile, etc.). Route the admin paths to this
+  project via a reverse proxy or a dedicated subdomain.
+
+Because both apps are built from the same repository, deploy only the project whose inputs
+changed: the site project ignores `admin/**` changes and the admin project ignores site-only
+changes where the platform supports path filters (Vercel Ignored Build Step / monorepo
+settings).
 
 ### Content collections
 
@@ -72,8 +130,11 @@ Defined in `src/content.config.ts`:
 
 | Path | Contents |
 | :--- | :--- |
-| `src/pages/` | File-based routes; admin entry under `src/pages/admin/`, first-time setup at `src/pages/setup.astro` (no-session, loopback-only, redirects to `/login/` once configured) |
-| `src/pages/api/admin/` | Admin API endpoints |
+| `src/pages/` | Public site routes (front end only) |
+| `admin/src/pages/admin/` | Standalone admin entry routes |
+| `admin/src/pages/login/`, `admin/src/pages/setup.astro` | Admin login and first-time setup (no-session, loopback-only, redirects to `/login/` once configured) |
+| `admin/src/pages/api/admin/` | Admin API endpoints |
+| `admin/astro.config.mjs`, `admin/tsconfig.json`, `admin/svelte.config.js` | Admin app build config; aliases point at the repo-root `src/` it shares |
 | `src/components/` | Domain-grouped components; admin under `src/components/admin/` |
 | `src/plugins/` | remark / rehype extensions (Mermaid, PlantUML, KaTeX, GitHub cards, reading time, MDX fallback) |
 | `src/i18n/` | `i18nKey.ts`, language files, lookup in `translation.ts` |
@@ -89,7 +150,8 @@ command or local state that must not be shared.
 
 | Path | Tracked | Contents |
 | :--- | :--- | :--- |
-| `astro.config.mjs` | yes | Adapter selection, integrations, i18n, remark / rehype wiring |
+| `astro.config.mjs` | yes | Site adapter selection, integrations, i18n, remark / rehype wiring, dev redirect for admin paths |
+| `admin/` | yes | Standalone admin app; `admin/dist/` and `admin/.astro/` are ignored build output |
 | `turbo.json` | yes | Build pipeline: `icons → lqips → github-cards → snapshot → astro-build → subset-fonts → pagefind` |
 | `wrangler.jsonc`, `vercel.json` | yes | Per-platform deployment config |
 | `biome.json`, `tsconfig.json`, `vitest.config.ts`, `postcss.config.mjs`, `svelte.config.js` | yes | Toolchain config |
@@ -109,6 +171,9 @@ command or local state that must not be shared.
 
 Declared in `tsconfig.json`: `@components/*`, `@assets/*`, `@constants/*`, `@utils/*`,
 `@i18n/*`, `@layouts/*` → `./src/<dir>/*`; `@/*` → `./src/*`.
+`admin/tsconfig.json` and `admin/astro.config.mjs` declare the same aliases pointing at
+`../src/*`, so the admin app imports the shared components, utils, styles and i18n without
+duplicating them.
 
 `vitest.config.ts` must mirror these aliases exactly; a missing alias fails resolution.
 
@@ -245,6 +310,9 @@ which is what previously risked rate limits.
 7. `subset-fonts` — production font subsetting (writes into the real site root)
 8. `pagefind` — search index written to the real site root
 
+The standalone admin is not part of this chain; it runs its own `pnpm admin:build`
+(`astro build --root admin`) after the generated data it shares (`icons`, `snapshot`) exists.
+
 `scripts/site-root.ts` resolves that root (`dist/client`, `.vercel/output/static`, or
 `dist`), so font subsetting and Pagefind target the directory that is actually deployed.
 
@@ -256,7 +324,8 @@ rendering an empty icon.
 
 ## Deployment
 
-`astro.config.mjs` picks the adapter from environment variables:
+The site and the admin are two independent deployments. Both read the adapter from
+environment variables:
 
 | Condition | Adapter | Output |
 | :--- | :--- | :--- |
@@ -265,6 +334,23 @@ rendering an empty icon.
 | neither | `@astrojs/node` standalone | `dist/` |
 
 `CF_WORKERS` takes precedence. `BASE_PATH` sets `base` and defaults to `/`.
+
+- **Site** (`pnpm build`): prerendered public pages, built from the repository root.
+- **Admin** (`pnpm admin:build`): its own output under `admin/dist/` (or platform output
+  from `admin/`). A rebuild of the site never touches the running admin, and vice versa.
+  The admin build still needs the repository-root `src/`, so deploy it from a full checkout.
+
+Routing the admin in production:
+
+- **Same origin (recommended):** put a reverse proxy / platform rewrite in front of both and
+  forward `/admin`, `/api/admin`, `/login`, `/setup` and `/_admin` to the admin service;
+  everything else goes to the site. `/_admin` is the admin's static asset prefix, kept
+  distinct from the site's `/_astro`.
+- **Separate origin:** give the admin its own hostname and point `site_url` / OAuth callback
+  URLs at that origin; the admin app is fully self-contained.
+
+`ADMIN_DEV_ORIGIN` only affects local dev: it changes where the site dev server redirects
+admin page navigations (default `http://localhost:4322`).
 
 Cloudflare Workers specifics:
 

@@ -1,11 +1,11 @@
 ---
 import AdminDashboard from "@/components/admin/AdminDashboard.svelte";
 import AdminEntryVeil from "@/components/admin/AdminEntryVeil.svelte";
-import { profileConfig, siteConfig } from "@/config";
 // 同 index.astro：adminConfig 直连模块，避免 barrel HMR 传播差异导致两端分裂
 import { adminConfig } from "@/config/adminConfig";
 import AdminLayout from "@/layouts/AdminLayout.astro";
 import { resolveAdminLogo } from "@/utils/admin-logo";
+import { getAdminRuntimeConfig } from "@/utils/admin-runtime-config";
 import { resolveAdminWallpaper } from "@/utils/admin-wallpaper";
 import { getAuthTokenFromRequest } from "@/utils/auth";
 import { resolveAdminAvatarUrl } from "@/utils/avatar-url";
@@ -32,16 +32,18 @@ if (!getAuthTokenFromRequest(Astro.request)) {
 // 因此这里用不预渲染的动态兜底页承接任意子路径，避免 404。
 
 const title = "控制面板";
-const description = `控制面板 - ${profileConfig.name}`;
+const runtimeConfig = await getAdminRuntimeConfig();
+const description = `控制面板 - ${runtimeConfig.profile.name}`;
 
-const avatarUrl = resolveAdminAvatarUrl();
-const logo = await resolveAdminLogo();
-const wallpaper = resolveAdminWallpaper();
+const avatarUrl = await resolveAdminAvatarUrl();
+const logo = await resolveAdminLogo(runtimeConfig);
+const wallpaper = await resolveAdminWallpaper(runtimeConfig);
 ---
 
 <AdminLayout title={title} description={description}>
 	<AdminEntryVeil
 		client:load
+		title={runtimeConfig.site.title}
 		logoType={logo.type}
 		logoValue={logo.value}
 		logoAlt={logo.alt}
@@ -51,7 +53,7 @@ const wallpaper = resolveAdminWallpaper();
 		<AdminDashboard
 			client:load
 			avatarUrl={avatarUrl}
-			siteName={siteConfig.title}
+			siteName={runtimeConfig.site.title}
 			logoType={logo.type}
 			logoValue={logo.value}
 			logoUrl={logo.src}
@@ -59,6 +61,10 @@ const wallpaper = resolveAdminWallpaper();
 			logoFollowTheme={logo.followTheme}
 			wallpaperDesktop={wallpaper.desktop}
 			wallpaperMobile={wallpaper.mobile}
+			siteConfig={runtimeConfig.site}
+			backgroundWallpaper={runtimeConfig.wallpaper}
+			fontConfig={runtimeConfig.font}
+			editorMaxPageWidth={runtimeConfig.editorMaxPageWidth}
 		/>
 	</div>
 </AdminLayout>

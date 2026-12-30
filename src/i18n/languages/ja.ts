@@ -739,6 +739,7 @@ export const ja: Translation = {
 	[Key.postGroupEarlier]: "それ以前",
 	[Key.postSyncSummary]: "{count} 件が GitHub に未同期",
 	[Key.postFootSyncLedger]: "最終同期 {time} · リモート {count} 件",
+	[Key.postFootSyncLedgerShort]: "最終同期 {time}",
 	[Key.adminSyncLastAt]: "最終同期 {time}",
 	[Key.adminSyncRemoteTotal]: "リモートリポジトリに {count} 件の記事",
 
@@ -875,6 +876,10 @@ export const ja: Translation = {
 	[Key.configSectionNav]: "このページのセクション",
 	[Key.configDiffRemoved]: "この行を削除",
 	[Key.configDiffMasked]: "値が置き換えられました（非表示）",
+	[Key.configDirtyList]: "変更一覧",
+	[Key.configDirtyCount]: "{count} 件の変更",
+	[Key.configDiscardConfirmBody]:
+		"未保存の変更 {count} 件を破棄します。この操作は元に戻せません。",
 	[Key.configSecBasics]: "基本情報",
 	[Key.configSecTheme]: "テーマと外観",
 	[Key.configSecArticles]: "記事とリスト",

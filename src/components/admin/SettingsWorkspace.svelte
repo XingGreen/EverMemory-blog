@@ -1,14 +1,14 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { onMount, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n, i18nComment } from "@/i18n/translation";
 import type { AdminConfigItem } from "@/utils/admin-settings";
 import { normalizeConfigPath } from "@/utils/config-comments";
 import { fieldLabelForPath } from "@/utils/config-field-label";
+import { playMobileCoverTransition } from "@/utils/cover-transition";
 import AdminPage from "./AdminPage.svelte";
 import ConfigSaveBar, { type ConfigSaveBarProps } from "./ConfigSaveBar.svelte";
-import Select from "./Select.svelte";
 import SettingsEditor from "./SettingsEditor.svelte";
 import {
 	resolveSections,
@@ -181,7 +181,158 @@ const fieldMatches = $derived.by(() => {
 /* ── 章节导航：section 数达阈值时升级为页签切换，否则保持单页锚点滚动 ──
    两者共用 resolveSections 一份结果，不新增第二套分类。 */
 let bodyEl = $state<HTMLElement | null>(null);
-let activeSection = $state("");
+const historySection = () => {
+	if (typeof window === "undefined") return "";
+	const value = window.history.state?.settingsSection;
+	return typeof value === "string" ? value : "";
+};
+let activeSection = $state(historySection());
+/** 手机端先显示配置目录；桌面端忽略此状态，始终显示 rail 与字段页。
+   历史条目带 settingsDetail 标记时（刷新/前进回到字段页）直接停在字段页。 */
+let mobileList = $state(
+	typeof window === "undefined"
+		? true
+		: window.history.state?.settingsDetail !== true,
+);
+/** 手机端多章节配置先停在章节列表页（与配置目录同一套「列表项 → 页面」结构），
+   点章节项进入该章节字段页；历史条目带 settingsSection 标记时直接落在该章节页。 */
+let mobileSectionList = $state(!historySection());
+/** 记录当前配置项：跨配置项切换走路由导航（navigate 自带 Cover Transition），
+   导航完成后再切到字段页，让旧快照保持配置目录。 */
+let lastActiveItem = $state(nav?.active ?? "");
+
+$effect(() => {
+	const active = nav?.active ?? "";
+	if (active === lastActiveItem) return;
+	lastActiveItem = active;
+	/* 返回目录历史条目时保持目录；前进/切项进入字段页 */
+	mobileList = window.history.state?.settingsDetail !== true;
+	/* 进入新配置项：从章节列表开始（历史条目带章节标记则直接进入该章节页） */
+	mobileSectionList = !historySection();
+});
+
+/** 打开字段页时压一条同地址历史，系统返回才能退回目录 */
+function pushDetailEntry() {
+	if (window.history.state?.settingsDetail === true) return;
+	history.pushState(
+		{ ...(window.history.state ?? {}), settingsDetail: true },
+		"",
+	);
+}
+
+function enterMobileDetail() {
+	mobileList = false;
+	mobileSectionList = true;
+}
+
+function selectMobileItem(id: string) {
+	if (id === nav?.active) {
+		/* 同一配置项：只切换视图，由这里播 Cover Transition */
+		pushDetailEntry();
+		if (playMobileCoverTransition(enterMobileDetail)) return;
+		enterMobileDetail();
+		return;
+	}
+	/* 跨配置项：交给 navigate() 的 Cover Transition（带 settingsDetail 标记） */
+	nav?.onSelect(id);
+}
+
+/** 手机端章节列表 → 章节字段页：压一条带章节标记的同地址历史，系统返回回到章节列表 */
+function openMobileSection(id: string) {
+	if (window.history.state?.settingsSection === id) return;
+	history.pushState(
+		{
+			...(window.history.state ?? {}),
+			settingsDetail: true,
+			settingsSection: id,
+		},
+		"",
+	);
+	const commit = () => {
+		activeSection = id;
+		mobileSectionList = false;
+	};
+	if (playMobileCoverTransition(commit)) return;
+	commit();
+}
+
+/** 从章节字段页返回章节列表：优先走历史返回，让系统返回手势与按钮行为一致 */
+function backToSectionList() {
+	if (window.history.state?.settingsSection) {
+		window.history.back();
+		return;
+	}
+	if (playMobileCoverTransition(() => (mobileSectionList = true), "back"))
+		return;
+	mobileSectionList = true;
+}
+
+/** 从字段页返回配置目录：优先走历史返回，让系统返回手势与按钮行为一致 */
+function backToMobileList() {
+	if (window.history.state?.settingsDetail === true) {
+		window.history.back();
+		return;
+	}
+	if (playMobileCoverTransition(() => (mobileList = true), "back")) return;
+	mobileList = true;
+}
+
+/* Predictive Back：系统返回/前进时同步目录、章节列表与字段页，并播对应方向的 Cover */
+onMount(() => {
+	let lastPath = window.location.pathname;
+	const onPop = () => {
+		const nextPath = window.location.pathname;
+		const pathChanged = nextPath !== lastPath;
+		lastPath = nextPath;
+		const state = window.history.state ?? {};
+		const nextList = state.settingsDetail !== true;
+		const section =
+			typeof state.settingsSection === "string" ? state.settingsSection : "";
+		const validSection =
+			!!section && sectionChips.some((item) => item.id === section);
+		if (pathChanged) {
+			/* 路由变化由 AdminDashboard 统一播反向/前进 Cover，这里只同步视图 */
+			mobileList = nextList;
+			if (!nextList) {
+				if (validSection) activeSection = section;
+				mobileSectionList = !validSection;
+			}
+			return;
+		}
+		if (nextList !== mobileList) {
+			if (nextList) {
+				if (playMobileCoverTransition(() => (mobileList = true), "back")) {
+					return;
+				}
+				mobileList = true;
+				return;
+			}
+			const commit = () => {
+				mobileList = false;
+				if (validSection) activeSection = section;
+				mobileSectionList = !validSection;
+			};
+			if (playMobileCoverTransition(commit)) return;
+			commit();
+			return;
+		}
+		if (nextList || !tabMode) return;
+		const nextSectionList = !validSection;
+		if (nextSectionList === mobileSectionList) return;
+		const commit = () => {
+			if (validSection) activeSection = section;
+			mobileSectionList = nextSectionList;
+		};
+		if (
+			playMobileCoverTransition(commit, nextSectionList ? "back" : "forward")
+		) {
+			return;
+		}
+		commit();
+	};
+	window.addEventListener("popstate", onPop);
+	return () => window.removeEventListener("popstate", onPop);
+});
 
 /** 与表单同源的完整解析结果；分组的标题由 resolveSections 统一翻译 */
 const allSections = $derived.by(() => {
@@ -228,7 +379,11 @@ $effect(() => {
 	const path = editor.flashPath;
 	if (!path || !tabMode) return;
 	const id = sectionIdForPath(allSections, path);
-	if (id) activeSection = id;
+	if (id) {
+		activeSection = id;
+		/* 手机端从章节列表或别的章节页跳来时，离开章节列表展示目标章节页 */
+		mobileSectionList = false;
+	}
 });
 
 /** 点页签：切换挂载的 section，并把滚动区复位到顶部 */
@@ -253,28 +408,19 @@ function scrollToSection(id: string) {
 	activeSection = id;
 }
 
-/** 窄屏下拉选项：加「分组 · 项名」前缀，避免 20+ 项平铺在一个下拉里难以区分 */
-const pickerOptions = $derived.by(() => {
-	if (!nav) return [];
-	return nav.tabs.map((tab) => {
-		const group = nav.groups.find((g) =>
-			g.items.some((item) => item.id === tab.id),
-		);
-		return {
-			value: tab.id,
-			label: group
-				? `${i18n(group.labelKey)} · ${i18n(tab.labelKey)}`
-				: i18n(tab.labelKey),
-		};
-	});
-});
+const activeSectionTitle = $derived(
+	sectionChips.find((section) => section.id === activeSection)?.title ?? "",
+);
+/** 手机端字段页标题：多章节时是当前章节名，单页配置仍是配置项名 */
+const detailHeadTitle = $derived(tabMode ? activeSectionTitle || title : title);
 
 /** 字段搜索命中：先切到目标页签，等 DOM 挂载后再让宿主滚动 + 高亮 */
 async function jumpToField(path: string) {
 	if (tabMode) {
 		const id = sectionIdForPath(allSections, path);
-		if (id && id !== activeSection) {
+		if (id && (id !== activeSection || mobileSectionList)) {
 			activeSection = id;
+			mobileSectionList = false;
 			await tick();
 		}
 	}
@@ -382,8 +528,83 @@ function updateActiveSection() {
 
 {#if nav}
 	{@const railNav = nav}
-	<div class="settings-workspace card-base">
+	<div
+		class="settings-workspace card-base"
+		class:mobile-list={mobileList}
+		class:section-list={tabMode && mobileSectionList}
+		class:has-dirty={savebar.dirty}
+	>
 		<PageHeader {title} meta={intro} />
+		<div class="settings-mobile-index">
+			<div class="settings-mobile-search">
+				{@render searchBox(railNav.query, railNav.onQuery)}
+			</div>
+			<nav aria-label={i18n(I18nKey.adminSettings)}>
+				{#each railNav.groups as group (group.id)}
+					<section class="settings-mobile-group">
+						<h2>{i18n(group.labelKey)}</h2>
+						<div class="settings-mobile-card">
+							{#each group.items as tab (tab.id)}
+								<button
+									type="button"
+									class="settings-mobile-item"
+									onclick={() => selectMobileItem(tab.id)}
+								>
+									<Icon
+										icon={railNav.icons[tab.id]?.outline ??
+											"material-symbols:tune"}
+									/>
+									<span class="settings-mobile-item-label">
+										{i18n(tab.labelKey)}
+									</span>
+									<Icon icon="material-symbols:chevron-right-rounded" />
+								</button>
+							{/each}
+						</div>
+					</section>
+				{:else}
+					<p class="settings-rail-empty">{i18n(I18nKey.adminNoResults)}</p>
+				{/each}
+			</nav>
+		</div>
+		{#if tabMode}
+			<div class="settings-mobile-section-index">
+				<div class="settings-mobile-detail-head">
+					<button
+						type="button"
+						class="ui-btn ui-btn-ghost"
+						aria-label={i18n(I18nKey.adminSettings)}
+						onclick={backToMobileList}
+					>
+						<Icon icon="material-symbols:arrow-back" />
+					</button>
+					<h2>{title}</h2>
+				</div>
+				<nav
+					class="settings-mobile-sections"
+					aria-label={i18n(I18nKey.configSectionNav)}
+				>
+					{#each allSections as section (section.id)}
+						<button
+							type="button"
+							class="settings-mobile-item"
+							onclick={() => openMobileSection(section.id)}
+						>
+							<span class="settings-mobile-item-label">
+								{section.title}
+								{#if dirtySectionIds.has(section.id)}
+									<span
+										class="section-chip-dot"
+										title={i18n(I18nKey.secretsUnsaved)}
+									></span>
+								{/if}
+							</span>
+							<Icon icon="material-symbols:chevron-right-rounded" />
+						</button>
+					{/each}
+				</nav>
+			</div>
+		{/if}
 		<div class="settings-main">
 			<!-- 20 多个配置项竖排会占满左侧一列，分组标题给出结构；
 			     窄屏换成一个下拉，避免横向裁切（旧 tab 栏的毛病） -->
@@ -420,43 +641,18 @@ function updateActiveSection() {
 			</nav>
 
 			<div class="settings-pane">
-				<div class="settings-picker">
-					<!-- 窄屏没有 rail，搜索框跟到下拉上方；搜索时下拉换成匹配的配置项列表，
-					     与桌面 rail 被过滤后是同一份结果 -->
-					{@render searchBox(railNav.query, railNav.onQuery)}
-					{#if railNav.query}
-						<div class="picker-results">
-							{#each railNav.groups as group (group.id)}
-								<p class="settings-rail-group">{i18n(group.labelKey)}</p>
-								{#each group.items as tab (tab.id)}
-									<button
-										type="button"
-										class="settings-rail-item"
-										class:active={railNav.active === tab.id}
-										aria-current={railNav.active === tab.id
-											? "page"
-											: undefined}
-										onclick={() => railNav.onSelect(tab.id)}
-									>
-										<Icon
-											icon={railNav.icons[tab.id]?.[
-												railNav.active === tab.id ? "solid" : "outline"
-											] ?? "material-symbols:tune"} />
-										{i18n(tab.labelKey)}
-									</button>
-								{/each}
-							{:else}
-								<p class="settings-rail-empty">{i18n(I18nKey.adminNoResults)}</p>
-							{/each}
-						</div>
-					{:else}
-						<Select
-							value={railNav.active}
-							ariaLabel={i18n(I18nKey.adminSettings)}
-							options={pickerOptions}
-							onChange={(v) => railNav.onSelect(v)}
-						/>
-					{/if}
+				<div class="settings-mobile-detail-head">
+					<button
+						type="button"
+						class="ui-btn ui-btn-ghost"
+						aria-label={i18n(
+							tabMode ? I18nKey.configSectionNav : I18nKey.adminSettings,
+						)}
+						onclick={tabMode ? backToSectionList : backToMobileList}
+					>
+						<Icon icon="material-symbols:arrow-back" />
+					</button>
+					<h2>{detailHeadTitle}</h2>
 				</div>
 				{@render sectionNav()}
 				<div
@@ -620,7 +816,7 @@ function updateActiveSection() {
 		min-width: 0;
 		border: none;
 		background: none;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 		outline: none;
 		/* 原生清除按钮在部分主题下渲染成渐变色块，隐藏并换成图标库按钮 */
@@ -660,7 +856,7 @@ function updateActiveSection() {
 		background: var(--admin-inset-surface);
 		-webkit-backdrop-filter: var(--admin-inset-blur);
 		backdrop-filter: var(--admin-inset-blur);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.04em;
 		color: var(--content-meta);
 	}
@@ -688,7 +884,7 @@ function updateActiveSection() {
 		background: none;
 		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		text-align: left;
 		cursor: pointer;
@@ -724,7 +920,7 @@ function updateActiveSection() {
 
 	.settings-rail-empty {
 		margin: 0.25rem 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -781,7 +977,7 @@ function updateActiveSection() {
 		background: var(--card-bg);
 		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		white-space: nowrap;
 		cursor: pointer;
@@ -830,6 +1026,7 @@ function updateActiveSection() {
 	/* 页签未保存圆点：提示其它页签也有未保存改动，避免切页后漏存 */
 	.section-chip-dot {
 		display: inline-block;
+		flex-shrink: 0;
 		width: 0.375rem;
 		height: 0.375rem;
 		margin-left: 0.5rem;
@@ -838,36 +1035,169 @@ function updateActiveSection() {
 		background: var(--primary);
 	}
 
-	/* 窄屏：竖排导航收起，换成一个下拉（一行放不下 20 多项，也不该横滑找） */
-	.settings-picker {
+	.settings-mobile-index,
+	.settings-mobile-section-index,
+	.settings-mobile-detail-head {
 		display: none;
 	}
 
+	/* 手机端：配置目录 → 章节列表 → 章节字段页，三层都沿用「列表项 → 页面」结构。 */
 	@media (max-width: 1023px) {
-		.settings-rail {
+		.settings-rail,
+		.section-chips {
 			display: none;
 		}
 
-		.settings-picker {
-			display: block;
-			flex-shrink: 0;
-			padding: 0.75rem var(--admin-gutter, 1.5rem) 0;
+		.settings-mobile-index {
+			display: flex;
+			flex: 1;
+			min-height: 0;
+			flex-direction: column;
+			overflow-y: auto;
+			padding: 0 var(--admin-gutter, 16px) 16px;
 		}
 
-		.settings-picker :global(.select-root) {
-			width: 100%;
+		.settings-mobile-section-index {
+			display: flex;
+			flex: 1;
+			min-height: 0;
+			flex-direction: column;
+			overflow-y: auto;
 		}
 
-		/* 窄屏搜索结果：与 rail 同一行样式，但列表在滚动区之外，
-		   过长会把表单顶出屏幕，所以限高并自己滚。 */
-		.picker-results {
+		.settings-mobile-section-index .settings-mobile-detail-head {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			background: var(--card-bg);
+		}
+
+		.settings-mobile-sections {
 			display: flex;
 			flex-direction: column;
-			gap: 0.25rem;
-			max-height: 50vh;
-			overflow-y: auto;
-			overscroll-behavior: contain;
-			scrollbar-width: thin;
+			margin: 12px var(--admin-gutter, 16px) 16px;
+			border-radius: var(--radius-large, 1rem);
+			background: var(--admin-panel-surface);
+			overflow: hidden;
+		}
+
+		.settings-workspace:not(.mobile-list) .settings-mobile-index,
+		.settings-workspace.mobile-list .settings-main,
+		.settings-workspace.mobile-list .settings-mobile-section-index,
+		.settings-workspace:not(.section-list) .settings-mobile-section-index,
+		.settings-workspace.section-list .settings-main {
+			display: none;
+		}
+
+		.settings-workspace.mobile-list:not(.has-dirty) :global(.savebar),
+		.settings-workspace.section-list:not(.has-dirty) :global(.savebar) {
+			display: none;
+		}
+
+		.settings-mobile-search {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			padding: 12px 0;
+			background: var(--card-bg);
+		}
+
+		.settings-mobile-search .settings-rail-search {
+			margin: 0;
+		}
+
+		.settings-mobile-group h2 {
+			margin: 16px 0 8px;
+			font-size: var(--admin-fs-data, 11px);
+			font-weight: 500;
+			color: var(--content-meta);
+		}
+
+		.settings-mobile-group:first-child h2 {
+			margin-top: 4px;
+		}
+
+		/* 设置组是独立卡片：组内条目不再逐行分隔，分组靠卡片间距与块级表面区分 */
+		.settings-mobile-card {
+			display: flex;
+			flex-direction: column;
+			border-radius: var(--radius-large, 1rem);
+			background: var(--admin-panel-surface);
+			overflow: hidden;
+		}
+
+		.settings-mobile-item {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			width: 100%;
+			min-height: 48px;
+			padding: 8px 12px;
+			border: none;
+			background: none;
+			color: var(--deep-text);
+			font: inherit;
+			font-size: var(--admin-fs-body, 14px);
+			font-weight: 500;
+			text-align: left;
+			cursor: pointer;
+			transition: background-color 0.15s;
+		}
+
+		.settings-mobile-item:hover {
+			background: var(--admin-panel-surface-hover);
+		}
+
+		.settings-mobile-item:active {
+			background: var(--admin-panel-surface-active);
+		}
+
+		.settings-mobile-item-label {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.settings-mobile-item :global(.inline-icon) {
+			flex-shrink: 0;
+			font-size: 20px;
+			color: var(--content-meta);
+		}
+
+		.settings-mobile-item:focus-visible {
+			outline: 2px solid var(--primary);
+			outline-offset: -2px;
+		}
+
+		.settings-mobile-detail-head {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-shrink: 0;
+			/* 与全局移动顶栏同高、同内边距、同 36px 按钮 */
+			height: 56px;
+			padding: 10px var(--admin-gutter, 16px);
+			border-bottom: 1px solid var(--line-divider);
+		}
+
+		.settings-mobile-detail-head h2 {
+			flex: 1;
+			min-width: 0;
+			margin: 0;
+			overflow: hidden;
+			font-size: var(--admin-fs-item, 17px);
+			font-weight: 600;
+			color: var(--deep-text);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		/* 24px 图标在 36px 按钮里居中，按钮外移 6px 让图标左缘落在 16px gutter 上 */
+		.settings-mobile-detail-head .ui-btn:first-child {
+			margin-left: -6px;
+		}
+
+		.settings-mobile-detail-head .ui-btn :global(.inline-icon) {
+			font-size: 24px;
 		}
 	}
 
@@ -879,7 +1209,7 @@ function updateActiveSection() {
 		padding: 0.75rem 1rem;
 		margin-bottom: 1rem;
 		border-radius: 0.75rem;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 		color: var(--content-meta);
 		background: color-mix(in oklab, var(--primary) 8%, transparent);
@@ -903,7 +1233,7 @@ function updateActiveSection() {
 
 	.field-results-title {
 		margin: 0 0 0.25rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -932,7 +1262,7 @@ function updateActiveSection() {
 	}
 
 	.field-result-label {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--deep-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -941,7 +1271,7 @@ function updateActiveSection() {
 
 	.field-result-path {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		letter-spacing: 0.02em;
 		color: var(--content-meta);
 		overflow: hidden;
@@ -951,7 +1281,7 @@ function updateActiveSection() {
 
 	.field-result-hint {
 		grid-column: 2;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		overflow: hidden;
 		text-overflow: ellipsis;

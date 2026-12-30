@@ -1758,7 +1758,7 @@ $effect(() => {
 		flex-direction: column;
 		gap: 0.25rem;
 		min-width: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		color: var(--deep-text);
 		text-align: left;
@@ -1797,7 +1797,7 @@ $effect(() => {
 		margin-left: auto;
 		flex: none;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--primary);
 	}
 
@@ -1895,7 +1895,7 @@ $effect(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		letter-spacing: 0.02em;
 		color: var(--content-meta);
@@ -1963,7 +1963,7 @@ $effect(() => {
 		width: 100%;
 		height: 4px;
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		border-radius: 999px;
 		appearance: none;
 		-webkit-appearance: none;
@@ -2026,7 +2026,7 @@ $effect(() => {
 		width: 4.5rem;
 		height: 2rem;
 		padding: 0 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		/* 原生步进箭头在窄框里挤掉数字；键盘上下键仍按整数步进 */
@@ -2042,7 +2042,7 @@ $effect(() => {
 	}
 
 	.range-unit {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -2166,7 +2166,7 @@ $effect(() => {
 		background: transparent;
 		color: var(--content-meta);
 		font-family: inherit;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		white-space: nowrap;
 		cursor: pointer;
@@ -2192,7 +2192,7 @@ $effect(() => {
 	}
 
 	.null-value {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -2288,7 +2288,7 @@ $effect(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		color: var(--content-meta);
 	}
@@ -2297,7 +2297,7 @@ $effect(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -2423,7 +2423,7 @@ $effect(() => {
 		border-radius: 0.5rem;
 		background: var(--admin-panel-surface);
 		color: var(--content-meta);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.4;
 	}
 
@@ -2455,13 +2455,13 @@ $effect(() => {
 		display: inline-flex;
 		align-items: center;
 		max-width: 100%;
-		height: 1.75rem;
+		min-height: 1.75rem;
 		padding-left: 0.5rem;
 		border-radius: 0.5rem;
 		background: var(--btn-regular-bg);
 		color: var(--deep-text);
 		/* 字号归位到 12px（--admin-fs-meta），13px 不在五档字号内 */
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1;
 	}
 
@@ -2561,6 +2561,28 @@ $effect(() => {
 		color: var(--content-meta);
 	}
 
+	/* 窄屏设置页与移动外壳共用一条 16px gutter：去掉桌面的 2.5rem 结构缩进，
+	   字段左缘才能和顶栏、页头、保存栏对齐。 */
+	@media (max-width: 1023px) {
+		/* 手机端没有桌面端 .admin-content 的 zoom 放大，标签文字按正文 14px
+		   显示，避免看起来比电脑版小一档 */
+		.tag-chip {
+			font-size: var(--admin-fs-body, 14px);
+		}
+
+		.section-body {
+			padding: 0 0 0.5rem;
+		}
+
+		.section-bare {
+			padding: 0 0 1rem;
+		}
+
+		.subgroup-body {
+			padding-left: 0;
+		}
+	}
+
 	@media (max-width: 640px) {
 		.field-row {
 			grid-template-columns: minmax(0, 1fr);
@@ -2616,20 +2638,28 @@ $effect(() => {
 			height: 44px;
 		}
 
-		/* 标签胶囊本身 28px 高、删除钮更小，触屏下整体抬到 44px 高避免相邻热区重叠 */
+		/* 标签胶囊保持紧凑，不把整颗胶囊抬到 44px 高；
+		   删除钮用伪元素外扩命中区，视觉尺寸仍贴近文字。 */
 		.tag-chip {
 			height: auto;
-			min-height: 44px;
+			min-height: 36px;
 		}
 
 		.tag-chip-name {
-			min-width: 44px;
-			min-height: 44px;
+			min-width: 0;
+			min-height: 36px;
 		}
 
 		.tag-chip-x {
-			width: 44px;
-			height: 44px;
+			position: relative;
+			width: 36px;
+			height: 36px;
+		}
+
+		.tag-chip-x::after {
+			content: "";
+			position: absolute;
+			inset: -4px;
 		}
 
 		.hue-presets {

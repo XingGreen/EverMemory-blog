@@ -604,7 +604,7 @@ $effect(() => {
 		justify-content: space-between;
 		gap: 0.5rem;
 		padding: 0.75rem 1rem 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		flex-shrink: 0;
 	}
@@ -630,7 +630,7 @@ $effect(() => {
 		border: none;
 		background: transparent;
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 		transition: color 0.15s;
@@ -650,7 +650,7 @@ $effect(() => {
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0 1rem 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 		flex-shrink: 0;
@@ -701,7 +701,7 @@ $effect(() => {
 	}
 
 	.row-title {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 		max-width: 100%;
@@ -713,7 +713,7 @@ $effect(() => {
 	/* 路径是机器数据：小一号、等宽 */
 	.row-sub {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		max-width: 100%;
 		overflow: hidden;
@@ -726,7 +726,7 @@ $effect(() => {
 	.badge {
 		flex-shrink: 0;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		white-space: nowrap;
 	}
@@ -738,7 +738,7 @@ $effect(() => {
 	.run-msg {
 		margin: 0;
 		padding: 0.5rem 1rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 		flex-shrink: 0;
 	}
@@ -754,7 +754,7 @@ $effect(() => {
 		gap: 0.5rem;
 		padding: 0.75rem 1rem;
 		border-top: 1px solid var(--line-divider);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		flex-shrink: 0;
 	}
@@ -787,7 +787,7 @@ $effect(() => {
 
 	.empty-title {
 		margin: 0;
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -795,7 +795,7 @@ $effect(() => {
 	.empty-hint {
 		margin: 0;
 		max-width: 26rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.7;
 		color: var(--content-meta);
 	}
@@ -803,14 +803,14 @@ $effect(() => {
 	.hint {
 		margin: 0;
 		padding: 1rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
 	.err {
 		margin: 0;
 		padding: 1rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		white-space: pre-wrap;
 		word-break: break-word;
@@ -832,7 +832,7 @@ $effect(() => {
 
 	.detail-head h2 {
 		margin: 0;
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 		overflow: hidden;
@@ -844,7 +844,7 @@ $effect(() => {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		flex-shrink: 0;
 	}
@@ -868,7 +868,7 @@ $effect(() => {
 
 	.detail-err {
 		margin: 0 0 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--destructive, #d33);
 	}
 
@@ -877,7 +877,7 @@ $effect(() => {
 		min-height: 0;
 		overflow: auto;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.65;
 	}
 
@@ -939,7 +939,7 @@ $effect(() => {
 
 	.diff-row.gap .code {
 		color: var(--content-meta);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 	}
 
 	.single-body {
@@ -948,7 +948,7 @@ $effect(() => {
 		flex: 1;
 		min-height: 0;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.65;
 		color: var(--deep-text);
 		white-space: pre-wrap;

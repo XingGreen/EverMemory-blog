@@ -46,7 +46,14 @@ vi.mock("@utils/config-io", () => ({
 	readConfigJson: () => ({ data: { title: "本地" } }),
 	readConfigSource: () => localSource,
 	saveConfigJson: async () => ({ local: true, github: false }),
-	saveConfigJsonRemote: async () => true,
+	saveConfigJsonRemote: async () => ({ ok: true, source: "new source" }),
+	readConfigOverlay: async () => null,
+	writeConfigOverlay: async () => {},
+	hashConfigSource: (source: string) => source,
+}));
+
+vi.mock("@utils/admin-runtime-config", () => ({
+	invalidateAdminRuntimeConfigCache: () => {},
 }));
 
 vi.mock("@utils/providers/registry", () => ({
@@ -57,7 +64,7 @@ vi.mock("@utils/providers/registry", () => ({
 	}),
 }));
 
-const loadEndpoint = () => import("@/pages/api/admin/configs/[key]");
+const loadEndpoint = () => import("../admin/src/pages/api/admin/configs/[key]");
 
 const requestFor = (key: string) =>
 	new Request(`http://localhost/api/admin/configs/${key}/`);

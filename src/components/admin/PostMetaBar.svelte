@@ -84,7 +84,7 @@ function fmtDate(value: string): string {
 		margin: 0 0 1.5rem;
 		padding: 0 0 1.25rem;
 		border-bottom: 1px solid var(--post-editor-rule);
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		color: var(--content-meta);
 	}

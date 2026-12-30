@@ -174,7 +174,7 @@ function handleKeydown(e: KeyboardEvent) {
 	   直接继承了 14px 默认值、贴着弹窗左边缘。 */
 	.lead {
 		margin: 0 0 0.875rem;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.7;
 		color: var(--deep-text);
 	}
@@ -185,7 +185,7 @@ function handleKeydown(e: KeyboardEvent) {
 		flex-wrap: wrap;
 		gap: 0.375rem;
 		margin: 0.25rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		/* 用全局的 --content-meta：--md-ink-2 只在 PostList 内部定义，
 		   弹窗 portal 到 body 之后取不到，会退回继承色（暗色下尤其明显）。 */
 		color: var(--content-meta);
@@ -201,7 +201,7 @@ function handleKeydown(e: KeyboardEvent) {
 		padding: 0.0625rem 0.375rem;
 		border-radius: 999px;
 		background: color-mix(in oklab, var(--primary) 16%, transparent);
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		/* 主色直接压在淡主色底上对比只有 3:1 出头，11px 达不到 AA；
 		   --btn-content 就是为「彩色底上的文字」定的那一档。 */
 		color: var(--btn-content);
@@ -213,7 +213,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 	.hint {
 		margin: 0.75rem 0 0;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 	}

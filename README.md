@@ -129,8 +129,8 @@ pnpm dev
 
 | 路径 | 内容 |
 | :--- | :--- |
-| `src/pages/` | Astro 页面路由，后台入口在 `src/pages/admin/` |
-| `src/pages/api/admin/` | 后台接口 |
+| `src/pages/` | 前台 Astro 页面路由 |
+| `admin/` | 独立后台应用（`/admin`、`/login`、`/setup`、`/api/admin`，独立构建与部署） |
 | `src/components/` | 组件，后台组件集中在 `src/components/admin/` |
 | `src/layouts/` | 页面布局 |
 | `src/content/` | 文章，以及关于页、留言板与友链页的内容 |

@@ -20,6 +20,7 @@ import { renderToString } from "preact-render-to-string";
 import {
 	buildMdxRuntimeRemarkPlugins,
 	buildSharedRehypePlugins,
+	getMarkdownConfigSignature,
 } from "@/utils/markdown-renderer";
 
 /** 代码块围栏（``` / ~~~）状态机：剥离 import 时跳过围栏内的示例代码 */
@@ -205,9 +206,15 @@ function createComponentProvider(bindings: string[]) {
 }
 
 let cachedEvaluateOptions: Parameters<typeof evaluate>[1] | undefined;
+let cachedEvaluateSignature = "";
 
 function getEvaluateOptions(): Parameters<typeof evaluate>[1] {
+	const signature = getMarkdownConfigSignature();
+	if (cachedEvaluateOptions && signature !== cachedEvaluateSignature) {
+		cachedEvaluateOptions = undefined;
+	}
 	if (!cachedEvaluateOptions) {
+		cachedEvaluateSignature = signature;
 		cachedEvaluateOptions = {
 			...runtime,
 			development: false,

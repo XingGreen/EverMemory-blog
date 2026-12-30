@@ -83,8 +83,8 @@ let {
 
 	.page-header h1 {
 		margin: 0;
-		font-size: var(--admin-fs-page, 1.75rem);
-		font-weight: 650;
+		font-size: var(--admin-fs-page, 28px);
+		font-weight: 600;
 		line-height: 1.35;
 		color: var(--deep-text);
 		white-space: nowrap;
@@ -92,14 +92,14 @@ let {
 
 	/* dense：列表页的标题不该和内容抢注意力 */
 	.page-header.dense h1 {
-		font-size: var(--admin-fs-page-dense, 1.3125rem);
+		font-size: var(--admin-fs-page-dense, 21px);
 		line-height: 1.3;
 		letter-spacing: 0.01em;
 	}
 
 	.page-header p {
 		margin: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 	}
@@ -133,7 +133,8 @@ let {
 		.page-header {
 			flex-wrap: wrap;
 			gap: 0.75rem 1rem;
-			padding: 0.75rem var(--admin-gutter, 16px);
+			/* 12px 而不是 0.75rem：14px 根字号下 0.75rem 只有 10.5px，偏离间距档位 */
+			padding: 12px var(--admin-gutter, 16px);
 		}
 
 		.page-header-title {
@@ -151,6 +152,7 @@ let {
 		.page-header-actions {
 			order: 2;
 			flex: 1 1 100%;
+			flex-wrap: wrap;
 		}
 
 		/* 既没有轨道也没有操作时，页头只剩一圈内距和一条细线。顶栏已经带着页名，

@@ -254,14 +254,14 @@ function handleOutside(e: PointerEvent) {
 		flex: 1;
 		min-width: 0;
 		height: 2rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.ui-menu-create-btn {
 		flex-shrink: 0;
 		width: auto;
 		padding: 0 0.625rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--primary);
 	}
 
@@ -289,7 +289,7 @@ function handleOutside(e: PointerEvent) {
 		background: var(--admin-input-bg);
 		color: var(--deep-text);
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 		transition: background-color 0.15s, border-color 0.15s;

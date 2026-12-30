@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getCollection } from "astro:content";
 import {
 	extractAssetRefs,
 	resolveAssetPath,
 	toPackagePath,
 } from "@/utils/export-paths";
+import { listRuntimePosts } from "@/utils/runtime-posts";
 
 /**
  * 导出包的数据收集。
@@ -64,7 +64,7 @@ function toPosix(p: string): string {
  */
 export async function collectPostAssets(): Promise<ExportBundle> {
 	const root = repoRoot();
-	const posts = await getCollection("posts");
+	const posts = await listRuntimePosts();
 	const collected: ExportPost[] = [];
 	const assetMap: Record<string, string> = {};
 	const assetSet = new Set<string>();
@@ -78,9 +78,9 @@ export async function collectPostAssets(): Promise<ExportBundle> {
 	};
 
 	for (const entry of posts) {
-		const filePath = toPosix(entry.filePath ?? entry.id);
+		const filePath = toPosix(entry.filePath || entry.id);
 		const body = entry.body ?? "";
-		const frontmatter = entry.data as Record<string, unknown>;
+		const frontmatter = entry.data as unknown as Record<string, unknown>;
 
 		collected.push({ slug: entry.id, filePath, content: body, frontmatter });
 

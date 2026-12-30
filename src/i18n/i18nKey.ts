@@ -743,6 +743,8 @@ enum I18nKey {
 	postSyncSummary = "postSyncSummary",
 	/** 文章列表页脚的一条同步账：上次同步 {time} · 远端 {count} 篇 */
 	postFootSyncLedger = "postFootSyncLedger",
+	/** 手机端页脚同步账：只保留上次同步时间，{time} 为已格式化时间 */
+	postFootSyncLedgerShort = "postFootSyncLedgerShort",
 	/** 同步记录空态：上次同步发生的时间，{time} 为已格式化日期 */
 	adminSyncLastAt = "adminSyncLastAt",
 	/** 同步记录空态：远端仓库当前文章总数，{count} 为篇数 */
@@ -882,6 +884,9 @@ enum I18nKey {
 	configSectionNav = "configSectionNav",
 	configDiffRemoved = "configDiffRemoved",
 	configDiffMasked = "configDiffMasked",
+	configDirtyList = "configDirtyList",
+	configDirtyCount = "configDirtyCount",
+	configDiscardConfirmBody = "configDiscardConfirmBody",
 	// 设置页分组标题
 	configSecBasics = "configSecBasics",
 	configSecTheme = "configSecTheme",

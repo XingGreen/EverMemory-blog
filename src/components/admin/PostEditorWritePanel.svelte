@@ -418,7 +418,7 @@ const TOOLS: {
 		padding: 0.625rem 1rem;
 		border: none;
 		background: none;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		color: var(--content-meta);
 		cursor: pointer;
@@ -539,8 +539,8 @@ const TOOLS: {
 	}
 
 	.toolbar-glyph {
-		font-size: 0.6875rem;
-		font-weight: 700;
+		font-size: var(--admin-fs-data, 11px);
+		font-weight: 600;
 	}
 
 	.toolbar-sep {
@@ -580,7 +580,7 @@ const TOOLS: {
 		border: none;
 		border-radius: var(--radius-md);
 		background: none;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 		color: var(--deep-text);
 		resize: none;
@@ -720,7 +720,7 @@ const TOOLS: {
 		padding: 0.625rem 0.5rem 0.625rem 0;
 		text-align: right;
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.6;
 		color: color-mix(in srgb, var(--content-meta) 55%, transparent);
 		will-change: transform;

@@ -1,5 +1,6 @@
 // 配置文件的读取 / 序列化 / 写回（仅服务端使用，勿在前端组件中 import）
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -9,6 +10,7 @@ import {
 	matchClosingBrace,
 	serializeValue,
 } from "./config-serializer";
+import { getStore } from "./persist-store";
 
 // 注意：此处不得在模块顶层 require.resolve("tsx/cli")——tsx 是 devDependency，
 // Vercel 等 Serverless 函数不会打包它，顶层解析会导致整个模块加载即崩（500）。
@@ -65,21 +67,73 @@ export async function readConfigSnapshot(
 /**
  * Serverless 环境保存 json 配置：
  * 拉取 GitHub 上当前源码 → 以它为基底序列化新值 → 提交 GitHub（触发重建生效）。
+ * 返回写入结果与新源码，供调用方记录运行时覆盖值。
  */
 export async function saveConfigJsonRemote(
 	key: string,
 	data: unknown,
-): Promise<boolean> {
+): Promise<{ ok: boolean; source: string }> {
 	const item = loadItem(key);
 	const source = await readConfigSourceFromGitHub(key);
 	if (source === null) throw new Error("从 GitHub 读取当前配置源码失败");
 	const content = buildConfigSource(item, source, data);
 	const { getStorageProvider } = await import("./providers/registry");
-	return getStorageProvider().writeFile(
+	const ok = await getStorageProvider().writeFile(
 		item.file,
 		content,
 		`update config (${key}) via admin dashboard`,
 	);
+	return { ok, source: content };
+}
+
+/* ---------------- 配置运行时覆盖值（Serverless 后台读取用） ----------------
+ *
+ * 只读部署的后台没有本地文件系统，无法运行 tsx 求值 TS 配置；构建快照在后台
+ * 重新部署前不会更新。后台保存配置成功后，把新值与新源码哈希写入持久化存储；
+ * 读取时若 GitHub 源码与保存时一致（或 GitHub 不可达），优先返回覆盖值，
+ * 使后台保存后无需重建即可看到最新配置。站点仍以 TS 源码为唯一真相源。 */
+
+const OVERLAY_PREFIX = "admin-config-overlay:";
+
+export function hashConfigSource(source: string): string {
+	return createHash("sha256").update(source, "utf8").digest("hex");
+}
+
+export async function readConfigOverlay(
+	key: string,
+): Promise<{ data: unknown; sourceHash: string } | null> {
+	try {
+		const record = await getStore().get<{ data: unknown; sourceHash: string }>(
+			`${OVERLAY_PREFIX}${key}`,
+		);
+		if (!record || typeof record.sourceHash !== "string") return null;
+		return record;
+	} catch {
+		return null;
+	}
+}
+
+export async function writeConfigOverlay(
+	key: string,
+	data: unknown,
+	source: string,
+): Promise<void> {
+	try {
+		await getStore().set(`${OVERLAY_PREFIX}${key}`, {
+			data,
+			sourceHash: hashConfigSource(source),
+		});
+	} catch (error) {
+		console.warn("[Admin Config] 写入配置覆盖值失败:", error);
+	}
+}
+
+export async function clearConfigOverlay(key: string): Promise<void> {
+	try {
+		await getStore().del(`${OVERLAY_PREFIX}${key}`);
+	} catch {
+		// 清理失败不影响主流程
+	}
 }
 
 /**

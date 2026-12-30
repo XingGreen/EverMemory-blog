@@ -684,7 +684,7 @@ onMount(() => {
 	/* 统计小字：标题正下方，低调的灰 */
 	.media-stats {
 		margin: 0.5rem 0 0;
-		font-size: 1.0925rem;
+		font-size: var(--admin-fs-item, 17px);
 		color: var(--content-meta);
 	}
 
@@ -715,7 +715,7 @@ onMount(() => {
 		border-bottom: 2px solid transparent;
 		background: transparent;
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 		white-space: nowrap;
 		cursor: pointer;
@@ -728,7 +728,7 @@ onMount(() => {
 	}
 
 	.tab-n {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.media-view-switch {
@@ -752,7 +752,7 @@ onMount(() => {
 		border-radius: 0.5rem;
 		background: transparent;
 		font: inherit;
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: color-mix(in srgb, var(--deep-text) 78%, transparent);
 		cursor: pointer;
 		transition:
@@ -842,7 +842,7 @@ onMount(() => {
 		display: block;
 		max-width: 100%;
 		margin-top: 11px;
-		font-size: 13px;
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.5;
 		color: var(--deep-text);
 		white-space: nowrap;
@@ -855,7 +855,7 @@ onMount(() => {
 		flex-wrap: wrap;
 		gap: 6px;
 		margin-top: 4px;
-		font-size: 12px;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -892,7 +892,7 @@ onMount(() => {
 		border-bottom: 1px solid var(--line-divider);
 		background: var(--admin-panel-surface);
 		/* Meta：列表头是标签，不是数据 */
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--content-meta);
 		white-space: nowrap;
@@ -933,7 +933,7 @@ onMount(() => {
 		padding: 0.5rem 0.75rem;
 		vertical-align: middle;
 		/* Body：表格单元格的默认字号。行标题与机器数据各自覆盖。 */
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	/* 文件列：缩略图 + 名字，名字过长省略 */
@@ -969,7 +969,7 @@ onMount(() => {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: var(--admin-fs-item, 1.0625rem);
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 400;
 		color: var(--deep-text);
 	}
@@ -981,7 +981,7 @@ onMount(() => {
 	.media-table td.col-size,
 	.media-table td.col-time {
 		font-family: var(--font-mono);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.5;
 		color: var(--content-meta);
 		white-space: nowrap;
@@ -993,7 +993,7 @@ onMount(() => {
 	.media-table td.col-usage {
 		white-space: nowrap;
 		color: var(--content-meta);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.col-usage .is-unused {
@@ -1011,7 +1011,7 @@ onMount(() => {
 		gap: 1rem;
 		min-height: 5.5rem;
 		margin-top: 1.875rem;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -1138,7 +1138,7 @@ onMount(() => {
 
 	.detail-head h2 {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 		overflow: hidden;
@@ -1179,14 +1179,14 @@ onMount(() => {
 	}
 
 	.detail-head h2 {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 	}
 
 	/* 完整文件名：允许换行，不截断——参考项目里长 UUID 名会折成两行 */
 	.detail-name {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.45;
 		color: var(--deep-text);
 		word-break: break-all;
@@ -1195,13 +1195,13 @@ onMount(() => {
 	/* 「2192 × 1233 · 89.56 KB」 */
 	.detail-dims {
 		margin: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
 	.detail-usage {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -1222,7 +1222,7 @@ onMount(() => {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.detail-meta > div {
@@ -1256,7 +1256,7 @@ onMount(() => {
 		border-radius: 0.375rem;
 		background: color-mix(in srgb, var(--deep-text) 6%, transparent);
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--deep-text);
 		white-space: nowrap;
 		overflow: hidden;
@@ -1281,7 +1281,7 @@ onMount(() => {
 		border-radius: 0.75rem;
 		color: var(--primary);
 		background: color-mix(in srgb, var(--card-bg) 92%, transparent);
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 	}
 
 	/* 提示文字：框可以很长，文字必须停在看得见的地方。

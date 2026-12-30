@@ -23,7 +23,7 @@ vi.mock("@utils/auth", () => ({
 	isJwtSecretAvailable: () => secretAvailable,
 }));
 
-const loadEndpoint = () => import("@/pages/api/admin/session");
+const loadEndpoint = () => import("../admin/src/pages/api/admin/session");
 
 const requestWith = (cookie?: string) =>
 	new Request("http://localhost/api/admin/session/", {

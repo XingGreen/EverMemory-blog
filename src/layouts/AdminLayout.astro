@@ -1,9 +1,18 @@
 ---
 // 后台专用独立布局
-// 与前台 MainGridLayout 不同：不含横向导航栏、小组件、页脚、悬浮控件、壁纸等前台元素
-import Layout from "./Layout.astro";
-import "@/styles/admin.css";
+// 独立部署：不再依赖前台 Layout.astro（不引入前台导航、装饰、统计等），
+// 只保留后台需要的样式与主题初始化，使后台可以作为独立服务单独构建与发布。
+import { defaultFavicons } from "@/constants/icon";
+import type { Favicon } from "@/types/config";
+import { getAdminRuntimeConfig } from "@/utils/admin-runtime-config";
+import { url } from "@/utils/url-utils";
+
+import "@/styles/main.css";
 import "@/styles/ui-base.css";
+import "@/styles/variables.styl";
+import "@/styles/markdown-extend.styl";
+import "@rehype-callouts-theme";
+import "@/styles/admin.css";
 import "@/styles/markdown.css";
 import "@/styles/expressive-code.css";
 import "@/styles/toc.css";
@@ -16,6 +25,23 @@ interface Props {
 
 const { title, description, lang } = Astro.props;
 
+// 运行时读取配置：后台不再依赖构建时静态配置值，保存配置后无需重建后台即可看到新值
+const runtimeConfig = await getAdminRuntimeConfig();
+const siteConfig = runtimeConfig.site;
+const expressiveCodeConfig = runtimeConfig.expressiveCode;
+
+const configHue = siteConfig.themeColor?.hue ?? 270;
+const defaultMode = siteConfig.themeColor.defaultMode ?? "light";
+const favicons: Favicon[] =
+	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
+
+const siteLang = (lang ?? siteConfig.lang).replace("_", "-");
+const pageTitle = title
+	? `${title} - ${siteConfig.title}`
+	: siteConfig.subtitle
+		? `${siteConfig.title} - ${siteConfig.subtitle}`
+		: siteConfig.title;
+
 /* 配置读取只有一条路径：`/api/admin/configs/[key]/`。
  *
  * 这里原本还注入过一份构建时快照（`#admin-config-snapshot`）当缓存，
@@ -25,14 +51,77 @@ const { title, description, lang } = Astro.props;
  */
 ---
 
-<Layout title={title} description={description} lang={lang} excludeFrontendEffects>
-	<!-- 后台独立布局：
-	不提供 swup 容器（#swup-container 等），使后台页面完全不参与前台 SPA 导航，
-	保证后台内部 hash 路由、前进/后退均交由浏览器原生处理。 -->
-	<div class="admin-shell">
-		<slot />
-	</div>
-</Layout>
+<!doctype html>
+<html
+	lang={siteLang}
+	class="bg-(--page-bg) text-[14px] md:text-[16px]"
+	style={`--hue:${configHue}`}
+>
+	<head>
+		<meta charset="UTF-8" />
+		<title>{pageTitle}</title>
+		<meta
+			name="description"
+			content={description || siteConfig.description || pageTitle}
+		/>
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="robots" content="noindex, nofollow" />
+
+		{
+			favicons.map((favicon) => (
+				<link
+					rel="icon"
+					href={favicon.src.startsWith("/") ? url(favicon.src) : favicon.src}
+					sizes={favicon.sizes}
+					media={favicon.theme && `(prefers-color-scheme: ${favicon.theme})`}
+				/>
+			))
+		}
+
+		<!-- 主题初始化：与 setting-utils.ts 保持一致，避免亮暗闪烁 -->
+		<script
+			is:inline
+			define:vars={{
+				configHue,
+				defaultMode,
+				darkTheme: expressiveCodeConfig.darkTheme,
+				lightTheme: expressiveCodeConfig.lightTheme,
+			}}
+		>
+			const LIGHT_MODE = "light";
+			const DARK_MODE = "dark";
+			const SYSTEM_MODE = "system";
+
+			const theme = localStorage.getItem("theme") || defaultMode;
+			const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+				.matches
+				? DARK_MODE
+				: LIGHT_MODE;
+			const resolvedTheme = theme === SYSTEM_MODE ? systemTheme : theme;
+			const isDark = resolvedTheme === DARK_MODE;
+
+			if (isDark) {
+				document.documentElement.classList.add("dark");
+			} else {
+				document.documentElement.classList.remove("dark");
+			}
+			document.documentElement.setAttribute(
+				"data-theme",
+				isDark ? darkTheme : lightTheme
+			);
+			document.documentElement.style.setProperty(
+				"--hue",
+				localStorage.getItem("hue") || configHue
+			);
+		</script>
+	</head>
+	<body class="min-h-screen">
+		<div class="admin-shell">
+			<slot />
+		</div>
+	</body>
+</html>
 
 <script>
 	// 标记后台页面，用于给页面级滚动条套后台自定义样式（避免影响前台）

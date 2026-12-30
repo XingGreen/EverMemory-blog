@@ -357,7 +357,7 @@ function goBack() {
 	}
 
 	.verify-header h1 {
-		font-size: 1.25rem;
+		font-size: var(--admin-fs-page-dense, 21px);
 		font-weight: 600;
 		color: var(--deep-text);
 		margin-bottom: 0.375rem;
@@ -365,7 +365,7 @@ function goBack() {
 
 	.subtitle {
 		color: var(--content-meta);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.verify-form {
@@ -385,7 +385,7 @@ function goBack() {
 		border-radius: var(--radius-large);
 		background: var(--btn-regular-bg);
 		color: var(--deep-text);
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		cursor: pointer;
 		font-family: inherit;
@@ -403,7 +403,7 @@ function goBack() {
 		align-items: center;
 		gap: 0.75rem;
 		color: var(--content-meta);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.divider::before,
@@ -423,7 +423,7 @@ function goBack() {
 		background: color-mix(in srgb, var(--destructive) 10%, transparent);
 		border-radius: var(--radius-sm);
 		color: var(--destructive);
-		font-size: 0.8125rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	/* ── 登录按钮 ── */
@@ -433,7 +433,7 @@ function goBack() {
 		border-radius: var(--radius-large);
 		background: var(--primary);
 		color: var(--primary-foreground);
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		cursor: pointer;
 		transition: all 0.2s;

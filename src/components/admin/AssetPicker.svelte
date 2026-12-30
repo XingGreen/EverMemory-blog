@@ -534,7 +534,7 @@ function onKeydown(event: KeyboardEvent) {
 
 	.picker-head h2 {
 		margin: 0;
-		font-size: 0.9375rem;
+		font-size: var(--admin-fs-item, 17px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -582,7 +582,7 @@ function onKeydown(event: KeyboardEvent) {
 		background: transparent;
 		color: var(--content-meta);
 		font: inherit;
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		cursor: pointer;
 		transition:
 			background 0.15s,
@@ -611,13 +611,13 @@ function onKeydown(event: KeyboardEvent) {
 
 	.picker-section-head h3 {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.picker-section-hint {
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		line-height: 1.4;
 		text-align: right;
@@ -670,7 +670,7 @@ function onKeydown(event: KeyboardEvent) {
 		background: transparent;
 		color: var(--content-meta);
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		cursor: pointer;
 		transition:
 			border-color 0.15s,
@@ -730,7 +730,7 @@ function onKeydown(event: KeyboardEvent) {
 	}
 
 	.upload-size {
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -746,7 +746,7 @@ function onKeydown(event: KeyboardEvent) {
 		padding: 0.75rem;
 		border-radius: 0.625rem;
 		background: var(--admin-panel-surface);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -756,7 +756,7 @@ function onKeydown(event: KeyboardEvent) {
 		border-radius: 0.5rem;
 		background: color-mix(in oklab, var(--destructive) 10%, transparent);
 		color: var(--destructive);
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.4;
 	}
 
@@ -816,12 +816,12 @@ function onKeydown(event: KeyboardEvent) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		font-weight: 500;
 	}
 
 	.library-meta {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -831,7 +831,7 @@ function onKeydown(event: KeyboardEvent) {
 	}
 
 	.external-box summary {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 	}

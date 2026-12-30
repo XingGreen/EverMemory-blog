@@ -699,14 +699,14 @@ $effect(() => {
 
 	.post-history-context h1 {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.post-history-context p {
 		margin: 0.15rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	/* 参考 .post-editor-header-actions */
@@ -786,9 +786,9 @@ $effect(() => {
 	.post-editor-title {
 		margin: 0 0 1rem;
 		padding: 0;
-		font-size: var(--admin-fs-page, 2.25rem);
+		font-size: var(--admin-fs-page, 28px);
 		line-height: 1.4;
-		font-weight: 700;
+		font-weight: 600;
 		letter-spacing: -0.025em;
 		color: var(--deep-text);
 	}
@@ -796,7 +796,7 @@ $effect(() => {
 	.post-history-banner {
 		/* 参考里紧跟标题的说明行：小字、次级色、左对齐 */
 		margin: -0.5rem 0 0.75rem;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -840,7 +840,7 @@ $effect(() => {
 		padding: 1rem 1.25rem 0.75rem 2rem;
 		border-bottom: 1px solid var(--post-editor-rule);
 		background: var(--admin-inset-surface);
-		font-size: var(--admin-fs-meta, 0.875rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--content-meta);
 	}
@@ -884,7 +884,7 @@ $effect(() => {
 		border-top: 1px solid var(--post-editor-rule);
 		background: transparent;
 		font-family: inherit;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--destructive);
 		cursor: pointer;
 	}
@@ -902,14 +902,14 @@ $effect(() => {
 	/* 参考 .post-history-note */
 	.post-history-note {
 		margin: 0;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
 	.post-history-error {
 		margin: 0;
 		padding: 0 1.75rem 1rem;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--destructive);
 	}
 
@@ -931,13 +931,13 @@ $effect(() => {
 
 	.post-history-confirm p {
 		margin: 0;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
 	@media (max-width: 768px) {
 		.post-editor-title {
-			font-size: var(--admin-fs-page-dense, 1.75rem);
+			font-size: var(--admin-fs-page-dense, 21px);
 		}
 
 		/* 历史页是「正文 + 20rem 版本栏」的横向双栏。手机上 20rem(320px)

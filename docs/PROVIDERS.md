@@ -6,7 +6,7 @@ expressed as two interfaces, and a concrete platform is one adapter behind each 
 ## Layers
 
 ```text
-route handlers (src/pages/api/admin/**)
+route handlers (admin/src/pages/api/admin/**)
         │
         ├── getAuthProvider()      → AuthProvider
         └── getStorageProvider()   → StorageProvider

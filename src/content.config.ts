@@ -2,8 +2,14 @@ import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
+// Resolve content directories from this file so the standalone admin app
+// (admin/src/content.config.ts re-exports these collections) reads the same
+// posts and spec entries as the public site.
+const postsBase = new URL("./content/posts", import.meta.url).href;
+const specBase = new URL("./content/spec", import.meta.url).href;
+
 const postsCollection = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/posts" }),
+	loader: glob({ pattern: "**/*.{md,mdx}", base: postsBase }),
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),
@@ -32,7 +38,7 @@ const postsCollection = defineCollection({
 });
 
 const specCollection = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/spec" }),
+	loader: glob({ pattern: "**/*.{md,mdx}", base: specBase }),
 	schema: z.object({}),
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -67,6 +68,11 @@ let postSearch = $state("");
 let sortBy = $state<SortKey>("updated");
 let scope = $state<Scope>("all");
 let page = $state(1);
+
+/* 窄屏采用「列表页 → 详情页」两层导航，桌面仍保留左右分栏 */
+let isMobile = $state(false);
+let mobileDetail = $state(false);
+let mobileDetailPushed = $state(false);
 
 let dialogMode = $state<"" | "create" | "edit" | "delete">("");
 let dialogName = $state("");
@@ -155,9 +161,10 @@ const pagedPosts = $derived(
 
 const publishedCount = $derived(scopedPosts.filter((p) => !p.draft).length);
 
-function syncUrl(replace = true) {
+function syncUrl(replace = true, state: Record<string, unknown> = {}) {
 	const params = new URLSearchParams();
-	if (selectedName) params.set("name", selectedName);
+	const showName = !isMobile || mobileDetail;
+	if (showName && selectedName) params.set("name", selectedName);
 	if (page > 1) params.set("page", String(page));
 	if (postSearch.trim()) params.set("q", postSearch.trim());
 	if (sortBy !== "updated") params.set("sort", sortBy);
@@ -166,8 +173,11 @@ function syncUrl(replace = true) {
 	const next = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
 	const cur = `${window.location.pathname}${window.location.search}`;
 	if (next === cur) return;
-	if (replace) window.history.replaceState({}, "", next);
-	else window.history.pushState({}, "", next);
+	if (replace) {
+		window.history.replaceState(window.history.state ?? state, "", next);
+	} else {
+		window.history.pushState(state, "", next);
+	}
 }
 
 function readUrl() {
@@ -228,6 +238,36 @@ function selectEntry(name: string) {
 	page = 1;
 	postSearch = "";
 	syncUrl(false);
+}
+
+function openEntry(name: string) {
+	if (!isMobile) {
+		selectEntry(name);
+		return;
+	}
+	selectedName = name;
+	page = 1;
+	postSearch = "";
+	mobileDetail = true;
+	mobileDetailPushed = true;
+	syncUrl(false, { taxonomyDetail: true });
+}
+
+function closeMobileDetail() {
+	if (mobileDetailPushed) {
+		window.history.back();
+		return;
+	}
+	mobileDetail = false;
+	syncUrl();
+}
+
+function handlePopState(event: PopStateEvent) {
+	if (!isMobile) return;
+	const state = event.state as { taxonomyDetail?: boolean } | null;
+	const inDetail = Boolean(state?.taxonomyDetail);
+	mobileDetail = inDetail;
+	if (!inDetail) mobileDetailPushed = false;
 }
 
 /**
@@ -454,6 +494,27 @@ $effect(() => {
 	readUrl();
 });
 
+onMount(() => {
+	const mq = window.matchMedia("(max-width: 1023px)");
+	const sync = () => {
+		isMobile = mq.matches;
+		if (!isMobile) {
+			mobileDetail = false;
+			mobileDetailPushed = false;
+		}
+	};
+	sync();
+	if (isMobile && new URLSearchParams(window.location.search).get("name")) {
+		mobileDetail = true;
+	}
+	mq.addEventListener("change", sync);
+	window.addEventListener("popstate", handlePopState);
+	return () => {
+		mq.removeEventListener("change", sync);
+		window.removeEventListener("popstate", handlePopState);
+	};
+});
+
 /* 在别处改过数据（另一个标签页、后台脚本、直接改文件）之后回到本页，
    列表不该还停在旧状态。静默校准，不闪 loading。 */
 $effect(() => {
@@ -465,7 +526,10 @@ $effect(() => {
 });
 </script>
 
-<div class="taxonomy-browser">
+<div
+	class="taxonomy-browser"
+	class:mobile-detail={isMobile && mobileDetail}
+>
 	<aside class="taxonomy-explorer">
 		<div class="taxonomy-mode-tabs" role="group" aria-label={modeTabsLabel}>
 			<button
@@ -494,6 +558,14 @@ $effect(() => {
 			/>
 		</div>
 
+		{#if !loading && !loadError}
+			<p class="taxonomy-nav-summary">
+				{kind === "category"
+					? i18n(I18nKey.allCategories)
+					: i18n(I18nKey.allTags)} · {navEntries.length}
+			</p>
+		{/if}
+
 		<div class="taxonomy-nav-scroll">
 			{#if loading}
 				<div class="nav-state">
@@ -520,7 +592,7 @@ $effect(() => {
 								class="taxonomy-nav-item"
 								type="button"
 								aria-pressed={selectedName === entry.name}
-								onclick={() => selectEntry(entry.name)}
+								onclick={() => openEntry(entry.name)}
 							>
 								<span class="taxonomy-nav-name"
 									>{i18n(I18nKey.taxonomyUncategorized)}</span
@@ -536,6 +608,10 @@ $effect(() => {
 										</small>
 									{/if}
 								</span>
+								<Icon
+									icon="material-symbols:chevron-right-rounded"
+									class="taxonomy-nav-chevron"
+								/>
 							</button>
 						</div>
 					{:else}
@@ -543,7 +619,7 @@ $effect(() => {
 							class="taxonomy-nav-item"
 							type="button"
 							aria-pressed={selectedName === entry.name}
-							onclick={() => selectEntry(entry.name)}
+							onclick={() => openEntry(entry.name)}
 						>
 							<span class="taxonomy-nav-name"
 								>{kind === "tag" ? `#${entry.name}` : entry.name}</span
@@ -559,6 +635,10 @@ $effect(() => {
 									</small>
 								{/if}
 							</span>
+							<Icon
+								icon="material-symbols:chevron-right-rounded"
+								class="taxonomy-nav-chevron"
+							/>
 						</button>
 					{/if}
 				{/each}
@@ -567,6 +647,35 @@ $effect(() => {
 	</aside>
 
 	<section class="taxonomy-results">
+		<header class="taxonomy-mobile-head">
+			<button
+				class="taxonomy-mobile-icon-btn"
+				type="button"
+				aria-label={i18n(I18nKey.paginationPrev)}
+				onclick={closeMobileDetail}
+			>
+				<Icon icon="material-symbols:chevron-left-rounded" />
+			</button>
+			<h1>
+				{isUncategorized
+					? i18n(I18nKey.taxonomyUncategorized)
+					: selectedName ||
+						i18n(
+							kind === "category" ? I18nKey.adminCategories : I18nKey.adminTags,
+						)}
+			</h1>
+			{#if selectedName && !isUncategorized}
+				<button
+					class="taxonomy-mobile-icon-btn"
+					type="button"
+					aria-label={i18n(I18nKey.taxonomyRename)}
+					aria-haspopup="dialog"
+					onclick={() => openEdit(selectedName)}
+				>
+					<Icon icon="material-symbols:edit-outline" />
+				</button>
+			{/if}
+		</header>
 		<header class="taxonomy-selection-heading">
 			<h2>
 				{isUncategorized
@@ -732,6 +841,45 @@ $effect(() => {
 							{/each}
 						</tbody>
 					</table>
+					{#if pagedPosts.length > 0}
+						<div class="taxonomy-post-cards">
+							{#each pagedPosts as post (post.slug)}
+								<a
+									class="taxonomy-post-card"
+									href={`/admin/posts/edit/${post.slug}/`}
+								>
+									<span class="taxonomy-post-card-body">
+										<span class="taxonomy-post-card-title">
+											{#if post.pinned}
+												<Icon
+													icon="material-symbols:keep"
+													class="taxonomy-post-card-pin"
+												/>
+											{/if}
+											{post.title || i18n(I18nKey.taxonomyUntitled)}
+										</span>
+										<span class="taxonomy-post-card-slug">{post.slug}</span>
+										<span class="taxonomy-post-card-meta">
+											<span
+												class="taxonomy-post-card-dot"
+												class:draft={post.draft}
+											></span>
+											{post.draft
+												? i18n(I18nKey.taxonomyDraftBadge)
+												: i18n(I18nKey.postPublished)}
+											{#if post.updated ?? post.published}
+												· {formatDate(post.updated ?? post.published)}
+											{/if}
+										</span>
+									</span>
+									<Icon
+										icon="material-symbols:chevron-right-rounded"
+										class="taxonomy-post-card-chevron"
+									/>
+								</a>
+							{/each}
+						</div>
+					{/if}
 					{#if visiblePosts.length === 0}
 						<div class="taxonomy-empty">
 							<Icon icon="material-symbols:menu-book" class="empty-icon" />
@@ -974,6 +1122,18 @@ $effect(() => {
 		min-height: 0;
 	}
 
+	.taxonomy-mobile-head,
+	.taxonomy-nav-summary,
+	.taxonomy-post-cards {
+		display: none;
+	}
+
+	:global(.taxonomy-nav-chevron),
+	:global(.taxonomy-post-card-chevron),
+	:global(.taxonomy-post-card-pin) {
+		display: none;
+	}
+
 	/* ── 左栏 ── */
 	.taxonomy-explorer {
 		display: flex;
@@ -1005,7 +1165,7 @@ $effect(() => {
 		background: transparent;
 		color: var(--content-meta);
 		font-family: inherit;
-		font-size: calc(13 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		cursor: pointer;
 		transition: background 0.15s ease, color 0.15s ease;
 	}
@@ -1038,7 +1198,7 @@ $effect(() => {
 		background: transparent;
 		color: var(--content-meta);
 		border-radius: 10px;
-		font-size: calc(14 * var(--tx-unit));
+		font-size: var(--admin-fs-body, 14px);
 		font-family: inherit;
 		cursor: pointer;
 		transition:
@@ -1064,7 +1224,7 @@ $effect(() => {
 
 	.taxonomy-nav-count {
 		text-align: right;
-		font-size: calc(12 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		font-variant-numeric: tabular-nums;
 		flex-shrink: 0;
@@ -1089,7 +1249,7 @@ $effect(() => {
 
 	.taxonomy-nav-empty {
 		padding: 20px 10px;
-		font-size: 13px;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1099,7 +1259,7 @@ $effect(() => {
 		align-items: center;
 		gap: 0.5rem;
 		padding: 2rem 0.5rem;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1126,7 +1286,7 @@ $effect(() => {
 
 	.taxonomy-selection-heading h2 {
 		margin: 0;
-		font-size: calc(24 * var(--tx-unit));
+		font-size: var(--admin-fs-page-dense, 21px);
 		font-weight: 600;
 		color: var(--deep-text);
 		overflow-wrap: anywhere;
@@ -1175,7 +1335,7 @@ $effect(() => {
 		margin-bottom: -1px;
 		background: transparent;
 		color: var(--content-meta);
-		font-size: calc(14 * var(--tx-unit));
+		font-size: var(--admin-fs-body, 14px);
 		font-family: inherit;
 		white-space: nowrap;
 		cursor: pointer;
@@ -1194,7 +1354,7 @@ $effect(() => {
 
 	.taxonomy-scope-hint {
 		margin: 12px 0 18px;
-		font-size: calc(12 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.6;
 		color: var(--content-meta);
 		flex-shrink: 0;
@@ -1238,7 +1398,7 @@ $effect(() => {
 		border: none;
 		background: transparent;
 		outline: none;
-		font-size: calc(14 * var(--tx-unit));
+		font-size: var(--admin-fs-body, 14px);
 		font-family: inherit;
 		color: var(--deep-text);
 	}
@@ -1278,7 +1438,7 @@ $effect(() => {
 		display: flex;
 		align-items: center;
 		gap: calc(10 * var(--tx-unit));
-		font-size: calc(13 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		white-space: nowrap;
 	}
@@ -1291,7 +1451,7 @@ $effect(() => {
 		color: var(--deep-text);
 		background: var(--admin-input-bg);
 		font-family: inherit;
-		font-size: calc(14 * var(--tx-unit));
+		font-size: var(--admin-fs-body, 14px);
 		cursor: pointer;
 		transition: background-color 0.15s, border-color 0.15s;
 	}
@@ -1355,7 +1515,7 @@ $effect(() => {
 		border-bottom: 1px solid var(--tx-rule);
 		background: var(--admin-panel-surface);
 		color: var(--content-meta);
-		font-size: calc(13 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		text-align: left;
 	}
@@ -1398,7 +1558,7 @@ $effect(() => {
 
 	.post-list-title-link strong {
 		display: block;
-		font-size: calc(14 * var(--tx-unit));
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		line-height: 1.5;
 		color: var(--deep-text);
@@ -1413,7 +1573,7 @@ $effect(() => {
 		display: block;
 		margin-top: 4px;
 		color: var(--content-meta);
-		font-size: calc(12 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1426,7 +1586,7 @@ $effect(() => {
 		display: inline-flex;
 		align-items: center;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: calc(11 * var(--tx-unit));
+		font-size: var(--admin-fs-data, 11px);
 		white-space: nowrap;
 	}
 
@@ -1439,7 +1599,7 @@ $effect(() => {
 	}
 
 	.post-list-date {
-		font-size: calc(12 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		font-variant-numeric: tabular-nums;
 		color: var(--content-meta);
 		white-space: nowrap;
@@ -1449,7 +1609,7 @@ $effect(() => {
 		display: flex;
 		align-items: center;
 		gap: calc(17 * var(--tx-unit));
-		font-size: calc(13 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--primary);
 	}
 
@@ -1473,7 +1633,7 @@ $effect(() => {
 		min-height: calc(48 * var(--tx-unit));
 		border-top: 1px solid var(--tx-rule);
 		padding-top: 12px;
-		font-size: calc(13 * var(--tx-unit));
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1491,7 +1651,7 @@ $effect(() => {
 		align-items: center;
 		justify-content: center;
 		gap: 14px;
-		font-size: 14px;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 		line-height: 1.7;
 		text-align: center;
@@ -1552,14 +1712,14 @@ $effect(() => {
 
 	.modal-desc {
 		margin: 0 0 1.25rem;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		line-height: 1.7;
 		color: var(--content-meta);
 	}
 
 	.modal-hint {
 		margin: -0.75rem 0 1.25rem;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		opacity: 0.8;
 	}
@@ -1569,13 +1729,13 @@ $effect(() => {
 		flex-direction: column;
 		gap: 0.5rem;
 		margin-bottom: 1.25rem;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 	}
 
 	.modal-error {
 		margin: 0 0 0.75rem;
-		font-size: var(--admin-fs-meta, 0.8125rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--destructive);
 	}
 
@@ -1590,34 +1750,394 @@ $effect(() => {
 		margin-left: -1rem;
 	}
 
-	@media (max-width: 900px) {
+	/* 详情页隐藏全局顶栏，由组件自己的返回顶栏取代（与设置字段页同构） */
+	:global(.admin-layout:has(.taxonomy-browser.mobile-detail)) {
+		--admin-viewport-h: 100vh;
+		--admin-viewport-h: 100dvh;
+	}
+
+	:global(.admin-layout:has(.taxonomy-browser.mobile-detail) .mobile-topbar) {
+		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		:global(.admin-layout:has(.taxonomy-browser.mobile-detail) .admin-page-body) {
+			padding-top: 0;
+			padding-bottom: 0;
+			gap: 0;
+			overflow: hidden;
+		}
+
 		.taxonomy-browser {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto minmax(0, 1fr);
+			display: flex;
+			flex-direction: column;
+			gap: 0;
+			min-width: 0;
+			min-height: 0;
+		}
+
+		.taxonomy-browser:not(.mobile-detail) .taxonomy-results {
+			display: none;
+		}
+
+		.taxonomy-browser.mobile-detail .taxonomy-explorer {
+			display: none;
 		}
 
 		.taxonomy-explorer {
+			flex: 1;
 			border-right: none;
-			border-bottom: 1px solid var(--tx-rule);
 			padding-right: 0;
-			padding-bottom: calc(12 * var(--tx-unit));
-			max-height: 200px;
 		}
 
-		/* 手机宽度下四列硬压会把「操作」列挤成一条缝，按钮点不中。
-		   给表格一个下限宽度（34rem ≈ 544px），超出部分由
-		   .taxonomy-post-scroll 的 overflow:auto 横向滚动承担——
-		   要么滚动，要么无法操作，滚动是更合理的那一个。 */
-		.post-list-table {
-			min-width: 34rem;
+		/* ── 列表页 ── */
+		/* 分类 / 标签是同一层级的页面切换：手机端采用 Primary tabs 样式 */
+		.taxonomy-mode-tabs {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 0;
+			margin: 0 calc(-1 * var(--admin-gutter, 16px));
+			padding: 0 var(--admin-gutter, 16px);
+			border-bottom: 1px solid var(--line-divider);
+			border-radius: 0;
+			background: transparent;
 		}
-	}
 
-	/* 手机触控：44px 下限。本组件用 --tx-unit=1px 的像素体系，
-	   32px 的模式 tab 和 34px 的行内操作在手机上都低于 MD3 触控下限 */
-	@media (max-width: 768px) {
 		.taxonomy-mode-tabs button {
+			position: relative;
+			min-height: 48px;
+			border-radius: 0;
+			font-size: var(--admin-fs-body, 14px);
+			font-weight: 500;
+		}
+
+		.taxonomy-mode-tabs button[aria-pressed="true"] {
+			background: transparent;
+			color: var(--primary);
+			font-weight: 600;
+			box-shadow: none;
+		}
+
+		.taxonomy-mode-tabs button[aria-pressed="true"]::after {
+			content: "";
+			position: absolute;
+			left: 0;
+			right: 0;
+			bottom: -1px;
+			height: 3px;
+			border-radius: 3px 3px 0 0;
+			background: var(--primary);
+		}
+
+		.taxonomy-search {
 			min-height: 44px;
+		}
+
+		.taxonomy-nav-search {
+			margin-top: 16px;
+			margin-bottom: 0;
+		}
+
+		.taxonomy-nav-summary {
+			display: block;
+			margin: 16px 0 8px;
+			font-size: var(--admin-fs-data, 11px);
+			font-weight: 500;
+			letter-spacing: 0.04em;
+			color: var(--content-meta);
+		}
+
+		.taxonomy-nav-scroll {
+			flex: 0 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-gutter: auto;
+			padding: 0;
+			margin: 0;
+			border-radius: var(--radius-large, 14px);
+			background: var(--admin-panel-surface);
+		}
+
+		.taxonomy-nav-item {
+			gap: 12px;
+			min-height: 52px;
+			padding: 8px 12px;
+			border-radius: 0;
+			color: var(--deep-text);
+			font-size: var(--admin-fs-body, 14px);
+			font-weight: 500;
+		}
+
+		.taxonomy-nav-item:hover,
+		.taxonomy-nav-item[aria-pressed="true"]:hover {
+			background: var(--admin-panel-surface-hover);
+		}
+
+		.taxonomy-nav-item:active,
+		.taxonomy-nav-item[aria-pressed="true"]:active {
+			background: var(--admin-panel-surface-active);
+		}
+
+		.taxonomy-nav-item[aria-pressed="true"] {
+			background: transparent;
+			color: var(--deep-text);
+			font-weight: 500;
+		}
+
+		.taxonomy-nav-item[aria-pressed="true"] .taxonomy-nav-count {
+			color: var(--content-meta);
+		}
+
+		.taxonomy-nav-count {
+			font-size: 13px;
+		}
+
+		.taxonomy-nav-count small {
+			display: inline;
+			margin: 0 0 0 4px;
+			font-size: var(--admin-fs-data, 11px);
+		}
+
+		:global(.taxonomy-nav-chevron) {
+			display: inline-flex;
+			flex-shrink: 0;
+			font-size: 20px;
+			color: var(--content-meta);
+		}
+
+		.taxonomy-uncategorized {
+			margin-top: 0;
+			padding-top: 0;
+			border-top: none;
+		}
+
+		/* ── 详情页 ── */
+		.taxonomy-results {
+			flex: 1;
+		}
+
+		.taxonomy-mobile-head {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			height: 56px;
+			min-height: 56px;
+			margin: 0 calc(-1 * var(--admin-gutter, 16px)) 12px;
+			padding: 10px var(--admin-gutter, 16px);
+			border-bottom: 1px solid var(--line-divider);
+			background: var(--card-bg);
+			flex-shrink: 0;
+		}
+
+		.taxonomy-mobile-head h1 {
+			flex: 1;
+			min-width: 0;
+			margin: 0;
+			font-size: var(--admin-fs-item, 17px);
+			font-weight: 600;
+			line-height: 1.4;
+			color: var(--deep-text);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.taxonomy-mobile-icon-btn {
+			display: grid;
+			place-items: center;
+			width: 44px;
+			height: 44px;
+			margin-left: -10px;
+			padding: 0;
+			border: none;
+			border-radius: 8px;
+			background: none;
+			color: var(--deep-text);
+			flex-shrink: 0;
+			cursor: pointer;
+		}
+
+		.taxonomy-mobile-icon-btn:last-child {
+			margin-right: -10px;
+			margin-left: 0;
+		}
+
+		.taxonomy-mobile-icon-btn :global(.inline-icon) {
+			font-size: 24px;
+		}
+
+		.taxonomy-selection-heading {
+			display: none;
+		}
+
+		.taxonomy-scope-tabs {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 4px;
+			padding: 4px;
+			border-bottom: none;
+			border-radius: 12px;
+			background: var(--admin-panel-surface);
+		}
+
+		.taxonomy-scope-tabs button {
+			justify-content: center;
+			min-height: 40px;
+			padding: 0 8px;
+			border-bottom: none;
+			margin-bottom: 0;
+			border-radius: 9px;
+			font-weight: 500;
+		}
+
+		.taxonomy-scope-tabs button[aria-pressed="true"] {
+			background: var(--card-bg);
+			color: var(--primary);
+			font-weight: 600;
+			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+		}
+
+		.taxonomy-scope-hint {
+			margin: 8px 0 0;
+		}
+
+		.taxonomy-post-controls {
+			justify-content: flex-start;
+			gap: 8px;
+			margin: 12px 0 0;
+		}
+
+		.taxonomy-post-controls > .taxonomy-search {
+			flex: 1;
+			width: auto;
+			min-width: 0;
+			min-height: 44px;
+		}
+
+		.taxonomy-sort {
+			gap: 0;
+		}
+
+		.taxonomy-sort > span {
+			display: none;
+		}
+
+		.taxonomy-sort-trigger {
+			min-height: 44px;
+			max-width: 128px;
+			padding: 0 10px;
+			font-size: var(--admin-fs-meta, 12px);
+			font-weight: 500;
+		}
+
+		.taxonomy-post-scroll {
+			margin-top: 12px;
+			margin-inline: 0;
+			padding: 0;
+			scrollbar-gutter: auto;
+			overflow-y: auto;
+		}
+
+		.post-list-table {
+			display: none;
+		}
+
+		.taxonomy-post-cards {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.taxonomy-post-card {
+			display: flex;
+			align-items: flex-start;
+			gap: 10px;
+			padding: 12px 4px;
+			color: var(--deep-text);
+			text-decoration: none;
+			transition: background-color 150ms;
+		}
+
+		.taxonomy-post-card + .taxonomy-post-card {
+			border-top: 1px solid var(--line-divider);
+		}
+
+		.taxonomy-post-card:active {
+			background: var(--admin-panel-surface-active);
+		}
+
+		.taxonomy-post-card-body {
+			flex: 1;
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+
+		.taxonomy-post-card-title {
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			font-size: var(--admin-fs-body, 14px);
+			font-weight: 500;
+			line-height: 1.45;
+			color: var(--deep-text);
+		}
+
+		:global(.taxonomy-post-card-pin) {
+			display: inline-block;
+			margin-right: 4px;
+			font-size: 14px;
+			color: var(--primary);
+			vertical-align: -1px;
+		}
+
+		.taxonomy-post-card-slug {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: var(--admin-fs-meta, 12px);
+			line-height: 1.4;
+			color: var(--content-meta);
+		}
+
+		.taxonomy-post-card-meta {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-top: 2px;
+			font-size: var(--admin-fs-meta, 12px);
+			line-height: 1.4;
+			color: var(--content-meta);
+		}
+
+		.taxonomy-post-card-dot {
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			background: var(--primary);
+			flex-shrink: 0;
+		}
+
+		.taxonomy-post-card-dot.draft {
+			background: rgba(0, 0, 0, 0.35);
+		}
+
+		:global(.taxonomy-post-card-chevron) {
+			display: inline-flex;
+			margin-top: 2px;
+			flex-shrink: 0;
+			font-size: 20px;
+			color: var(--content-meta);
+		}
+
+		.taxonomy-post-footer {
+			justify-content: center;
+			min-height: 0;
+			padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+			border-top: none;
+			text-align: center;
 		}
 
 		.taxonomy-context-action {

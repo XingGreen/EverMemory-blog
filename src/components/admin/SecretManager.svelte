@@ -1160,7 +1160,7 @@ function answerConfirm(ok: boolean) {
 		border-radius: var(--radius-md, 0.375rem);
 		background: transparent;
 		color: var(--content-meta);
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -1236,7 +1236,7 @@ function answerConfirm(ok: boolean) {
 		align-items: center;
 		gap: 0.75rem;
 		padding: 1rem 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1253,7 +1253,7 @@ function answerConfirm(ok: boolean) {
 		padding: 0.5rem 0.75rem;
 		border-radius: 10px;
 		background: var(--admin-panel-surface);
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--deep-text);
 	}
 
@@ -1270,7 +1270,7 @@ function answerConfirm(ok: boolean) {
 		height: 1rem;
 		flex-shrink: 0;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 	}
 
 	.note-mark.ok {
@@ -1314,14 +1314,14 @@ function answerConfirm(ok: boolean) {
 
 	.opt-head h3 {
 		margin: 0;
-		font-size: var(--admin-fs-item, 1.0625rem);
-		font-weight: 650;
+		font-size: var(--admin-fs-item, 17px);
+		font-weight: 600;
 		letter-spacing: 0.01em;
 		color: var(--deep-text);
 	}
 
 	.opt-head .opt-state {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1372,8 +1372,8 @@ function answerConfirm(ok: boolean) {
 
 	.shead h3 {
 		margin: 0;
-		font-size: var(--admin-fs-item, 1.0625rem);
-		font-weight: 650;
+		font-size: var(--admin-fs-item, 17px);
+		font-weight: 600;
 		letter-spacing: 0.01em;
 		color: var(--deep-text);
 	}
@@ -1382,7 +1382,7 @@ function answerConfirm(ok: boolean) {
 	.sdesc {
 		margin: 0.25rem 0 0;
 		max-width: 62ch;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.55;
 		color: var(--content-meta);
 		text-wrap: pretty;
@@ -1396,7 +1396,7 @@ function answerConfirm(ok: boolean) {
 
 	.state .word {
 		display: block;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 500;
 		color: var(--content-meta);
 		white-space: nowrap;
@@ -1406,7 +1406,7 @@ function answerConfirm(ok: boolean) {
 		display: block;
 		margin-top: 2px;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}
@@ -1459,7 +1459,7 @@ function answerConfirm(ok: boolean) {
 		margin-left: auto;
 		flex: none;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--primary);
 	}
 
@@ -1496,7 +1496,7 @@ function answerConfirm(ok: boolean) {
 	}
 
 	.prow .name {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -1504,7 +1504,7 @@ function answerConfirm(ok: boolean) {
 	/* 「我该怎么做」：一句指令，不是说明文。行高放宽到 1.55 便于扫读 */
 	.prow .how {
 		margin: 0.1875rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.55;
 		color: var(--content-meta);
 		text-wrap: pretty;
@@ -1546,7 +1546,7 @@ function answerConfirm(ok: boolean) {
 
 	.summary .word {
 		margin-right: auto;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -1601,7 +1601,7 @@ function answerConfirm(ok: boolean) {
 		border: none;
 		background: none;
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--primary);
 		text-decoration: none;
@@ -1628,7 +1628,7 @@ function answerConfirm(ok: boolean) {
 		max-width: 40rem;
 		margin: 0.375rem 0 0;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.6;
 		color: var(--content-meta);
 	}
@@ -1675,7 +1675,7 @@ function answerConfirm(ok: boolean) {
 
 	.other-hint {
 		margin: 0.5rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 	}
 
@@ -1684,12 +1684,12 @@ function answerConfirm(ok: boolean) {
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.25rem 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.leak-badge {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 	}
 
@@ -1741,7 +1741,7 @@ function answerConfirm(ok: boolean) {
 	}
 
 	.dialog-head .name {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
@@ -1757,7 +1757,7 @@ function answerConfirm(ok: boolean) {
 		border-radius: 7px;
 		background: none;
 		font: inherit;
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		cursor: pointer;
 	}
@@ -1774,7 +1774,7 @@ function answerConfirm(ok: boolean) {
 		padding: 0.875rem 1rem;
 		overflow: auto;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.65;
 		color: var(--deep-text);
 		white-space: pre-wrap;
@@ -1787,7 +1787,7 @@ function answerConfirm(ok: boolean) {
 		gap: 0.75rem;
 		padding: 0.625rem 1rem;
 		border-top: 1px solid var(--line-divider);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 	}
 
 	/* 窄屏：说明收到控件上方，未保存标记退到同一行右侧 */

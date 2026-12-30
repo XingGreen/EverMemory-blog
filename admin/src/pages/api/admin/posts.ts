@@ -1,12 +1,10 @@
-import { getCollection } from "astro:content";
-import fs from "node:fs";
-import path from "node:path";
 import type { AdminPostSummary } from "@/types/adminApi";
 import { requireAuth } from "@/utils/auth";
 import { listStoredDrafts } from "@/utils/post-draft-store";
 import { normalizeSlug, slugFromPath } from "@/utils/post-slug";
 import { getStorageProvider } from "@/utils/providers/registry";
 import { countWords, stripFrontmatter } from "@/utils/reading-stats";
+import { getPostContentSource, listRuntimePosts } from "@/utils/runtime-posts";
 
 export const prerender = false;
 
@@ -142,7 +140,7 @@ export async function GET({ request }) {
 
 	try {
 		const [posts, remoteSlugs] = await Promise.all([
-			getCollection("posts"),
+			listRuntimePosts(),
 			wantSync ? getRemoteSlugs() : Promise.resolve(null),
 		]);
 		const localSlugs = new Set(posts.map((post) => normalizeSlug(post.id)));
@@ -154,7 +152,7 @@ export async function GET({ request }) {
 			author: post.data.author || "",
 			category: post.data.category || "",
 			tags: post.data.tags || [],
-			published: post.data.published.toISOString(),
+			published: (post.data.published ?? new Date(0)).toISOString(),
 			updated: post.data.updated?.toISOString() || null,
 			draft: post.data.draft || false,
 			description: post.data.description || "",
@@ -167,7 +165,7 @@ export async function GET({ request }) {
 			   在列表里冒充 .md，保存时还会把它写成 .md。 */
 			words: countWords(post.body ?? ""),
 			lang: post.data.lang || "",
-			filePath: `src/content/posts/${(post.filePath ?? `${post.id}.md`).replace(/^.*content\/posts\//, "")}`,
+			filePath: post.filePath,
 			/* 由下方远端比对填充；远端不可用时保持 null，前端不显示徽章 */
 			syncState: null as "deployed" | "not-on-github" | null,
 		}));
@@ -223,11 +221,7 @@ export async function GET({ request }) {
 
 		/* 内容源（读取侧）：本地源码目录在，说明这批文章是从磁盘读的；
 		   只读部署（Vercel / Workers）没有源码树，只能回源 GitHub。 */
-		const source = fs.existsSync(
-			path.resolve(process.cwd(), "src/content/posts"),
-		)
-			? "local"
-			: "github";
+		const source = getPostContentSource();
 
 		return new Response(
 			JSON.stringify({ success: true, posts: postsData, source }),

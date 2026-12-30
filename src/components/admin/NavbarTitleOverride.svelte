@@ -75,7 +75,7 @@ function followSiteTitle() {
 	}
 
 	.nav-title-hint {
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.5;
 		color: var(--content-meta);
 	}

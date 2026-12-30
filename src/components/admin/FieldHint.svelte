@@ -61,7 +61,7 @@ function toggle(event: MouseEvent) {
 <style>
 	.field-hint {
 		margin: 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 400;
 		line-height: 1.45;
 		color: var(--content-meta);
@@ -85,7 +85,7 @@ function toggle(event: MouseEvent) {
 		/* 浅色下 --primary(2.73:1) 达不到小字 4.5:1，--btn-content 实测约 4.95:1 */
 		color: var(--btn-content);
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.45;
 		cursor: pointer;
 	}

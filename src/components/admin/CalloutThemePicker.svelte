@@ -95,7 +95,7 @@ let {
 		background: var(--card-bg);
 		color: var(--deep-text);
 		font: inherit;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -128,7 +128,7 @@ let {
 
 	.ct-callout {
 		width: 100%;
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.45;
 	}
 
@@ -140,7 +140,7 @@ let {
 
 	.ct-icon {
 		flex: none;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.ct-body {
@@ -199,7 +199,7 @@ let {
 	}
 	.ct-paper[data-ct-theme="docusaurus"] .ct-title {
 		color: rgb(71 71 72);
-		font-weight: 700;
+		font-weight: 600;
 	}
 
 	.ct-meta {
@@ -210,13 +210,13 @@ let {
 	}
 
 	.ct-name {
-		font-size: 0.75rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.ct-desc {
-		font-size: 0.6875rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--content-meta);
 		white-space: nowrap;
 		overflow: hidden;
@@ -235,7 +235,7 @@ let {
 		border-radius: 999px;
 		background: var(--primary);
 		color: var(--primary-foreground, #fff);
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		pointer-events: none;
 	}
 

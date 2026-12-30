@@ -11,12 +11,12 @@
  * 这里是「目录级」操作，供媒体库页使用。职责不重叠。
  */
 
-import { getCollection } from "astro:content";
 import fs from "node:fs";
 import path from "node:path";
 import { requireAuth } from "@/utils/auth";
 import { IS_PROD_BUILD } from "@/utils/env";
 import { imageSize } from "@/utils/image-size";
+import { listRuntimePosts } from "@/utils/runtime-posts";
 
 export const prerender = false;
 
@@ -105,16 +105,16 @@ function resolveInRoot(root: RootKey, name: string): string | null {
  */
 async function buildUsageMap(): Promise<Map<string, string[]>> {
 	const usage = new Map<string, string[]>();
-	let posts: Awaited<ReturnType<typeof getCollection<"posts">>>;
+	let posts: Awaited<ReturnType<typeof listRuntimePosts>>;
 	try {
-		posts = await getCollection("posts");
+		posts = await listRuntimePosts();
 	} catch {
-		// 内容集合不可用（例如纯 API 运行环境）时退化为「全部未引用」
+		// 读取文章失败时退化为「全部未引用」
 		return usage;
 	}
 
 	for (const post of posts) {
-		const title = post.data.title ?? post.id;
+		const title = post.data.title || post.id;
 		const haystack = `${post.body ?? ""}\n${post.data.image ?? ""}`;
 		for (const match of haystack.matchAll(
 			/[\w.-]+\.(?:avif|webp|png|jpe?g|gif|svg)/gi,

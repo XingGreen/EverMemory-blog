@@ -722,6 +722,7 @@ export const zh_TW: Translation = {
 	[Key.postGroupEarlier]: "更早",
 	[Key.postSyncSummary]: "有 {count} 篇未同步到 GitHub",
 	[Key.postFootSyncLedger]: "上次同步 {time} · 遠端 {count} 篇",
+	[Key.postFootSyncLedgerShort]: "上次同步 {time}",
 	[Key.adminSyncLastAt]: "上次同步於 {time}",
 	[Key.adminSyncRemoteTotal]: "遠端倉庫現有 {count} 篇文章",
 
@@ -851,6 +852,10 @@ export const zh_TW: Translation = {
 	[Key.configSectionNav]: "本頁章節",
 	[Key.configDiffRemoved]: "移除該行",
 	[Key.configDiffMasked]: "值已替換（不回顯）",
+	[Key.configDirtyList]: "髒列表",
+	[Key.configDirtyCount]: "{count} 個改動",
+	[Key.configDiscardConfirmBody]:
+		"將放棄 {count} 項未儲存的改動，此操作無法復原。",
 	[Key.configSecBasics]: "基礎資訊",
 	[Key.configSecTheme]: "主題與外觀",
 	[Key.configSecArticles]: "文章與列表",

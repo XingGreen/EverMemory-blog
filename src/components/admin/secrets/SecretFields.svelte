@@ -304,7 +304,7 @@ let uploadError = $state("");
 		margin-left: auto;
 		flex: none;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--primary);
 	}
 
@@ -338,14 +338,14 @@ let uploadError = $state("");
 	}
 
 	.prow .name {
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		font-weight: 600;
 		color: var(--deep-text);
 	}
 
 	.prow .how {
 		margin: 0.1875rem 0 0;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		line-height: 1.55;
 		color: var(--content-meta);
 		text-wrap: pretty;
@@ -383,7 +383,7 @@ let uploadError = $state("");
 
 	.summary .word {
 		margin-right: auto;
-		font-size: var(--admin-fs-body, 0.875rem);
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -438,7 +438,7 @@ let uploadError = $state("");
 		border: none;
 		background: none;
 		font: inherit;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		color: var(--primary);
 		white-space: nowrap;
@@ -464,7 +464,7 @@ let uploadError = $state("");
 		max-width: 40rem;
 		margin: 0.375rem 0 0;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: var(--admin-fs-data, 0.6875rem);
+		font-size: var(--admin-fs-data, 11px);
 		line-height: 1.6;
 		color: var(--content-meta);
 	}
@@ -492,7 +492,7 @@ let uploadError = $state("");
 		padding: 0 0.75rem;
 		border: 1px solid var(--input-border);
 		border-radius: 999px;
-		font-size: var(--admin-fs-meta, 0.75rem);
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--content-meta);
 		cursor: pointer;
 		transition: color 0.15s, border-color 0.15s;

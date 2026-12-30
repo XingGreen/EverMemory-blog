@@ -20,16 +20,21 @@
   --warning: #d97706;
   --info: oklch(0.62 0.13 245);
 
-  /* 后台设计系统（docs/ADMIN_UI.md）：字号五级、间距六档。
-     组件只引用这些 token，不另立数值——第六个字号就是分歧的起点。 */
+  /* 后台设计系统（docs/ADMIN_UI.md）：字号五级、字重三档、间距六档。
+     组件只引用这些 token，不另立数值——第六个字号就是分歧的起点。
+     字号用 px 而非 rem：<md 断点根字号会降到 14px（Layout.astro），
+     rem 字号会跟着缩水，正文只剩 12.25px、数据只剩 9.6px。 */
   --admin-gutter: 1.5rem;
   --admin-block-gap: 1.5rem;
-  --admin-fs-page: 1.75rem;
-  --admin-fs-page-dense: 1.3125rem;
-  --admin-fs-item: 1.0625rem;
-  --admin-fs-body: 0.875rem;
-  --admin-fs-meta: 0.75rem;
-  --admin-fs-data: 0.6875rem;
+  --admin-fs-page: 28px;
+  --admin-fs-page-dense: 21px;
+  --admin-fs-item: 17px;
+  --admin-fs-body: 14px;
+  --admin-fs-meta: 12px;
+  --admin-fs-data: 11px;
+  --admin-fw-regular: 400;
+  --admin-fw-medium: 500;
+  --admin-fw-strong: 600;
 
   /* 圆角形状：连续曲线（squircle）。
      corner-shape 是 CSS Borders Level 4 的属性，Chrome/Edge 139+ 原生支持，
@@ -351,7 +356,7 @@
 
 .ui-modal-title {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--admin-fs-item, 17px);
   font-weight: 600;
   color: var(--deep-text);
 }
@@ -481,4 +486,67 @@ html.theme-switching *::after {
 [data-admin-card-border="off"] .card-base-transparent {
   border: none;
   box-shadow: none;
+}
+
+/* ── 手机端切页 Cover Transition ──
+   新页面从右侧滑入盖住旧页面，旧页面保持原位（View Transitions API 快照）。
+   只在 AdminDashboard 导航时给 html 挂上 admin-page-cover，桌面端与
+   不支持 View Transitions 的浏览器不生效。 */
+@media (max-width: 1023px) {
+  html.admin-page-cover::view-transition-group(root),
+  html.admin-page-cover::view-transition-old(root),
+  html.admin-page-cover::view-transition-new(root) {
+    animation-duration: var(--admin-cover-duration, 220ms);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+  }
+
+  /* 前进：新页面从右侧滑入盖住旧页面 */
+  html.admin-page-cover:not(.admin-page-cover-back)::view-transition-old(root) {
+    animation: none;
+    z-index: 1;
+  }
+
+  html.admin-page-cover:not(.admin-page-cover-back)::view-transition-new(root) {
+    animation-name: admin-cover-in;
+    z-index: 2;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+  }
+
+  /* 返回（Predictive Back）：当前页向右滑出，露出上一页 */
+  html.admin-page-cover-back::view-transition-old(root) {
+    animation-name: admin-cover-out;
+    z-index: 2;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+  }
+
+  html.admin-page-cover-back::view-transition-new(root) {
+    animation: none;
+    z-index: 1;
+  }
+
+  @keyframes admin-cover-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes admin-cover-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.admin-page-cover::view-transition-old(root),
+  html.admin-page-cover::view-transition-new(root) {
+    animation: none;
+  }
 }

@@ -135,7 +135,7 @@ function handleConfirm() {
 	}
 
 	.confirm-instructions p {
-		font-size: 0.875rem;
+		font-size: var(--admin-fs-body, 14px);
 		color: var(--content-meta);
 	}
 
@@ -143,7 +143,7 @@ function handleConfirm() {
 		padding: 0.5rem 0.75rem;
 		background: var(--btn-regular-bg);
 		border-radius: var(--radius-sm);
-		font-size: 0.8rem;
+		font-size: var(--admin-fs-data, 11px);
 		color: var(--destructive);
 		font-family: "Monaco", "Consolas", monospace;
 		word-break: break-all;
@@ -181,12 +181,12 @@ function handleConfirm() {
 
 	.hint-text {
 		color: var(--warning);
-		font-size: 0.8rem;
+		font-size: var(--admin-fs-meta, 12px);
 	}
 
 	.success-text {
 		color: var(--success);
-		font-size: 0.8rem;
+		font-size: var(--admin-fs-meta, 12px);
 		font-weight: 500;
 		display: flex;
 		align-items: center;

@@ -180,7 +180,7 @@ $effect(() => {
 	}
 
 	.turnstile-error {
-		font-size: 0.8rem;
+		font-size: var(--admin-fs-meta, 12px);
 		color: var(--danger-text, #d93025);
 		text-align: center;
 	}
