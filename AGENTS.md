@@ -54,6 +54,10 @@ boundaries are not negotiable.
    and revert commits must not be used to "clean up" work that already ran and
    verified — including your own. Only a change that genuinely does not work is
    reverted (rule 8), and that is reported before it happens.
+10. **Review prompts before landing them.** Evaluate whether a change to prompts,
+    instructions or specs is correct and propose alternatives first; only
+    proceed after the review passes. When the owner insists, execute it and
+    record the override.
 
 ## Execution order
 
@@ -144,7 +148,7 @@ boundary (`prefers-reduced-motion`, `@media print`), or a documented
 compatibility layer for an external contract. Never use it to repair a broken
 selector, win a specificity fight inside one owner's own template and styles,
 or stack `!important` against `!important` — refactor the boundary instead.
-Every use carries an adjacent Chinese comment naming who owns the overridden
+Every use carries an adjacent English comment naming who owns the overridden
 declaration and who owns the final value. Existing occurrences are
 grandfathered: constrain new code, do not sweep the old ones. Full policy in
 [`rules/project-rules.md`](./rules/project-rules.md) §6.
@@ -262,13 +266,18 @@ translate only. Keep `todo.md` (local-only) for outstanding work: tick an item
 with its commit hash, then move the entry to `todo-done.md` (local archive) —
 `todo.md` never accumulates shipped work.
 
+Write only certain, universal content into repository docs: no unverified facts,
+internal team assumptions, or placeholders.
+
 ### Language
 
-Documentation, code comments, and commit messages are written in Chinese by
-default. Code identifiers, commands, file paths, and third-party proper nouns
-keep their original form. User-facing copy goes through `src/i18n/` strings.
-Migrate existing English documents only when a task touches them; no mass
-rewrites.
+Documentation, prompts, code comments, and commit messages committed to this
+repository are English, so any contributor — including non-Chinese speakers
+using AI — can read and work with them. Code identifiers, commands, file paths,
+and third-party proper nouns keep their original form. AI replies follow the
+user's language. User-facing copy goes through `src/i18n/` strings. Local-only
+notes (`todo.md`, memory files) may stay in Chinese. Migrate existing
+non-English documents only when a task touches them; no mass rewrites.
 
 ## Task → required reading
 
