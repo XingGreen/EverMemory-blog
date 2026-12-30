@@ -1822,4 +1822,17 @@ function answerConfirm(ok: boolean) {
 		}
 
 	}
+
+	/* Touch: raise group nav items and inline text buttons to a 44×44 hit area. */
+	@media (max-width: 640px), (pointer: coarse) {
+		.secrets-nav-item {
+			min-height: 44px;
+		}
+
+		.link {
+			justify-content: center;
+			min-width: 44px;
+			min-height: 44px;
+		}
+	}
 </style>

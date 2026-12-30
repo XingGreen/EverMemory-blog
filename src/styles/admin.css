@@ -252,6 +252,19 @@
   .admin-shell .c-site a {
     min-height: 44px;
   }
+
+  /* Inputs and search fields: at the 14px root font, 2.625rem is only
+     36.75px; raise them to 44px on touch. Scoped to the admin shell so the
+     shared ui-base rules used by the public site stay untouched. */
+  .admin-shell .ui-input {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .admin-shell .ui-search > input {
+    height: 100%;
+    min-height: 44px;
+  }
 }
 
 /* ── 多行输入框统一约束 ──

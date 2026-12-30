@@ -2597,7 +2597,10 @@ $effect(() => {
 		}
 
 		.footer-reset {
-			padding: 4px 0;
+			/* Touch target: raise the footer text button to 44px high to avoid
+			   accidental taps at the bottom of the list. */
+			min-height: 44px;
+			padding: 4px 8px;
 			font-size: 12px;
 			color: var(--deep-text);
 		}

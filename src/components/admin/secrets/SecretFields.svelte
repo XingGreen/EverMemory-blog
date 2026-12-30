@@ -515,4 +515,18 @@ let uploadError = $state("");
 			gap: 1rem;
 		}
 	}
+
+	/* Touch: raise configured/generated rows and inline text buttons to a
+	   44×44 hit area. */
+	@media (max-width: 640px), (pointer: coarse) {
+		.summary {
+			min-height: 44px;
+		}
+
+		.link {
+			justify-content: center;
+			min-width: 44px;
+			min-height: 44px;
+		}
+	}
 </style>

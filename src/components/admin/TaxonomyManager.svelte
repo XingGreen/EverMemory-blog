@@ -2145,4 +2145,16 @@ $effect(() => {
 			height: 44px;
 		}
 	}
+
+	/* Touch: raise the taxonomy search input hit area to 44px (at the 14px
+	   root font the input is only 24px high). */
+	@media (max-width: 640px), (pointer: coarse) {
+		.taxonomy-search {
+			min-height: 44px;
+		}
+
+		.taxonomy-search input {
+			min-height: 44px;
+		}
+	}
 </style>

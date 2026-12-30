@@ -503,7 +503,7 @@ $effect(() => {
 						     折叠时在年份后显示「N 条版本记录」，展开时显示箭头 -->
 						<button
 							type="button"
-							class="group/yr flex w-full items-center gap-2 rounded-lg py-2 transition-colors
+							class="group/yr flex min-h-[44px] w-full items-center gap-2 rounded-lg py-2 transition-colors
 							       hover:bg-(--btn-plain-bg-hover)"
 							onclick={() => toggleYear(group.year)}
 							aria-expanded={!collapsedYears.has(group.year)}

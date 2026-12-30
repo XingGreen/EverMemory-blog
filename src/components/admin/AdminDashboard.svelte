@@ -6158,6 +6158,19 @@ function formatDate(dateStr: string | null): string {
 			border-radius: inherit;
 		}
 
+		/* Icon-only buttons (36×36 or 40×40): also expand 4px horizontally
+		   so the hit area reaches at least 44×44. */
+		.admin-layout :global(.ui-btn:has(> .inline-icon:only-child)::after) {
+			inset: -4px;
+		}
+
+		/* Filter button: on narrow screens the text label is hidden visually
+		   but its span stays in the DOM, so :only-child does not match; expand
+		   its hit area horizontally here. */
+		.admin-layout :global(.header-filter::after) {
+			inset: -4px;
+		}
+
 		/* 搜索框窄屏全宽（设置索引页头内自动换行） */
 		.search-box {
 			max-width: none;
@@ -6201,6 +6214,9 @@ function formatDate(dateStr: string | null): string {
 		.welcome-btn.primary {
 			width: 100%;
 			justify-content: center;
+			/* The primary CTA is not a .ui-btn, so it gets no pseudo-element
+			   hit area; raise it to 44px directly. */
+			min-height: 44px;
 		}
 
 		/* 统计卡：单列会埋没首屏——手机上保持两列，

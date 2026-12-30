@@ -1299,4 +1299,17 @@ function updateActiveSection() {
 			grid-column: 1;
 		}
 	}
+
+	/* Touch: raise the rail search input hit area to 44px (at the 14px root
+	   font the input itself is only 24px high). */
+	@media (max-width: 640px), (pointer: coarse) {
+		.settings-rail-search {
+			min-height: 44px;
+			padding-block: 0;
+		}
+
+		.settings-rail-search input {
+			min-height: 44px;
+		}
+	}
 </style>

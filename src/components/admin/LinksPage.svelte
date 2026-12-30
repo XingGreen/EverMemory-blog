@@ -1213,4 +1213,11 @@ $effect(() => {
 			grid-column: 1 / -1;
 		}
 	}
+
+	/* Touch: raise the in-page tabs to 44px high. */
+	@media (max-width: 640px), (pointer: coarse) {
+		.page-tab {
+			min-height: 44px;
+		}
+	}
 </style>
