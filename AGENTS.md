@@ -144,7 +144,7 @@ boundary (`prefers-reduced-motion`, `@media print`), or a documented
 compatibility layer for an external contract. Never use it to repair a broken
 selector, win a specificity fight inside one owner's own template and styles,
 or stack `!important` against `!important` — refactor the boundary instead.
-Every use carries an adjacent English comment naming who owns the overridden
+Every use carries an adjacent Chinese comment naming who owns the overridden
 declaration and who owns the final value. Existing occurrences are
 grandfathered: constrain new code, do not sweep the old ones. Full policy in
 [`rules/project-rules.md`](./rules/project-rules.md) §6.
@@ -264,9 +264,11 @@ with its commit hash, then move the entry to `todo-done.md` (local archive) —
 
 ### Language
 
-Documentation, code comments, and commit messages are English. Chinese only
-appears in user-facing copy and `src/i18n/` strings. Migrate existing Chinese
-documents only when a task touches them; no mass rewrites.
+Documentation, code comments, and commit messages are written in Chinese by
+default. Code identifiers, commands, file paths, and third-party proper nouns
+keep their original form. User-facing copy goes through `src/i18n/` strings.
+Migrate existing English documents only when a task touches them; no mass
+rewrites.
 
 ## Task → required reading
 

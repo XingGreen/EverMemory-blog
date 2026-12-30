@@ -79,7 +79,9 @@ Branching, squash-merge, branch deletion and the post-merge pull live in
 - Badges: shields static badge, official logo, brand color. Never display Issues or Stars.
 - All language versions share the same structure: same heading count, same table rows, same
   bullet count, same link targets. Translate text only.
-- Write documentation in English. Chinese remains in user-facing copy and `src/i18n/`.
+- Write documentation, code comments, and commit messages in Chinese by default. Code
+  identifiers, commands, file paths, and third-party proper nouns keep their original form.
+  User-facing copy remains in `src/i18n/`.
 
 ## 6. CSS ownership boundaries (`!important`)
 
@@ -114,7 +116,7 @@ over import order or duplicate styles; broad selectors without a component root;
 focus / active states; several unrelated properties in one block; `!important` vs
 `!important` escalation (refactor the boundary instead).
 
-**Comment**: every new `!important` carries an adjacent English comment naming who produced
+**Comment**: every new `!important` carries an adjacent Chinese comment naming who produced
 the overridden declaration, who owns the final value, and why normal cascade cannot express
 it: `/* !important boundary: <external owner>; this owner owns <invariant>. */` One comment
 may cover a tight group of same-origin declarations, not a whole file.
