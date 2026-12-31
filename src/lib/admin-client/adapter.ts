@@ -10,6 +10,7 @@ import { GitHubClient } from "./github/client";
 import { ContentsApi } from "./github/contents";
 import { ConfigRepo } from "./repos/configRepo";
 import { ContentRepo } from "./repos/contentRepo";
+import { TaxonomyRepo } from "./repos/taxonomyRepo";
 import type { PostSummary, RepoRef, SavePostInput } from "./types";
 
 export const REPO_SETTINGS_KEY = "evermemory.admin.repo";
@@ -393,5 +394,83 @@ export async function saveLinks(
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		return { success: false, remote: true, message };
+	}
+}
+
+/* ── 分类 / 标签 ── */
+
+export type TaxonomyLoadResponse =
+	| {
+			success: true;
+			entries: {
+				name: string;
+				kind: "category" | "tag";
+				count: number;
+				publishedCount: number;
+				uncategorized?: boolean;
+			}[];
+			uncategorizedCount: number;
+			uncategorizedPublishedCount: number;
+	  }
+	| { success: false; message: string };
+
+export type TaxonomyMutationResponse = {
+	success: boolean;
+	message?: string;
+	updated?: number;
+	failed?: string[];
+	code?: string;
+};
+
+export async function loadTaxonomy(
+	deps?: AdapterDeps,
+): Promise<TaxonomyLoadResponse> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) return serverFetch<TaxonomyLoadResponse>("/api/admin/taxonomy/");
+	try {
+		const repo = new TaxonomyRepo({ client: ctx.client, repo: ctx.repo });
+		const result = await repo.collect();
+		return { success: true, ...result };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function mutateTaxonomy(
+	body: { action: string; kind: string; name?: string; newName?: string },
+	deps?: AdapterDeps,
+): Promise<TaxonomyMutationResponse> {
+	const ctx = await resolveContext(deps);
+	if (!ctx)
+		return serverFetch<TaxonomyMutationResponse>("/api/admin/taxonomy/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	try {
+		const repo = new TaxonomyRepo({ client: ctx.client, repo: ctx.repo });
+		const result = await repo.mutate({
+			action: body.action as "create" | "rename" | "delete",
+			kind: body.kind as "category" | "tag",
+			name: body.name ?? "",
+			newName: body.newName,
+		});
+		return { success: true, ...result };
+	} catch (error) {
+		if (error instanceof AdminError) {
+			return {
+				success: false,
+				message: error.message,
+				code:
+					error.code === "not_found"
+						? "NOT_FOUND"
+						: error.code === "conflict"
+							? "CONFLICT"
+							: undefined,
+			};
+		}
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
 	}
 }

@@ -2,6 +2,11 @@
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
+import {
+	loadPosts as loadPostsViaAdapter,
+	loadTaxonomy as loadTaxonomyViaAdapter,
+	mutateTaxonomy as mutateTaxonomyViaAdapter,
+} from "@/lib/admin-client/adapter";
 import { i18n } from "@/i18n/translation";
 import type { TaxonomyKind } from "@/utils/taxonomy";
 
@@ -200,9 +205,9 @@ async function load(silent = false) {
 	if (!silent) loading = true;
 	loadError = "";
 	try {
-		/* 不带 no-store 的话，浏览器会拿删除前的缓存，表现为「删了但列表没变」 */
-		const res = await fetch("/api/admin/taxonomy/", { cache: "no-store" });
-		const data = await res.json();
+		/* 数据层适配器：配置了 GitHub 令牌时直连仓库（客户端模式），
+		   未配置时回落到 /api/admin/taxonomy/ 服务端接口。 */
+		const data = await loadTaxonomyViaAdapter();
 		if (!data.success) throw new Error(data.message || "load failed");
 		entries = data.entries ?? [];
 		uncategorizedCount = data.uncategorizedCount ?? 0;
@@ -222,8 +227,7 @@ async function load(silent = false) {
 async function loadPosts() {
 	postsLoading = true;
 	try {
-		const res = await fetch("/api/admin/posts/");
-		const data = await res.json();
+		const data = await loadPostsViaAdapter();
 		if (!data.success) throw new Error("load failed");
 		posts = data.posts ?? [];
 	} catch {
@@ -362,12 +366,11 @@ async function confirmDelete() {
 	deleteBusy = true;
 	deleteError = "";
 	try {
-		const res = await fetch("/api/admin/taxonomy/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ action: "delete", kind, name }),
+		const data = await mutateTaxonomyViaAdapter({
+			action: "delete",
+			kind,
+			name,
 		});
-		const data = await res.json();
 		if (!data.success) {
 			/* 后台已经没有了：这不是失败，是前端数据过期。
 			   直接跟着清掉，别让幽灵条目反复要求用户删除。 */
@@ -449,12 +452,7 @@ async function submitDialog() {
 					? { action: "rename", kind, name: dialogOriginal, newName: name }
 					: { action: "delete", kind, name: dialogOriginal };
 
-		const res = await fetch("/api/admin/taxonomy/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(payload),
-		});
-		const data = await res.json();
+		const data = await mutateTaxonomyViaAdapter(payload);
 		if (!data.success) {
 			dialogError = data.message || "failed";
 			return;
