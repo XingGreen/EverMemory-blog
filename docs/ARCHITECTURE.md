@@ -20,6 +20,7 @@ An Astro 7 + Svelte 5 personal blog with a built-in admin dashboard.
 | `pnpm dev` | Starts icons watch, site dev at `http://localhost:4321`, and admin dev at `http://localhost:4322` |
 | `pnpm admin:dev` | Admin dev only, at `http://localhost:4322` |
 | `pnpm admin:build` | Production build of the standalone admin (`--root admin`) |
+| `pnpm admin:client:build` | Static client SPA (`astro.client.config.mjs`) into `admin/dist-client/` (PWA / Capacitor `webDir`) |
 | `pnpm admin:start` | Run the Node standalone admin build |
 | `pnpm build` | Full production build of the public site |
 | `pnpm preview` | Preview the production build |
@@ -93,6 +94,20 @@ All admin data is read at runtime so a site rebuild never invalidates a running 
   store, so the dashboard shows the new value without redeploying the admin app.
 - **Assets** — admin logo/avatar/wallpaper resolve relative `src/assets/...` paths through
   `/api/admin/post-asset/` at runtime instead of `import.meta.glob`.
+
+#### Client-mode admin (static SPA / PWA / Android)
+
+The admin can also run entirely on the client with no server runtime, via
+`src/lib/admin-client/` and `pnpm admin:client:build` (`admin/dist-client/`). A
+fine-grained GitHub PAT plus repository coordinates are stored on the device; the
+data layer reads/writes GitHub through the Contents / Git Data APIs and commits
+trigger a site rebuild. `adapter.ts` is the single component entry: when no token
+is configured it falls back to the server `/api/admin/*` APIs, so both modes share
+the UI. `ClientSetup.svelte` collects and verifies the token before persisting,
+`AdminClientRoot.svelte` is the static SPA entry, and `public/admin-config.json`
+(from `pnpm snapshot`) supplies config values. `capacitor.config.ts` points
+`webDir` at `admin/dist-client`. Full details and known limits are in
+[`ADMIN_CLIENT_ANDROID.md`](./ADMIN_CLIENT_ANDROID.md).
 
 #### Deploying the admin app independently
 
