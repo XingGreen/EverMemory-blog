@@ -16,6 +16,7 @@ import {
 	saveCloudDraft as saveCloudDraftViaAdapter,
 	savePost as savePostViaAdapter,
 } from "@/lib/admin-client/adapter";
+import { previewContent } from "@/lib/admin-client/preview";
 import type { AdminWriteResponse } from "@/types/adminApi";
 import {
 	findTitleConflict,
@@ -2053,21 +2054,18 @@ async function fetchPreview(mdContent: string) {
 
 	const currentVersion = ++renderVersion;
 	try {
-		const response = await fetch("/api/admin/preview/", {
-			signal: controller.signal,
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			/* 带上真实文件路径：服务端据此判断是否按 MDX 解析，
-			   否则 .mdx 里的 import / 自闭合 JSX 会被当成普通文本 */
-			body: JSON.stringify({
+		/* 预览：客户端模式本地渲染（与主站同一管线），
+		   未配置令牌时回落到 /api/admin/preview/ 服务端接口。 */
+		const data = await previewContent(
+			{
 				content: mdContent,
 				filePath: post?.filePath ?? "",
-			}),
-		});
-		const data = await response.json();
+			},
+			{ signal: controller.signal },
+		);
 
 		// 防止旧请求覆盖新结果
-		if (currentVersion === renderVersion && response.ok && data.success) {
+		if (currentVersion === renderVersion && data.success) {
 			editorState.renderedHtml = data.html;
 		}
 	} catch {

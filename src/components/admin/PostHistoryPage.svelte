@@ -1,4 +1,5 @@
 <script lang="ts">
+import { previewContent } from "@/lib/admin-client/preview";
 /**
  * 文章历史版本页
  *
@@ -259,13 +260,10 @@ async function loadDetail(id: string) {
 			"",
 		);
 		detailWords = countWords(body);
-		const pres = await fetch("/api/admin/preview/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ content: body, filePath }),
-			signal: ac.signal,
-		});
-		const pdata = await pres.json();
+		const pdata = await previewContent(
+			{ content: body, filePath },
+			{ signal: ac.signal },
+		);
 		if (!ac.signal.aborted)
 			detailHtml = pdata.success ? (pdata.html ?? "") : "";
 	} catch {
