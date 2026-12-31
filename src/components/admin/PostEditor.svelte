@@ -10,7 +10,10 @@ import "@/styles/expressive-code.css";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import {
+	deleteCloudDraft as deleteCloudDraftViaAdapter,
+	loadCloudDraft as loadCloudDraftViaAdapter,
 	loadPostContent as loadPostContentViaAdapter,
+	saveCloudDraft as saveCloudDraftViaAdapter,
 	savePost as savePostViaAdapter,
 } from "@/lib/admin-client/adapter";
 import type { AdminWriteResponse } from "@/types/adminApi";
@@ -1473,17 +1476,14 @@ async function saveCloudDraft(draft: DraftFields) {
 	});
 
 	try {
-		const res = await fetch("/api/admin/draft/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				...draft,
-				// 新建模式固定落 create 槽：此时 slug 可能被自动生成或改动，
-				// 若按 slug 分槽，草稿会随 slug 变化而“失联”，GET 也查不到。
-				slug: mode === "create" ? "" : editorState.slug,
-			}),
+		/* 数据层适配器：客户端模式草稿落 localStorage（随设备），
+		   未配置令牌时仍走 /api/admin/draft/ 云端草稿。 */
+		const data = await saveCloudDraftViaAdapter({
+			...draft,
+			// 新建模式固定落 create 槽：此时 slug 可能被自动生成或改动，
+			// 若按 slug 分槽，草稿会随 slug 变化而“失联”，GET 也查不到。
+			slug: mode === "create" ? "" : editorState.slug,
 		});
-		const data = await res.json();
 		/* 代际校验：保存期间又有新改动（cloudSeq 已递增）则本次结果作废。
 		   作废后必须把最新内容重新排一次——只 return 不重排的话，
 		   最后一次改动永远等不到上传，本地有内容、云端却停在上一版。 */
@@ -1494,7 +1494,7 @@ async function saveCloudDraft(draft: DraftFields) {
 			}, 1500);
 			return;
 		}
-		if (res.ok && data.success) {
+		if (data.success) {
 			lastCloudKey = key;
 			cloudSavedAt = data.savedAt ?? null;
 			cloudSync = "synced";
@@ -1664,11 +1664,8 @@ async function restoreCreateDraft() {
 	   风险靠下面的「与正文相同则跳过」控制：只有确实存在未保存改动才会恢复，
 	   内容一致时直接清掉冗余草稿，不会把历史遗留的草稿当成正文。 */
 	try {
-		const res = await fetch(
-			`/api/admin/draft/?slug=${encodeURIComponent(post?.slug ?? "")}`,
-		);
-		const data = await res.json();
-		if (res.ok && data.success && data.draft) {
+		const data = await loadCloudDraftViaAdapter(post?.slug ?? "");
+		if (data.success && data.draft) {
 			cloud = data.draft as DraftBlob;
 		}
 	} catch {
@@ -1800,9 +1797,7 @@ function clearStoredDrafts(localKey: string) {
 		// 忽略清理失败
 	}
 	const cloudSlug = mode === "create" ? "" : (post?.slug ?? "");
-	void fetch(`/api/admin/draft/?slug=${encodeURIComponent(cloudSlug)}`, {
-		method: "DELETE",
-	}).catch(() => {
+	void deleteCloudDraftViaAdapter(cloudSlug).catch(() => {
 		// 清理失败不影响本次打开
 	});
 }
@@ -2013,10 +2008,7 @@ async function handleSave() {
 				// 忽略清理失败
 			}
 			// 文章已保存，清除云端草稿
-			void fetch(
-				`/api/admin/draft/?slug=${encodeURIComponent(post?.slug ?? "")}`,
-				{ method: "DELETE" },
-			).catch(() => {});
+			void deleteCloudDraftViaAdapter(post?.slug ?? "").catch(() => {});
 			lastCloudKey = "";
 			cloudSavedAt = null;
 			cloudSync = "idle";

@@ -23,6 +23,7 @@ type ContentsFileResponse = {
 	size: number;
 	content?: string;
 	encoding?: string;
+	git_url?: string;
 };
 
 type ContentsDirResponse = Array<{
@@ -112,6 +113,43 @@ export class ContentsApi {
 			throw new AdminError(`Path is a directory: ${path}`, "validation");
 		}
 		return { path: result.path, sha: result.sha, size: result.size };
+	}
+
+	/**
+	 * Raw base64 bytes of a file, without UTF-8 decoding — use for binaries.
+	 * Falls back to the git blob endpoint for files above the Contents API's
+	 * inline size limit.
+	 */
+	async getEncoded(
+		path: string,
+		ref = this.repo.branch,
+	): Promise<{ path: string; sha: string; base64: string; size: number }> {
+		const result = await this.client.request<ContentsFileResponse>(
+			`${this.basePath()}/${encodePath(path)}?ref=${encodeURIComponent(ref)}`,
+		);
+		if (Array.isArray(result)) {
+			throw new AdminError(`Path is a directory: ${path}`, "validation");
+		}
+		if (result.encoding === "base64" && typeof result.content === "string") {
+			return {
+				path: result.path,
+				sha: result.sha,
+				base64: result.content,
+				size: result.size,
+			};
+		}
+		if (result.git_url) {
+			const blob = await this.client.request<{ sha: string; content: string }>(
+				result.git_url.replace("https://api.github.com", ""),
+			);
+			return {
+				path: result.path,
+				sha: result.sha,
+				base64: blob.content,
+				size: result.size,
+			};
+		}
+		throw new AdminError(`File has no inline content: ${path}`, "unknown");
 	}
 
 	async listDir(

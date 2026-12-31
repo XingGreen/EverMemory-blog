@@ -633,3 +633,213 @@ export async function deleteMedia(
 		return { success: false, message };
 	}
 }
+
+/* ── 云端草稿（客户端模式落 localStorage，键随 slug 分槽） ── */
+
+export type CloudDraftRecord = Record<string, unknown>;
+
+function draftStorageKey(slug: string): string {
+	return `evermemory.admin.draft:${slug}`;
+}
+
+export async function loadCloudDraft(
+	slug: string,
+	deps?: AdapterDeps,
+): Promise<
+	{ success: true; draft: unknown | null } | { success: false; message: string }
+> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<{ success: true; draft: unknown | null }>(
+			`/api/admin/draft/?slug=${encodeURIComponent(slug)}`,
+		);
+	}
+	try {
+		if (typeof localStorage === "undefined") {
+			return { success: true, draft: null };
+		}
+		const raw = localStorage.getItem(draftStorageKey(slug));
+		return { success: true, draft: raw ? (JSON.parse(raw) as unknown) : null };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function saveCloudDraft(
+	draft: CloudDraftRecord,
+	deps?: AdapterDeps,
+): Promise<
+	{ success: true; savedAt: number } | { success: false; message: string }
+> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<{ success: true; savedAt: number }>(
+			"/api/admin/draft/",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(draft),
+			},
+		);
+	}
+	try {
+		if (typeof localStorage === "undefined") {
+			return { success: false, message: "localStorage 不可用" };
+		}
+		const slug = typeof draft.slug === "string" ? draft.slug : "";
+		const previousRaw = localStorage.getItem(draftStorageKey(slug));
+		const previous = previousRaw
+			? (JSON.parse(previousRaw) as Record<string, unknown>)
+			: null;
+		const record = {
+			...draft,
+			device:
+				typeof previous?.device === "string" && previous.device
+					? previous.device
+					: "admin-client",
+			savedAt: Date.now(),
+		};
+		localStorage.setItem(draftStorageKey(slug), JSON.stringify(record));
+		return { success: true, savedAt: record.savedAt };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function deleteCloudDraft(
+	slug: string,
+	deps?: AdapterDeps,
+): Promise<{ success: boolean; message?: string }> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<{ success: boolean; message?: string }>(
+			`/api/admin/draft/?slug=${encodeURIComponent(slug)}`,
+			{ method: "DELETE" },
+		);
+	}
+	try {
+		if (typeof localStorage !== "undefined") {
+			localStorage.removeItem(draftStorageKey(slug));
+		}
+		return { success: true };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+/* ── 导出包（正文 + 引用资源，打包在浏览器端完成） ── */
+
+export type ExportBundleResult =
+	| {
+			success: true;
+			manifest: {
+				version: 2;
+				exportedAt: string;
+				postCount: number;
+				assetCount: number;
+				assetMap: Record<string, string>;
+			};
+			posts: { slug: string; filePath: string; content: string }[];
+			assets: { path: string; source: string; data: string; bytes: number }[];
+	  }
+	| { success: false; message: string };
+
+const ASSET_EXT_RE =
+	/[\w./-]+\.(?:avif|webp|png|jpe?g|gif|svg|bmp|ico|mp4|webm|pdf)/gi;
+
+export async function loadExportBundle(
+	deps?: AdapterDeps,
+): Promise<ExportBundleResult> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<ExportBundleResult>("/api/admin/export-bundle/");
+	}
+	try {
+		const contents = new ContentsApi(ctx.client, ctx.repo);
+		const postFiles = await walkTextFiles(contents, "src/content/posts");
+		const posts: { slug: string; filePath: string; content: string }[] = [];
+		const assetSources = new Set<string>();
+		for (const file of postFiles) {
+			posts.push({
+				slug: slugFromFilePath(file.path),
+				filePath: file.path,
+				content: file.content,
+			});
+			for (const match of file.content.matchAll(ASSET_EXT_RE)) {
+				const ref = match[0];
+				if (ref.startsWith("public/") || ref.startsWith("src/")) {
+					assetSources.add(ref.replace(/^\//, ""));
+				} else {
+					assetSources.add(`src/content/posts/images/${ref.split("/").pop()}`);
+				}
+			}
+		}
+		const assets: {
+			path: string;
+			source: string;
+			data: string;
+			bytes: number;
+		}[] = [];
+		const assetMap: Record<string, string> = {};
+		let index = 0;
+		for (const source of assetSources) {
+			try {
+				const encoded = await contents.getEncoded(source);
+				index++;
+				const pkgPath = `assets/${index}-${source.split("/").pop()}`;
+				assetMap[source] = pkgPath;
+				assets.push({
+					path: pkgPath,
+					source,
+					data: encoded.base64,
+					bytes: encoded.size,
+				});
+			} catch (error) {
+				if (!(error instanceof AdminError && error.code === "not_found")) {
+					throw error;
+				}
+			}
+		}
+		return {
+			success: true,
+			manifest: {
+				version: 2,
+				exportedAt: new Date().toISOString(),
+				postCount: posts.length,
+				assetCount: assets.length,
+				assetMap,
+			},
+			posts,
+			assets,
+		};
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+async function walkTextFiles(
+	contents: ContentsApi,
+	dir: string,
+): Promise<{ path: string; content: string }[]> {
+	const out: { path: string; content: string }[] = [];
+	const walk = async (current: string): Promise<void> => {
+		for (const entry of await contents.listDir(current)) {
+			if (entry.type === "dir") await walk(entry.path);
+			else if (/\.mdx?$/i.test(entry.path)) {
+				const file = await contents.getFile(entry.path);
+				out.push({ path: file.path, content: file.content });
+			}
+		}
+	};
+	await walk(dir);
+	return out;
+}
+
+function slugFromFilePath(filePath: string): string {
+	const file = filePath.split("/").pop() ?? filePath;
+	return file.replace(/\.mdx?$/i, "");
+}

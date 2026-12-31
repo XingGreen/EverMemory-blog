@@ -9,6 +9,7 @@ import {
 	loadConfig as loadConfigViaAdapter,
 	loadPosts as loadPostsViaAdapter,
 	saveConfig as saveConfigViaAdapter,
+	loadExportBundle as loadExportBundleViaAdapter,
 	savePost as savePostViaAdapter,
 } from "@/lib/admin-client/adapter";
 import type { AdminPostsResponse } from "@/types/adminApi";
@@ -1374,10 +1375,11 @@ async function exportPosts() {
 	if (importExportBusy) return;
 	importExportBusy = true;
 	try {
-		const res = await fetch("/api/admin/export-bundle/");
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			throw new Error(data.message || `导出接口返回 ${res.status}`);
+		/* 数据层适配器：客户端模式直连仓库收集正文与资源，
+		   未配置令牌时回落到 /api/admin/export-bundle/ 服务端接口。 */
+		const data = await loadExportBundleViaAdapter();
+		if (!data.success) {
+			throw new Error(data.message);
 		}
 
 		const entries: { path: string; data: Uint8Array }[] = [];
