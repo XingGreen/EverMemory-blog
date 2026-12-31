@@ -119,3 +119,6 @@ docs/index.md
 # ── 本机启动脚本 ──────────────────────────────────────────────────
 # 封装了本机特有的 PATH 与 NODE_EXTRA_CA_CERTS，跨机器不通用，不进仓库
 dev.sh
+
+# 客户端后台读取的配置快照（构建时生成）
+public/admin-config.json

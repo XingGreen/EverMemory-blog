@@ -30,7 +30,7 @@
         "src/content.config.ts",
         "scripts/generate-config-snapshot.ts"
       ],
-      "outputs": ["src/constants/admin-config-snapshot.ts"]
+      "outputs": ["src/constants/admin-config-snapshot.ts", "public/admin-config.json"]
     },
     "github-cards": {
       "inputs": [

@@ -14,6 +14,10 @@ const OUT = path.resolve(
 	"src/constants/admin-config-snapshot.ts",
 );
 
+// 客户端后台（PWA / Android）读取的 JSON 快照：随站点静态发布，键为配置项 key。
+// json 项放求值结果，html 项放源码原文；与 src/constants 快照同源生成。
+const PUBLIC_OUT = path.resolve(process.cwd(), "public/admin-config.json");
+
 type SnapshotEntry = { data?: unknown; source: string };
 const snapshot: Record<string, SnapshotEntry> = {};
 let failed = 0;
@@ -67,9 +71,23 @@ const content =
 	)};\n`;
 
 fs.writeFileSync(OUT, content, "utf8");
+
+const publicSnapshot: Record<string, unknown> = {};
+for (const [key, entry] of Object.entries(snapshot)) {
+	const item = CONFIG_ITEMS.find((config) => config.key === key);
+	publicSnapshot[key] =
+		item?.kind === "html"
+			? (entry as { source: string }).source
+			: ((entry as { data?: unknown }).data ?? null);
+}
+fs.writeFileSync(
+	PUBLIC_OUT,
+	`${JSON.stringify(publicSnapshot, null, "\t")}\n`,
+	"utf8",
+);
 console.log(
-	`[ConfigSnapshot] 已生成 ${OUT}（${Object.keys(snapshot).length} 项${
-		failed ? `，失败 ${failed} 项` : ""
-	}）`,
+	`[ConfigSnapshot] 已生成 ${OUT} 与 ${PUBLIC_OUT}（${
+		Object.keys(snapshot).length
+	} 项${failed ? `，失败 ${failed} 项` : ""}）`,
 );
 if (failed > 0) process.exitCode = 1;
