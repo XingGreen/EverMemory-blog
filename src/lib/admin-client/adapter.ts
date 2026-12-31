@@ -12,34 +12,21 @@ import { ConfigRepo } from "./repos/configRepo";
 import { ContentRepo } from "./repos/contentRepo";
 import { MediaRepo, type MediaRoot } from "./repos/mediaRepo";
 import { TaxonomyRepo } from "./repos/taxonomyRepo";
+import {
+	type AdminSettings,
+	REPO_SETTINGS_KEY,
+	readSettings,
+} from "./settings";
 import type { PostSummary, RepoRef, SavePostInput } from "./types";
 
-export const REPO_SETTINGS_KEY = "evermemory.admin.repo";
-
-export type RepoSettings = {
-	owner: string;
-	repo: string;
-	branch: string;
-};
+export { REPO_SETTINGS_KEY };
+export type RepoSettings = AdminSettings;
 
 export type AdapterDeps = {
 	tokenStore?: TokenStore;
 	settings?: RepoSettings | null;
 	fetchImpl?: typeof fetch;
 };
-
-function readRepoSettings(): RepoSettings | null {
-	if (typeof localStorage === "undefined") return null;
-	try {
-		const raw = localStorage.getItem(REPO_SETTINGS_KEY);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw) as Partial<RepoSettings>;
-		if (!parsed.owner || !parsed.repo || !parsed.branch) return null;
-		return { owner: parsed.owner, repo: parsed.repo, branch: parsed.branch };
-	} catch {
-		return null;
-	}
-}
 
 type ClientContext = { client: GitHubClient; repo: RepoRef };
 
@@ -49,7 +36,7 @@ async function resolveContext(
 	const tokenStore = deps?.tokenStore ?? createTokenStore();
 	const token = await tokenStore.get();
 	const settings =
-		deps?.settings !== undefined ? deps.settings : readRepoSettings();
+		deps?.settings !== undefined ? deps.settings : readSettings();
 	if (!token || !settings) return null;
 	return {
 		client: new GitHubClient({ token, fetchImpl: deps?.fetchImpl }),

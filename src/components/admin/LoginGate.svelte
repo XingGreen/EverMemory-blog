@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import { isClientMode } from "@/lib/admin-client/settings";
 import { clearLoggedOut, shouldAutoEnter } from "@/utils/auth-expired";
 import AdminEntryVeil from "./AdminEntryVeil.svelte";
 import VerifyScreen from "./VerifyScreen.svelte";
@@ -34,6 +35,12 @@ function handleVerify(success: boolean) {
 }
 
 onMount(async () => {
+	/* 客户端模式（PWA / 桌面端）：本地已配置 GitHub 令牌与仓库信息时
+	   不需要服务端会话，直接进入后台；所有数据读写都直连 GitHub。 */
+	if (await isClientMode()) {
+		enterDashboard();
+		return;
+	}
 	// 始终以服务端会话为准，不盲信 admin_verified 本地标记：Cookie 失效
 	//（过期 / 被踢 / 换设备）后标记可能残留，若据此直接进入后台，会与后台页
 	// 的未授权回跳互相触发，形成「登录页 ↔ 后台」回弹死循环。

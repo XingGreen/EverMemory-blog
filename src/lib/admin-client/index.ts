@@ -35,4 +35,15 @@ export {
 	parseFrontmatter,
 	slugFromFilePath,
 } from "./repos/frontmatter";
+export {
+	type AdminSettings,
+	type ConfigureClientDeps,
+	type ConfigureClientInput,
+	clearSettings,
+	configureClient,
+	isClientMode,
+	REPO_SETTINGS_KEY,
+	readSettings,
+	writeSettings,
+} from "./settings";
 export * from "./types";
