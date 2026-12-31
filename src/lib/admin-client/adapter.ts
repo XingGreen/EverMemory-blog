@@ -1,10 +1,14 @@
+import { getConfigItem } from "@utils/admin-settings";
 import type {
 	AdminPostContentResponse,
 	AdminPostsResponse,
 	AdminWriteResponse,
 } from "@/types/adminApi";
 import { createTokenStore, type TokenStore } from "./auth/token";
+import { AdminError } from "./errors";
 import { GitHubClient } from "./github/client";
+import { ContentsApi } from "./github/contents";
+import { ConfigRepo } from "./repos/configRepo";
 import { ContentRepo } from "./repos/contentRepo";
 import type { PostSummary, RepoRef, SavePostInput } from "./types";
 
@@ -194,6 +198,197 @@ export async function savePost(
 			remote: true,
 			message: `已提交到 GitHub（${result.sha.slice(0, 7)}）`,
 			filePath: result.path ?? `${slug}.md`,
+		};
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, remote: true, message };
+	}
+}
+
+/* ── 配置（可视化表单 / html 文本） ── */
+
+export type ConfigLoadResult =
+	| {
+			success: true;
+			data: unknown;
+			file: string;
+			remote: boolean;
+			hints?: Record<string, string>;
+	  }
+	| { success: false; message: string };
+
+export type ConfigSaveResult = {
+	success: boolean;
+	message?: string;
+	remote?: boolean;
+	local?: boolean;
+	file?: string;
+};
+
+export async function loadConfig(
+	key: string,
+	deps?: AdapterDeps,
+): Promise<ConfigLoadResult> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		const path = `/api/admin/configs/${encodeURIComponent(key)}/`;
+		return serverFetch<ConfigLoadResult>(path);
+	}
+	try {
+		const repo = new ConfigRepo({
+			client: ctx.client,
+			repo: ctx.repo,
+			fetchImpl: deps?.fetchImpl,
+		});
+		const item = getConfigItem(key);
+		if (!item) {
+			return { success: false, message: `未知配置项: ${key}` };
+		}
+		const data =
+			item.kind === "html"
+				? await repo.getConfigSource(key)
+				: await repo.getConfig(key);
+		return {
+			success: true,
+			data,
+			file: item.file,
+			remote: true,
+			// 字段描述来自服务端注释解析；客户端模式暂不提供
+			hints: {},
+		};
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function saveConfig(
+	key: string,
+	value: unknown,
+	deps?: AdapterDeps,
+): Promise<ConfigSaveResult> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		const path = `/api/admin/configs/${encodeURIComponent(key)}/`;
+		return serverFetch<ConfigSaveResult>(path, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ data: value }),
+		});
+	}
+	try {
+		const repo = new ConfigRepo({ client: ctx.client, repo: ctx.repo });
+		const result = await repo.saveConfig(key, value);
+		return {
+			success: true,
+			remote: true,
+			message: `已提交到 GitHub（${result.sha.slice(0, 7)}）`,
+			file: result.path,
+		};
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, remote: true, message };
+	}
+}
+
+/* ── 友链（src/data/friends.json） ── */
+
+const LINKS_PATH = "src/data/friends.json";
+
+export type LinksLoadResult =
+	| { success: true; links: Record<string, unknown>[]; writable: boolean }
+	| { success: false; message: string };
+
+export type LinksSaveResult = {
+	success: boolean;
+	message?: string;
+	remote?: boolean;
+	local?: boolean;
+};
+
+function validateLinks(
+	links: unknown[],
+): { ok: true } | { ok: false; message: string } {
+	for (let i = 0; i < links.length; i++) {
+		const raw = links[i];
+		const at = `第 ${i + 1} 项`;
+		if (typeof raw !== "object" || raw === null) {
+			return { ok: false, message: `${at}不是对象` };
+		}
+		const record = raw as Record<string, unknown>;
+		const title = typeof record.title === "string" ? record.title.trim() : "";
+		if (!title) return { ok: false, message: `${at}缺少名称` };
+		const siteurl =
+			typeof record.siteurl === "string" ? record.siteurl.trim() : "";
+		if (!/^https?:\/\/\S+$/.test(siteurl)) {
+			return {
+				ok: false,
+				message: `${at}的站点地址不合法（需以 http(s):// 开头）`,
+			};
+		}
+	}
+	return { ok: true };
+}
+
+export async function loadLinks(deps?: AdapterDeps): Promise<LinksLoadResult> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) return serverFetch<LinksLoadResult>("/api/admin/links/");
+	try {
+		const contents = new ContentsApi(ctx.client, ctx.repo);
+		const links: Record<string, unknown>[] = [];
+		try {
+			const file = await contents.getFile(LINKS_PATH);
+			const parsed = JSON.parse(file.content) as unknown;
+			if (Array.isArray(parsed)) {
+				links.push(...(parsed as Record<string, unknown>[]));
+			}
+		} catch (error) {
+			if (!(error instanceof AdminError && error.code === "not_found")) {
+				throw error;
+			}
+		}
+		return { success: true, links, writable: true };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function saveLinks(
+	links: unknown[],
+	deps?: AdapterDeps,
+): Promise<LinksSaveResult> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<LinksSaveResult>("/api/admin/links/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ links }),
+		});
+	}
+	const check = validateLinks(links);
+	if (!check.ok)
+		return { success: false, remote: true, message: check.message };
+	try {
+		const contents = new ContentsApi(ctx.client, ctx.repo);
+		let sha: string | undefined;
+		try {
+			sha = (await contents.getFile(LINKS_PATH)).sha;
+		} catch (error) {
+			if (!(error instanceof AdminError && error.code === "not_found")) {
+				throw error;
+			}
+		}
+		const result = await contents.putFile({
+			path: LINKS_PATH,
+			content: `${JSON.stringify(links, null, "\t")}\n`,
+			message: "update friend links via admin",
+			sha,
+		});
+		return {
+			success: true,
+			remote: true,
+			message: `已提交到 GitHub（${result.sha.slice(0, 7)}）`,
 		};
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);

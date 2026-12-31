@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	loadConfig,
+	loadLinks,
 	loadPostContent,
 	loadPosts,
+	saveConfig,
+	saveLinks,
 	savePost,
 	toAdminPostSummary,
 } from "../src/lib/admin-client/adapter";
@@ -223,5 +227,160 @@ describe("savePost", () => {
 			{ tokenStore: new MemoryTokenStore(), settings: null },
 		);
 		expect(result).toMatchObject({ success: true, local: true, remote: false });
+	});
+});
+
+describe("loadConfig / saveConfig", () => {
+	it("reads json config values from the published snapshot in client mode", async () => {
+		const fetchImpl = vi.fn(async (input: string | URL) => {
+			const url = String(input);
+			if (url === "/admin-config.json") {
+				return jsonResponse({ site: { title: "From snapshot" } });
+			}
+			if (url.includes("/contents/src/config/siteConfig.ts")) {
+				return jsonResponse({
+					path: "src/config/siteConfig.ts",
+					sha: "cfg1",
+					size: 10,
+					content: btoa("export const siteConfig: SiteConfig = {};"),
+					encoding: "base64",
+				});
+			}
+			return jsonResponse({ message: "unexpected" }, 500);
+		});
+		const result = await loadConfig("site", clientDeps(fetchImpl));
+		expect(result).toMatchObject({
+			success: true,
+			data: { title: "From snapshot" },
+			file: "src/config/siteConfig.ts",
+			remote: true,
+		});
+	});
+
+	it("falls back to the server API when no token is configured", async () => {
+		const fetchMock = vi.fn(async (input: string | URL) => {
+			expect(String(input)).toBe("/api/admin/configs/site/");
+			return jsonResponse({
+				success: true,
+				data: { title: "Server" },
+				file: "src/config/siteConfig.ts",
+				remote: false,
+			});
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const result = await loadConfig("site", {
+			tokenStore: new MemoryTokenStore(),
+			settings: null,
+		});
+		expect(result).toMatchObject({ success: true, data: { title: "Server" } });
+	});
+
+	it("commits config changes to the TS source in client mode", async () => {
+		const source = `export const siteConfig: SiteConfig = {
+\ttitle: "Old",
+};
+`;
+		const putBodies: Record<string, unknown>[] = [];
+		const fetchImpl = vi.fn(async (input: string | URL, init?: RequestInit) => {
+			const url = String(input);
+			const method = (init?.method ?? "GET").toUpperCase();
+			if (url === "/admin-config.json") {
+				return jsonResponse({ site: { title: "Old" } });
+			}
+			if (
+				url.includes("/contents/src/config/siteConfig.ts") &&
+				method === "GET"
+			) {
+				return jsonResponse({
+					path: "src/config/siteConfig.ts",
+					sha: "cfg1",
+					size: source.length,
+					content: btoa(source),
+					encoding: "base64",
+				});
+			}
+			if (method === "PUT") {
+				putBodies.push(
+					JSON.parse(String(init?.body)) as Record<string, unknown>,
+				);
+				return jsonResponse({ commit: { sha: "cfg2" } });
+			}
+			return jsonResponse({ message: "unexpected" }, 500);
+		});
+		const result = await saveConfig(
+			"site",
+			{ title: "New" },
+			clientDeps(fetchImpl),
+		);
+		expect(result).toMatchObject({ success: true, remote: true });
+		const written = (() => {
+			const binary = atob(String(putBodies[0].content));
+			const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+			return new TextDecoder().decode(bytes);
+		})();
+		expect(written).toContain('title: "New"');
+		expect(written).toContain("export const siteConfig: SiteConfig = {");
+	});
+});
+
+describe("loadLinks / saveLinks", () => {
+	it("returns an empty list when friends.json does not exist yet", async () => {
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ message: "No commit found for the path" }, 404),
+		);
+		const result = await loadLinks(clientDeps(fetchImpl));
+		expect(result).toMatchObject({ success: true, links: [], writable: true });
+	});
+
+	it("rejects invalid link entries before committing", async () => {
+		const result = await saveLinks(
+			[{ title: "", siteurl: "https://x.example" }],
+			clientDeps(vi.fn(async () => jsonResponse({}, 500))),
+		);
+		expect(result).toMatchObject({ success: false, remote: true });
+	});
+
+	it("commits friend links with pretty JSON in client mode", async () => {
+		const putBodies: Record<string, unknown>[] = [];
+		const fetchImpl = vi.fn(async (input: string | URL, init?: RequestInit) => {
+			const url = String(input);
+			const method = (init?.method ?? "GET").toUpperCase();
+			if (url.includes("/contents/src/data/friends.json") && method === "GET") {
+				return jsonResponse({
+					path: "src/data/friends.json",
+					sha: "links1",
+					size: 5,
+					content: btoa("[]"),
+					encoding: "base64",
+				});
+			}
+			if (method === "PUT") {
+				putBodies.push(
+					JSON.parse(String(init?.body)) as Record<string, unknown>,
+				);
+				return jsonResponse({ commit: { sha: "links2" } });
+			}
+			return jsonResponse({ message: "unexpected" }, 500);
+		});
+		const result = await saveLinks(
+			[
+				{
+					title: "Example",
+					siteurl: "https://example.com",
+					desc: "",
+					tags: [],
+				},
+			],
+			clientDeps(fetchImpl),
+		);
+		expect(result).toMatchObject({ success: true, remote: true });
+		const written = (() => {
+			const binary = atob(String(putBodies[0].content));
+			const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+			return new TextDecoder().decode(bytes);
+		})();
+		expect(JSON.parse(written)).toEqual([
+			{ title: "Example", siteurl: "https://example.com", desc: "", tags: [] },
+		]);
 	});
 });

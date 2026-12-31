@@ -6,6 +6,12 @@ import AdminPage from "./AdminPage.svelte";
 import Checkbox from "./Checkbox.svelte";
 import ConfigEditor from "./ConfigEditor.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
+import {
+	loadConfig as loadConfigViaAdapter,
+	loadLinks as loadLinksViaAdapter,
+	saveConfig as saveConfigViaAdapter,
+	saveLinks as saveLinksViaAdapter,
+} from "@/lib/admin-client/adapter";
 
 /**
  * 友链管理。
@@ -63,12 +69,9 @@ async function loadPageConfig() {
 	pageLoading = true;
 	pageError = null;
 	try {
-		const res = await fetch("/api/admin/configs/friends/", {
-			cache: "no-store",
-		});
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			pageError = data?.message ?? `HTTP ${res.status}`;
+		const data = await loadConfigViaAdapter("friends");
+		if (!data.success) {
+			pageError = data.message;
 			return;
 		}
 		const value =
@@ -93,14 +96,9 @@ async function savePageConfig() {
 	pageError = null;
 	pageMessage = null;
 	try {
-		const res = await fetch("/api/admin/configs/friends/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ data: pageData }),
-		});
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			pageError = data?.message ?? `保存失败（HTTP ${res.status}）`;
+		const data = await saveConfigViaAdapter("friends", pageData);
+		if (!data.success) {
+			pageError = data.message ?? "保存失败";
 			return;
 		}
 		pageMessage = data.message ?? "已保存";
@@ -152,10 +150,9 @@ async function load() {
 	loading = true;
 	error = null;
 	try {
-		const res = await fetch("/api/admin/links/", { cache: "no-store" });
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			error = data?.message ?? `HTTP ${res.status}`;
+		const data = await loadLinksViaAdapter();
+		if (!data.success) {
+			error = data.message;
 			return;
 		}
 		links = (data.links ?? []).map((l: FriendLink) => ({ ...l }));
@@ -418,14 +415,9 @@ async function save() {
 	saving = true;
 	message = null;
 	try {
-		const res = await fetch("/api/admin/links/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ links }),
-		});
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			message = data?.message ?? `保存失败（HTTP ${res.status}）`;
+		const data = await saveLinksViaAdapter(links);
+		if (!data.success) {
+			message = data.message ?? "保存失败";
 			return;
 		}
 		message = data.message ?? "已保存";

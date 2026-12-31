@@ -6,7 +6,9 @@ import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import {
+	loadConfig as loadConfigViaAdapter,
 	loadPosts as loadPostsViaAdapter,
+	saveConfig as saveConfigViaAdapter,
 	savePost as savePostViaAdapter,
 } from "@/lib/admin-client/adapter";
 import type { AdminPostsResponse } from "@/types/adminApi";
@@ -32,7 +34,7 @@ import {
 	relogin,
 } from "@/utils/auth-expired";
 import { playMobileCoverTransition } from "@/utils/cover-transition";
-import { FetchTimeoutError, fetchWithTimeout } from "@/utils/fetch-timeout";
+import { fetchWithTimeout } from "@/utils/fetch-timeout";
 import { portalToBody } from "@/utils/floating";
 import { isTourDone } from "@/utils/onboarding";
 import { normalizeSiteTitleConfig } from "@/utils/site-title";
@@ -557,9 +559,7 @@ let settingsHints = $state<Record<string, string>>({});
 let settingsError = $state("");
 let settingsLoading = $state(false);
 /** 设置页加载请求的客户端超时上限：超时即中断并结束 loading，避免无限等待 */
-const SETTINGS_LOAD_TIMEOUT_MS = 15_000;
 /** 当前在途的配置加载请求；切换分区/重新加载时先取消上一次，避免旧请求悬挂 */
-let settingsAbort: AbortController | null = null;
 let settingsSaving = $state(false);
 // 已加载/已保存时的基准快照：用于判断设置页是否存在未保存改动
 let settingsBaselineData = $state("");
@@ -1994,9 +1994,6 @@ async function loadSettings(key: string) {
 	/* 快速切换配置分区时，先发的慢请求后到会用旧分区的内容盖住当前页 */
 	const seq = ++settingsRequestSeq;
 	// 取消上一次仍在途的加载：旧请求的 finally 因 seq 不匹配不会提前清掉 loading
-	settingsAbort?.abort();
-	const controller = new AbortController();
-	settingsAbort = controller;
 	settingsLoading = true;
 	settingsError = "";
 	settingsHints = {};
@@ -2004,23 +2001,9 @@ async function loadSettings(key: string) {
 	settingsFlashKey = "";
 
 	try {
-		const res = await fetchWithTimeout(
-			`/api/admin/configs/${key}/`,
-			{ signal: controller.signal },
-			SETTINGS_LOAD_TIMEOUT_MS,
-		);
-		let json: {
-			success: boolean;
-			data?: unknown;
-			hints?: Record<string, string>;
-			message?: string;
-			remote?: boolean;
-		};
-		try {
-			json = await res.json();
-		} catch {
-			throw new Error(`服务器返回异常（HTTP ${res.status}）`);
-		}
+		/* 数据层适配器：配置了 GitHub 令牌时读仓库/快照（客户端模式），
+		   未配置时回落到 /api/admin/configs/[key]/ 服务端接口。 */
+		const json = await loadConfigViaAdapter(key);
 		if (seq !== settingsRequestSeq) return;
 		if (json.success) {
 			const loaded = json.data as Record<string, any> | string | null;
@@ -2039,18 +2022,10 @@ async function loadSettings(key: string) {
 		}
 	} catch (err) {
 		if (seq !== settingsRequestSeq) return;
-		if (err instanceof FetchTimeoutError) {
-			console.warn(
-				`[Admin Settings] 加载配置超时: ${key}（${SETTINGS_LOAD_TIMEOUT_MS / 1000}s）`,
-			);
-			settingsError = i18n(I18nKey.configLoadTimeout);
-		} else {
-			settingsError = err instanceof Error ? err.message : "网络请求失败";
-		}
+		settingsError = err instanceof Error ? err.message : "网络请求失败";
 	} finally {
 		if (seq === settingsRequestSeq) {
 			settingsLoading = false;
-			if (settingsAbort === controller) settingsAbort = null;
 		}
 	}
 }
@@ -2084,18 +2059,8 @@ async function saveSettings() {
 			}
 			return;
 		}
-		const res = await fetch(`/api/admin/configs/${key}/`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			// 后端按配置项类型序列化：json 写回导出对象，html 直接写文件原文
-			body: JSON.stringify({ data: settingsData }),
-		});
-		let json: { success: boolean; message?: string };
-		try {
-			json = await res.json();
-		} catch {
-			throw new Error(`服务器返回异常（HTTP ${res.status}）`);
-		}
+		// 数据层适配器按配置项类型序列化：json 写回导出对象，html 直接写文件原文
+		const json = await saveConfigViaAdapter(key, settingsData);
 		if (json.success) {
 			settingsBaselineData = serializeSettings(settingsData);
 			showToast(json.message || i18n(I18nKey.configSaved), "success");
