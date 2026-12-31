@@ -10,6 +10,7 @@ import { GitHubClient } from "./github/client";
 import { ContentsApi } from "./github/contents";
 import { ConfigRepo } from "./repos/configRepo";
 import { ContentRepo } from "./repos/contentRepo";
+import { MediaRepo, type MediaRoot } from "./repos/mediaRepo";
 import { TaxonomyRepo } from "./repos/taxonomyRepo";
 import type { PostSummary, RepoRef, SavePostInput } from "./types";
 
@@ -470,6 +471,164 @@ export async function mutateTaxonomy(
 							: undefined,
 			};
 		}
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+/* ── 媒体库（图床） ── */
+
+export type MediaItemDTO = {
+	path: string;
+	name: string;
+	size: number;
+	mtime: number;
+	root: string;
+	usedBy: string[];
+	width: number | null;
+	height: number | null;
+};
+
+export type MediaListResponse = {
+	success: true;
+	items: MediaItemDTO[];
+	total: number;
+	unusedCount: number;
+	totalBytes: number;
+	roots: Record<string, string>;
+	writable: boolean;
+};
+
+export type MediaListParams = {
+	root?: string;
+	search?: string;
+	sort?: string;
+	dir?: string;
+	unused?: boolean;
+};
+
+function mediaListParamsToQuery(params: MediaListParams): string {
+	const query = new URLSearchParams();
+	query.set("root", params.root ?? "all");
+	if (params.search) query.set("search", params.search);
+	query.set("sort", params.sort ?? "mtime");
+	if (params.dir) query.set("dir", params.dir);
+	if (params.unused) query.set("unused", "1");
+	return query.toString();
+}
+
+export async function loadMedia(
+	params: MediaListParams = {},
+	deps?: AdapterDeps,
+): Promise<MediaListResponse | { success: false; message: string }> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<MediaListResponse>(
+			`/api/admin/media/?${mediaListParamsToQuery(params)}`,
+		);
+	}
+	try {
+		const repo = new MediaRepo({ client: ctx.client, repo: ctx.repo });
+		const result = await repo.list({
+			root: (params.root ?? "all") as "all" | MediaRoot,
+			search: params.search,
+			sort: (params.sort ?? "mtime") as "mtime" | "name" | "size",
+			unusedOnly: params.unused === true,
+		});
+		return {
+			success: true,
+			items: result.items,
+			total: result.total,
+			unusedCount: result.unusedCount,
+			totalBytes: result.totalBytes,
+			roots: {
+				posts: "src/content/posts/images",
+				public: "public",
+				assets: "src/assets",
+			},
+			writable: result.writable,
+		};
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function uploadMedia(
+	input: { root?: string; name: string; data: string },
+	deps?: AdapterDeps,
+): Promise<
+	| { success: true; item: { path: string; name: string; root: string } }
+	| { success: false; message: string }
+> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch("/api/admin/media/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action: "upload", ...input }),
+		});
+	}
+	try {
+		const repo = new MediaRepo({ client: ctx.client, repo: ctx.repo });
+		return repo.upload({
+			root: (input.root ?? "posts") as MediaRoot,
+			name: input.name,
+			data: input.data,
+		});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function renameMedia(
+	input: { root: string; from: string; to: string },
+	deps?: AdapterDeps,
+): Promise<
+	| { success: true; item: { path: string; name: string; root: string } }
+	| { success: false; message: string }
+> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch("/api/admin/media/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action: "rename", ...input }),
+		});
+	}
+	try {
+		const repo = new MediaRepo({ client: ctx.client, repo: ctx.repo });
+		return repo.rename({
+			root: input.root as MediaRoot,
+			from: input.from,
+			to: input.to,
+		});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { success: false, message };
+	}
+}
+
+export async function deleteMedia(
+	path: string,
+	deps?: AdapterDeps,
+): Promise<{ success: boolean; message?: string }> {
+	const ctx = await resolveContext(deps);
+	if (!ctx) {
+		return serverFetch<{ success: boolean; message?: string }>(
+			"/api/admin/media/",
+			{
+				method: "DELETE",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ path }),
+			},
+		);
+	}
+	try {
+		const repo = new MediaRepo({ client: ctx.client, repo: ctx.repo });
+		return repo.delete(path);
+	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		return { success: false, message };
 	}

@@ -3,6 +3,8 @@ import type { GitHubClient } from "./client";
 
 export type FileChange =
 	| { path: string; content: string; delete?: false }
+	/** Re-use an existing blob (e.g. moving a binary file without re-uploading). */
+	| { path: string; blobSha: string; delete?: false }
 	| { path: string; delete: true };
 
 type RefResponse = { object: { sha: string } };
@@ -39,16 +41,25 @@ export async function commitFiles(
 		`${repoPath}/git/commits/${parentSha}`,
 	);
 
-	const tree = files.map((file) =>
-		file.delete
-			? { path: file.path, mode: "100644", type: "blob", sha: null }
-			: {
-					path: file.path,
-					mode: "100644",
-					type: "blob",
-					content: file.content,
-				},
-	);
+	const tree = files.map((file) => {
+		if (file.delete) {
+			return { path: file.path, mode: "100644", type: "blob", sha: null };
+		}
+		if ("blobSha" in file) {
+			return {
+				path: file.path,
+				mode: "100644",
+				type: "blob",
+				sha: file.blobSha,
+			};
+		}
+		return {
+			path: file.path,
+			mode: "100644",
+			type: "blob",
+			content: file.content,
+		};
+	});
 	const newTree = await client.requestJson<TreeResponse>(
 		"POST",
 		`${repoPath}/git/trees`,

@@ -101,6 +101,19 @@ export class ContentsApi {
 		};
 	}
 
+	async getMeta(
+		path: string,
+		ref = this.repo.branch,
+	): Promise<{ path: string; sha: string; size: number }> {
+		const result = await this.client.request<ContentsFileResponse>(
+			`${this.basePath()}/${encodePath(path)}?ref=${encodeURIComponent(ref)}`,
+		);
+		if (Array.isArray(result)) {
+			throw new AdminError(`Path is a directory: ${path}`, "validation");
+		}
+		return { path: result.path, sha: result.sha, size: result.size };
+	}
+
 	async listDir(
 		path: string,
 		ref = this.repo.branch,

@@ -2,6 +2,7 @@
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { loadMedia as loadMediaViaAdapter } from "@/lib/admin-client/adapter";
 
 /**
  * 通用图片选择器：列出 `src/assets/`（主图片库，递归）与 `public/` 下的图片，
@@ -130,12 +131,12 @@ async function load() {
 	loading = true;
 	loadError = null;
 	try {
-		const res = await fetch(`/api/admin/media/?root=${activeRoot}&sort=name`, {
-			cache: "no-store",
+		const data = await loadMediaViaAdapter({
+			root: activeRoot,
+			sort: "name",
 		});
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			loadError = data?.message ?? `HTTP ${res.status}`;
+		if (!data.success) {
+			loadError = data.message;
 			items = [];
 			return;
 		}

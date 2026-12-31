@@ -6,6 +6,12 @@ import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import AdminPage from "./AdminPage.svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
+import {
+	deleteMedia as deleteMediaViaAdapter,
+	loadMedia as loadMediaViaAdapter,
+	renameMedia as renameMediaViaAdapter,
+	uploadMedia as uploadMediaViaAdapter,
+} from "@/lib/admin-client/adapter";
 
 /**
  * 媒体库。
@@ -89,14 +95,15 @@ async function load() {
 	loading = true;
 	error = "";
 	try {
-		const params = new URLSearchParams({ root: "posts", sort: "mtime" });
-		if (unusedOnly) params.set("unused", "1");
-		const res = await fetch(`/api/admin/media/?${params}`, {
-			cache: "no-store",
+		/* 数据层适配器：配置了 GitHub 令牌时直连仓库（客户端模式），
+		   未配置时回落到 /api/admin/media/ 服务端接口。 */
+		const data = await loadMediaViaAdapter({
+			root: "posts",
+			sort: "mtime",
+			unused: unusedOnly,
 		});
-		const data = await res.json();
-		if (!res.ok || !data.success) {
-			error = data?.message ?? `加载失败（HTTP ${res.status}）`;
+		if (!data.success) {
+			error = data.message;
 			return;
 		}
 		items = data.items ?? [];
@@ -120,19 +127,13 @@ async function uploadFile(file: File) {
 		let binary = "";
 		for (let i = 0; i < bytes.length; i++)
 			binary += String.fromCharCode(bytes[i]);
-		const res = await fetch("/api/admin/media/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				action: "upload",
-				root: "posts",
-				name: file.name,
-				data: btoa(binary),
-			}),
+		const result = await uploadMediaViaAdapter({
+			root: "posts",
+			name: file.name,
+			data: btoa(binary),
 		});
-		if (!res.ok) {
-			const body = await res.json().catch(() => ({}));
-			onToast?.(body.message || i18n(I18nKey.adminMediaUploadFailed), "error");
+		if (!result.success) {
+			onToast?.(result.message || i18n(I18nKey.adminMediaUploadFailed), "error");
 			return;
 		}
 		onToast?.(
@@ -154,19 +155,13 @@ async function doRename() {
 	}
 	busy = true;
 	try {
-		const res = await fetch("/api/admin/media/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				action: "rename",
-				root: item.root,
-				from: item.name,
-				to: next,
-			}),
+		const result = await renameMediaViaAdapter({
+			root: item.root,
+			from: item.name,
+			to: next,
 		});
-		if (!res.ok) {
-			const body = await res.json().catch(() => ({}));
-			onToast?.(body.message || i18n(I18nKey.adminMediaRenameFailed), "error");
+		if (!result.success) {
+			onToast?.(result.message || i18n(I18nKey.adminMediaRenameFailed), "error");
 			return;
 		}
 		onToast?.(i18n(I18nKey.adminMediaRenamed), "success");
@@ -183,14 +178,9 @@ async function doDelete() {
 	if (!item) return;
 	busy = true;
 	try {
-		const res = await fetch("/api/admin/media/", {
-			method: "DELETE",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ path: item.path }),
-		});
-		if (!res.ok) {
-			const body = await res.json().catch(() => ({}));
-			onToast?.(body.message || i18n(I18nKey.adminMediaDeleteFailed), "error");
+		const result = await deleteMediaViaAdapter(item.path);
+		if (!result.success) {
+			onToast?.(result.message || i18n(I18nKey.adminMediaDeleteFailed), "error");
 			return;
 		}
 		onToast?.(i18n(I18nKey.adminMediaDeleted), "success");
