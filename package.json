@@ -35,7 +35,8 @@
     "icons": "node scripts/generate-icons.js",
     "icons:watch": "node scripts/generate-icons.js --watch",
     "lqips": "npx tsx scripts/generate-lqips.ts",
-    "github-cards": "npx tsx scripts/generate-github-card-data.ts"
+    "github-cards": "npx tsx scripts/generate-github-card-data.ts",
+    "admin:client:build": "astro build --root admin --config astro.client.config.mjs && node scripts/copy-client-shell.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.9",

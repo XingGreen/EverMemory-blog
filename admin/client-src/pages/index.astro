@@ -1,0 +1,67 @@
+---
+import "@rehype-callouts-theme";
+import AdminClientRoot from "@/components/admin/AdminClientRoot.svelte";
+import { expressiveCodeConfig, siteConfig } from "@/config";
+import "@/styles/admin.css";
+import "@/styles/expressive-code.css";
+import "@/styles/main.css";
+import "@/styles/markdown-extend.styl";
+import "@/styles/markdown.css";
+import "@/styles/toc.css";
+import "@/styles/ui-base.css";
+import "@/styles/variables.styl";
+
+const configHue = siteConfig.themeColor?.hue ?? 270;
+const defaultMode = siteConfig.themeColor?.defaultMode ?? "light";
+const darkTheme = expressiveCodeConfig.darkTheme;
+const lightTheme = expressiveCodeConfig.lightTheme;
+---
+
+<!doctype html>
+<html
+	lang={siteConfig.lang.replace("_", "-")}
+	class="bg-(--page-bg) text-[14px] md:text-[16px]"
+	style={`--hue:${configHue}`}
+>
+	<head>
+		<meta charset="UTF-8" />
+		<title>EverMemory Admin</title>
+		<meta name="viewport" content="width=device-width, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="theme-color" content="#111827" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<link rel="manifest" href="/admin/manifest.webmanifest" />
+		<link rel="icon" href="/favicon/favicon-light-32.png" sizes="32x32" />
+		<script
+			is:inline
+			define:vars={{ configHue, defaultMode, darkTheme, lightTheme }}
+		>
+			const LIGHT_MODE = "light";
+			const DARK_MODE = "dark";
+			const SYSTEM_MODE = "system";
+			const theme = localStorage.getItem("theme") || defaultMode;
+			const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+				.matches
+				? DARK_MODE
+				: LIGHT_MODE;
+			const resolvedTheme = theme === SYSTEM_MODE ? systemTheme : theme;
+			const isDark = resolvedTheme === DARK_MODE;
+			document.documentElement.classList.toggle("dark", isDark);
+			document.documentElement.setAttribute(
+				"data-theme",
+				isDark ? darkTheme : lightTheme,
+			);
+			document.documentElement.style.setProperty(
+				"--hue",
+				localStorage.getItem("hue") || configHue,
+			);
+			document.documentElement.classList.add("admin-page");
+		</script>
+	</head>
+	<body class="min-h-screen">
+		<div class="admin-shell">
+			<AdminClientRoot client:only="svelte" />
+		</div>
+	</body>
+</html>

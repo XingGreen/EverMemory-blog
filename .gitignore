@@ -122,3 +122,6 @@ dev.sh
 
 # 客户端后台读取的配置快照（构建时生成）
 public/admin-config.json
+
+# 客户端模式静态 SPA 构建产物
+admin/dist-client
