@@ -93,6 +93,38 @@ describe("client settings", () => {
 		expect(readSettings()).toBeNull();
 	});
 
+	it("sets the non-secret client marker cookie on connect and clears it on reset", async () => {
+		const fakeDocument = { cookie: "" };
+		vi.stubGlobal("document", fakeDocument);
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ login: "octo", name: null, avatar_url: null }),
+		);
+		await configureClient(
+			{ token: "t", owner: "octo", repo: "blog", branch: "main" },
+			{ tokenStore: new MemoryTokenStore(), fetchImpl },
+		);
+		expect(fakeDocument.cookie).toContain("evermemory_admin_client=1");
+		expect(fakeDocument.cookie).not.toContain("t0k3n");
+		clearSettings();
+		expect(fakeDocument.cookie).toContain("evermemory_admin_client=;");
+	});
+
+	it("sets the non-secret client marker cookie on connect and clears it on reset", async () => {
+		const fakeDocument = { cookie: "" };
+		vi.stubGlobal("document", fakeDocument);
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ login: "octo", name: null, avatar_url: null }),
+		);
+		await configureClient(
+			{ token: "t", owner: "octo", repo: "blog", branch: "main" },
+			{ tokenStore: new MemoryTokenStore(), fetchImpl },
+		);
+		expect(fakeDocument.cookie).toContain("evermemory_admin_client=1");
+		expect(fakeDocument.cookie).not.toContain("t0k3n");
+		clearSettings();
+		expect(fakeDocument.cookie).toContain("evermemory_admin_client=;");
+	});
+
 	it("rejects missing fields before calling GitHub", async () => {
 		const fetchImpl = vi.fn();
 		const result = await configureClient(

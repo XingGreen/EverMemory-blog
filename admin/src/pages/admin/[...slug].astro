@@ -22,7 +22,14 @@ if (canBootstrap(Astro.request)) {
 }
 
 /* 未登录时服务端直接跳登录页，省掉「渲染外壳 → 客户端 replace」那一次整页加载 */
-if (!getAuthTokenFromRequest(Astro.request)) {
+/* 客户端模式（PWA / 本地令牌模式）：浏览器已在本地配置 GitHub 令牌，
+   服务器没有会话 Cookie 也应渲染外壳，由前端自行按令牌读写仓库。
+   判定只看非敏感标记 Cookie 或 ?client=1，不改变服务端会话校验。 */
+const clientMode =
+	/(?:^|;\s*)evermemory_admin_client=1(?:;|$)/.test(
+		Astro.request.headers.get("cookie") ?? "",
+	) || Astro.url.searchParams.get("client") === "1";
+if (!clientMode && !getAuthTokenFromRequest(Astro.request)) {
 	return Astro.redirect("/login/");
 }
 

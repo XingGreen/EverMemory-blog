@@ -3,6 +3,8 @@ import { GitHubClient } from "./github/client";
 import type { GitHubUser, RepoRef } from "./types";
 
 export const REPO_SETTINGS_KEY = "evermemory.admin.repo";
+/** Non-secret marker cookie so server-rendered admin shells skip the session redirect. */
+export const CLIENT_MODE_COOKIE = "evermemory_admin_client";
 
 export type AdminSettings = RepoRef;
 
@@ -33,8 +35,12 @@ export function writeSettings(settings: AdminSettings): void {
 }
 
 export function clearSettings(): void {
-	if (typeof localStorage === "undefined") return;
-	localStorage.removeItem(REPO_SETTINGS_KEY);
+	if (typeof localStorage !== "undefined") {
+		localStorage.removeItem(REPO_SETTINGS_KEY);
+	}
+	if (typeof document !== "undefined") {
+		document.cookie = `${CLIENT_MODE_COOKIE}=; path=/; max-age=0`;
+	}
 }
 
 /** Client mode is active once both a token and repository settings exist. */
@@ -80,6 +86,11 @@ export async function configureClient(
 		const tokenStore = deps.tokenStore ?? createTokenStore();
 		await tokenStore.set(token);
 		writeSettings({ owner, repo, branch });
+		if (typeof document !== "undefined") {
+			// The token never goes into the cookie; it only tells the server shell
+			// that the browser will authenticate against GitHub on its own.
+			document.cookie = `${CLIENT_MODE_COOKIE}=1; path=/; max-age=31536000; SameSite=Lax`;
+		}
 		return { success: true, user };
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
