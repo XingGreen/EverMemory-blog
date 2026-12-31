@@ -14,7 +14,7 @@ import {
 } from "@/lib/admin-client/adapter";
 import { createTokenStore, verifyToken } from "@/lib/admin-client/auth/token";
 import { GitHubClient } from "@/lib/admin-client/github/client";
-import { isClientMode } from "@/lib/admin-client/settings";
+import { clearSettings, isClientMode } from "@/lib/admin-client/settings";
 import type { AdminPostsResponse } from "@/types/adminApi";
 import type { AppearanceOption } from "@/types/adminConfig";
 import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
@@ -2063,7 +2063,8 @@ async function saveSettings() {
 	try {
 		const cfgItem = getConfigItem(key);
 		// 运行时配置：写入 KV 覆盖层，即时生效、不触发重建。
-		if (cfgItem?.runtime) {
+		// 客户端模式没有 KV 覆盖层，统一写回仓库配置源（保存后由构建生效）。
+		if (cfgItem?.runtime && !clientMode) {
 			const res = await fetch(`/api/admin/runtime-config/${key}/`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
@@ -2297,6 +2298,14 @@ function handleLogout() {
 
 async function performLogout() {
 	logoutConfirmOpen = false;
+	/* 客户端模式：清掉本机令牌、仓库设置与标记 Cookie，回到客户端配置页；
+	   没有服务端会话可注销。 */
+	if (clientMode) {
+		await clearSettings();
+		await createTokenStore().clear();
+		window.location.replace("/login/?client=1");
+		return;
+	}
 	/* 先卸掉后台树再清理：这样各页的 beforeunload / 定时请求都随卸载停掉，
 	   不会在退出途中弹「确定离开」或 401 提示。真正的清理与跳转在 logout()。 */
 	isVerified = false;
