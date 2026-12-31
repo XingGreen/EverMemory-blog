@@ -79,6 +79,22 @@ const pageTitle = title
 			))
 		}
 
+		<!-- PWA：可安装到桌面/主屏；离线时展示后台外壳 -->
+		<link rel="manifest" href="/admin/manifest.webmanifest" />
+		<meta name="theme-color" content="#111827" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="EverMemory Admin" />
+		<script is:inline>
+			if ("serviceWorker" in navigator && location.protocol !== "file:") {
+				window.addEventListener("load", () => {
+					navigator.serviceWorker
+						.register("/admin/sw.js", { scope: "/admin/" })
+						.catch(() => {});
+				});
+			}
+		</script>
+
 		<!-- 主题初始化：与 setting-utils.ts 保持一致，避免亮暗闪烁 -->
 		<script
 			is:inline
