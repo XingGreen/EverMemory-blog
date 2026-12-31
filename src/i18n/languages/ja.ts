@@ -1022,6 +1022,16 @@ export const ja: Translation = {
 	[Key.adminSessions]: "セッション管理",
 	[Key.adminSessionsDesc]:
 		"オンラインのデバイスを確認し、怪しいセッションをいつでも切断できます",
+	[Key.adminClientSetup]: "GitHub リポジトリに接続",
+	[Key.adminClientSetupHint]:
+		"クライアントモードはサーバーを介さずリポジトリを直接読み書きします。トークンはこの端末にのみ保存されます。",
+	[Key.adminClientSetupToken]:
+		"GitHub トークン（Contents の読み書き権限を持つ Fine-grained PAT）",
+	[Key.adminClientSetupOwner]: "リポジトリの所有者",
+	[Key.adminClientSetupRepo]: "リポジトリ名",
+	[Key.adminClientSetupBranch]: "ブランチ",
+	[Key.adminClientSetupSubmit]: "検証して接続",
+	[Key.adminClientSetupVerifying]: "トークンを検証中…",
 	[Key.sessionsCurrent]: "現在のデバイス",
 	[Key.sessionsRemembered]: "記憶済み（7 日間）",
 	[Key.sessionsKick]: "切断する",

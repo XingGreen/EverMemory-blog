@@ -989,6 +989,16 @@ export const zh_CN: Translation = {
 	[Key.adminSecrets]: "密钥配置",
 	[Key.adminSessions]: "会话管理",
 	[Key.adminSessionsDesc]: "查看在线设备，随时踢掉可疑会话",
+	[Key.adminClientSetup]: "连接 GitHub 仓库",
+	[Key.adminClientSetupHint]:
+		"客户端模式直接读写你的仓库，不经过服务器。令牌只保存在本机。",
+	[Key.adminClientSetupToken]:
+		"GitHub 令牌（细粒度 PAT，需 Contents 读写权限）",
+	[Key.adminClientSetupOwner]: "仓库所有者",
+	[Key.adminClientSetupRepo]: "仓库名称",
+	[Key.adminClientSetupBranch]: "分支",
+	[Key.adminClientSetupSubmit]: "验证并连接",
+	[Key.adminClientSetupVerifying]: "正在验证令牌…",
 	[Key.sessionsCurrent]: "当前设备",
 	[Key.sessionsRemembered]: "已记住（7 天）",
 	[Key.sessionsKick]: "踢下线",

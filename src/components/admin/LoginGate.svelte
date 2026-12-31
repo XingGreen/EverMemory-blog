@@ -4,11 +4,12 @@ import Icon from "@/components/common/Icon.svelte";
 import { isClientMode } from "@/lib/admin-client/settings";
 import { clearLoggedOut, shouldAutoEnter } from "@/utils/auth-expired";
 import AdminEntryVeil from "./AdminEntryVeil.svelte";
+import ClientSetup from "./ClientSetup.svelte";
 import VerifyScreen from "./VerifyScreen.svelte";
 
 let { avatarUrl = "" }: { avatarUrl?: string } = $props();
 
-let view = $state<"loading" | "login">("loading");
+let view = $state<"loading" | "login" | "client-setup">("loading");
 let oauthEnabled = $state(false);
 let breakglassEnabled = $state(false);
 /** 服务端配置错误（如缺签名密钥）：显示原因而不是反复尝试登录 */
@@ -39,6 +40,15 @@ onMount(async () => {
 	   不需要服务端会话，直接进入后台；所有数据读写都直连 GitHub。 */
 	if (await isClientMode()) {
 		enterDashboard();
+		return;
+	}
+	/* 未配置客户端模式但显式要求走客户端入口（?client=1 或构建变量）：
+	   跳过服务端会话检测，直接显示令牌配置表单。 */
+	const forceClient =
+		import.meta.env.PUBLIC_ADMIN_CLIENT === "1" ||
+		new URLSearchParams(window.location.search).get("client") === "1";
+	if (forceClient) {
+		view = "client-setup";
 		return;
 	}
 	// 始终以服务端会话为准，不盲信 admin_verified 本地标记：Cookie 失效
@@ -92,6 +102,8 @@ onMount(async () => {
 			配置完成后重启服务（本地）或重新部署（线上）即可恢复。
 		</p>
 	</div>
+{:else if view === "client-setup"}
+	<ClientSetup onConnected={() => enterDashboard(undefined, true)} />
 {:else}
 	<VerifyScreen {avatarUrl} onVerify={handleVerify} {oauthEnabled} {breakglassEnabled} />
 {/if}

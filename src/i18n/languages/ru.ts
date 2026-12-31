@@ -1035,6 +1035,16 @@ export const ru: Translation = {
 	[Key.adminSessions]: "Сеансы",
 	[Key.adminSessionsDesc]:
 		"Просмотр активных устройств и отзыв подозрительных сеансов",
+	[Key.adminClientSetup]: "Подключить репозиторий GitHub",
+	[Key.adminClientSetupHint]:
+		"Клиентский режим читает и записывает репозиторий напрямую, без сервера. Токен хранится только на этом устройстве.",
+	[Key.adminClientSetupToken]:
+		"Токен GitHub (fine-grained PAT с правами чтения и записи Contents)",
+	[Key.adminClientSetupOwner]: "Владелец репозитория",
+	[Key.adminClientSetupRepo]: "Название репозитория",
+	[Key.adminClientSetupBranch]: "Ветка",
+	[Key.adminClientSetupSubmit]: "Проверить и подключить",
+	[Key.adminClientSetupVerifying]: "Проверка токена...",
 	[Key.sessionsCurrent]: "Текущее устройство",
 	[Key.sessionsRemembered]: "Запомнен (7 дней)",
 	[Key.sessionsKick]: "Отозвать",

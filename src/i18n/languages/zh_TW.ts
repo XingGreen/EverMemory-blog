@@ -992,6 +992,16 @@ export const zh_TW: Translation = {
 	[Key.adminSecrets]: "密鑰設定",
 	[Key.adminSessions]: "會話管理",
 	[Key.adminSessionsDesc]: "查看線上裝置，隨時踢掉可疑會話",
+	[Key.adminClientSetup]: "連接 GitHub 倉庫",
+	[Key.adminClientSetupHint]:
+		"客戶端模式直接讀寫你的倉庫，不經過伺服器。權杖只保存在本機。",
+	[Key.adminClientSetupToken]:
+		"GitHub 權杖（細粒度 PAT，需 Contents 讀寫權限）",
+	[Key.adminClientSetupOwner]: "倉庫擁有者",
+	[Key.adminClientSetupRepo]: "倉庫名稱",
+	[Key.adminClientSetupBranch]: "分支",
+	[Key.adminClientSetupSubmit]: "驗證並連接",
+	[Key.adminClientSetupVerifying]: "正在驗證權杖…",
 	[Key.sessionsCurrent]: "目前裝置",
 	[Key.sessionsRemembered]: "已記住（7 天）",
 	[Key.sessionsKick]: "踢下線",

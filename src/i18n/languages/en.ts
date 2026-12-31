@@ -1032,6 +1032,16 @@ export const en: Translation = {
 	[Key.adminSessions]: "Sessions",
 	[Key.adminSessionsDesc]:
 		"View active devices and revoke suspicious sessions anytime",
+	[Key.adminClientSetup]: "Connect GitHub repository",
+	[Key.adminClientSetupHint]:
+		"Client mode reads and writes your repository directly, without a server. The token stays on this device.",
+	[Key.adminClientSetupToken]:
+		"GitHub token (fine-grained PAT with Contents read and write)",
+	[Key.adminClientSetupOwner]: "Repository owner",
+	[Key.adminClientSetupRepo]: "Repository name",
+	[Key.adminClientSetupBranch]: "Branch",
+	[Key.adminClientSetupSubmit]: "Verify and connect",
+	[Key.adminClientSetupVerifying]: "Verifying token...",
 	[Key.sessionsCurrent]: "Current device",
 	[Key.sessionsRemembered]: "Remembered (7 days)",
 	[Key.sessionsKick]: "Revoke",
