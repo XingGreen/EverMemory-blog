@@ -7,11 +7,14 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import {
 	loadConfig as loadConfigViaAdapter,
+	loadExportBundle as loadExportBundleViaAdapter,
 	loadPosts as loadPostsViaAdapter,
 	saveConfig as saveConfigViaAdapter,
-	loadExportBundle as loadExportBundleViaAdapter,
 	savePost as savePostViaAdapter,
 } from "@/lib/admin-client/adapter";
+import { createTokenStore, verifyToken } from "@/lib/admin-client/auth/token";
+import { GitHubClient } from "@/lib/admin-client/github/client";
+import { isClientMode } from "@/lib/admin-client/settings";
 import type { AdminPostsResponse } from "@/types/adminApi";
 import type { AppearanceOption } from "@/types/adminConfig";
 import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
@@ -181,6 +184,8 @@ let {
 	editorMaxPageWidth?: string;
 } = $props();
 
+/** 客户端模式（PWA / 本地令牌）：不依赖服务端会话，隐藏服务端专属入口 */
+let clientMode = $state(false);
 // 直接读取会话状态，避免后台页在未登录时先闪现登录表单
 let isVerified = $state(
 	typeof sessionStorage !== "undefined"
@@ -1863,6 +1868,25 @@ onMount(() => {
 onMount(async () => {
 	// 同步当前主题状态（深浅切换按钮图标）
 	isDark = document.documentElement.classList.contains("dark");
+	/* 客户端模式：已配置 GitHub 令牌与仓库信息时跳过服务端会话校验，
+	   直接用令牌向 GitHub 校验身份并进入后台。 */
+	if (await isClientMode()) {
+		clientMode = true;
+		isVerified = true;
+		clearLoggedOut();
+		sessionStorage.setItem("admin_verified", "true");
+		try {
+			const token = await createTokenStore().get();
+			if (token) {
+				const user = await verifyToken(new GitHubClient({ token }));
+				if (user.login) adminUsername = user.login;
+			}
+		} catch {
+			// 令牌失效时仍进入外壳，各页读取会给出明确错误
+		}
+		startAdmin();
+		return;
+	}
 	// 侧边栏底部用户卡片展示的管理员用户名（与会话接口同一来源）；
 	// 同时以服务端会话为准校正本地登录态——Cookie 失效（过期 / 被踢 / 换设备）
 	// 时 sessionStorage 的 admin_verified 可能残留，若盲信会让后台照常渲染但
@@ -2287,6 +2311,17 @@ const DASHBOARD_PATH = "/admin/";
  * 与其让用户点进去看见一个空壳，不如在入口就拦住并说明原因。
  * 判据与后端写入口径一致（IS_PROD_BUILD），不另造一套环境判断。
  */
+/* 客户端模式没有服务端同步工作台、会话管理、密钥管理：直接访问这些
+   路由时退回首页，避免页面请求必然失败的接口。 */
+$effect(() => {
+	if (
+		clientMode &&
+		(activePage === "sync" || activePage === "sessions" || activePage === "env")
+	) {
+		navigate(`${DASHBOARD_PATH}`);
+	}
+});
+
 const syncBlocked = import.meta.env.PROD;
 const syncBlockedTip = syncBlocked ? i18n(I18nKey.syncLocalOnly) : "";
 
@@ -3056,16 +3091,18 @@ function formatDate(dateStr: string | null): string {
 				<Icon icon="material-symbols:settings" class="action-icon" />
 				<span>{i18n(I18nKey.adminSettings)}</span>
 			</button>
-			<button
-				class="action-card tinted tone-wheat"
-				onclick={() => navigate(`${DASHBOARD_PATH}sync/`)}
-				disabled={isSyncing || syncBlocked}
-				title={syncBlockedTip}
-				aria-describedby={syncBlocked ? "sync-blocked-note" : undefined}
-			>
-				<Icon icon="material-symbols:cloud" class={isSyncing ? "action-icon syncing" : "action-icon"} />
-				<span>{isSyncing ? i18n(I18nKey.postSyncing) : i18n(I18nKey.postSyncNow)}</span>
-			</button>
+			{#if !clientMode}
+				<button
+					class="action-card tinted tone-wheat"
+					onclick={() => navigate(`${DASHBOARD_PATH}sync/`)}
+					disabled={isSyncing || syncBlocked}
+					title={syncBlockedTip}
+					aria-describedby={syncBlocked ? "sync-blocked-note" : undefined}
+				>
+					<Icon icon="material-symbols:cloud" class={isSyncing ? "action-icon syncing" : "action-icon"} />
+					<span>{isSyncing ? i18n(I18nKey.postSyncing) : i18n(I18nKey.postSyncNow)}</span>
+				</button>
+			{/if}
 		</div>
 		{#if syncBlocked}
 			<!-- 禁用按钮在部分浏览器不派发 hover，单靠 title 等于没有说明；
@@ -3229,19 +3266,22 @@ function formatDate(dateStr: string | null): string {
 					<span>{i18n(I18nKey.adminSettings)}</span>
 				</button>
 
-				<!-- 环境变量（原用户中心）：从侧栏导航进入，不再由底部用户卡片进入 -->
-				<button
-					class="nav-item"
-					class:active={activePage === "env"}
-					onclick={goEnv}
-				>
-					{#if activePage === "env"}
-						<Icon icon="material-symbols:shield-lock" />
-					{:else}
-						<Icon icon="material-symbols:shield-lock-outline" />
-					{/if}
-					<span>{i18n(I18nKey.adminEnvVars)}</span>
-				</button>
+				<!-- 环境变量（原用户中心）：从侧栏导航进入，不再由底部用户卡片进入。
+				     客户端模式暂不支持密钥管理（需服务端/平台 API），先隐藏入口。 -->
+				{#if !clientMode}
+					<button
+						class="nav-item"
+						class:active={activePage === "env"}
+						onclick={goEnv}
+					>
+						{#if activePage === "env"}
+							<Icon icon="material-symbols:shield-lock" />
+						{:else}
+							<Icon icon="material-symbols:shield-lock-outline" />
+						{/if}
+						<span>{i18n(I18nKey.adminEnvVars)}</span>
+					</button>
+				{/if}
 
 				<!-- 友链管理：数据存在 src/data/friends.json -->
 				<button
@@ -3253,19 +3293,22 @@ function formatDate(dateStr: string | null): string {
 					<span>友链管理</span>
 				</button>
 
-				<!-- 会话管理：原本埋在设置页里，独立成侧栏入口 -->
-				<button
-					class="nav-item"
-					class:active={activePage === "sessions"}
-					onclick={goSessions}
-				>
-					{#if activePage === "sessions"}
-						<Icon icon="material-symbols:devices" />
-					{:else}
-						<Icon icon="material-symbols:devices-outline" />
-					{/if}
-					<span>{i18n(I18nKey.adminSessions)}</span>
-				</button>
+				<!-- 会话管理：原本埋在设置页里，独立成侧栏入口。
+				     会话依赖服务端会话存储，客户端模式没有该概念，隐藏入口。 -->
+				{#if !clientMode}
+					<button
+						class="nav-item"
+						class:active={activePage === "sessions"}
+						onclick={goSessions}
+					>
+						{#if activePage === "sessions"}
+							<Icon icon="material-symbols:devices" />
+						{:else}
+							<Icon icon="material-symbols:devices-outline" />
+						{/if}
+						<span>{i18n(I18nKey.adminSessions)}</span>
+					</button>
+				{/if}
 
 				<!-- ── 条目型页面 ──
 				     这四项在设置页里本质上是「条目列表」（相册有 albums 数组、软件推荐有 apps 数组、
