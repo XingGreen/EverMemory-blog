@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { GitHubClient } from "../admin/src/lib/github/client";
-import { ConfigRepo } from "../admin/src/lib/repos/configRepo";
-import { ContentRepo } from "../admin/src/lib/repos/contentRepo";
+import { GitHubClient } from "../src/lib/admin-client/github/client";
+import { ConfigRepo } from "../src/lib/admin-client/repos/configRepo";
+import { ContentRepo } from "../src/lib/admin-client/repos/contentRepo";
 import {
 	composePostFile,
 	parseFrontmatter,
-} from "../admin/src/lib/repos/frontmatter";
-import type { PostFrontmatter } from "../admin/src/lib/types";
+} from "../src/lib/admin-client/repos/frontmatter";
+import type { PostFrontmatter } from "../src/lib/admin-client/types";
 
 const REPO = { owner: "octo", repo: "blog", branch: "main" };
 

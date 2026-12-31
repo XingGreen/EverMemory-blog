@@ -51,6 +51,12 @@ export type PostSummary = {
 	description: string;
 	image: string;
 	pinned: boolean;
+	/** Secrets-panel field; kept in the summary so the editor form round-trips it */
+	passwordHint: string;
+	comment: boolean;
+	/** Optional list columns; remote-only entries may omit them */
+	words?: number;
+	lang?: string;
 };
 
 export type PostDetail = PostSummary & {

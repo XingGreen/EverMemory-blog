@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MemoryTokenStore, verifyToken } from "../admin/src/lib/auth/token";
-import { AdminError } from "../admin/src/lib/errors";
-import { GitHubClient } from "../admin/src/lib/github/client";
-import { commitFiles } from "../admin/src/lib/github/commits";
-import { ContentsApi } from "../admin/src/lib/github/contents";
+import { MemoryTokenStore, verifyToken } from "../src/lib/admin-client/auth/token";
+import { AdminError } from "../src/lib/admin-client/errors";
+import { GitHubClient } from "../src/lib/admin-client/github/client";
+import { commitFiles } from "../src/lib/admin-client/github/commits";
+import { ContentsApi } from "../src/lib/admin-client/github/contents";
 
 const REPO = { owner: "octo", repo: "blog", branch: "main" };
 

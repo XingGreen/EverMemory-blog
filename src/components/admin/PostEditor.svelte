@@ -9,6 +9,10 @@ import Icon from "@/components/common/Icon.svelte";
 import "@/styles/expressive-code.css";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import {
+	loadPostContent as loadPostContentViaAdapter,
+	savePost as savePostViaAdapter,
+} from "@/lib/admin-client/adapter";
 import type { AdminWriteResponse } from "@/types/adminApi";
 import {
 	findTitleConflict,
@@ -1839,8 +1843,9 @@ async function loadContent() {
 	}
 	isLoadingContent = true;
 	try {
-		const response = await fetch(`/api/admin/post-content/?slug=${post.slug}`);
-		const data = await response.json();
+		/* 数据层适配器：配置了 GitHub 令牌时直连仓库（客户端模式），
+		   未配置时回落到 /api/admin/post-content/ 服务端接口。 */
+		const data = await loadPostContentViaAdapter(post.slug);
 		if (data.success && data.content) {
 			editorState.content = data.content;
 			contentLoadError = "";
@@ -1974,38 +1979,32 @@ async function handleSave() {
 	await flushAutoSave();
 
 	try {
-		const response = await fetch("/api/admin/save/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				slug: editorState.slug,
-				/* 编辑页的原始标识：与当前 slug 不同时由服务端清理旧文件。
-				   新建页没有「旧文件」，不传。 */
-				originalSlug: mode === "edit" ? post?.slug : undefined,
-				title: editorState.title,
-				author: editorState.author,
-				category: editorState.category,
-				tags: editorState.tags,
-				published: editorState.published,
-				updated: editorState.updated,
-				description: editorState.description,
-				image: editorState.image,
-				lang: editorState.lang,
-				licenseName: editorState.licenseName,
-				licenseUrl: editorState.licenseUrl,
-				sourceLink: editorState.sourceLink,
-				comment: editorState.enableComment,
-				password: editorState.password,
-				passwordHint: editorState.passwordHint,
-				draft: editorState.isDraft,
-				pinned: editorState.isPinned,
-				content: editorState.content,
-			}),
+		const data: AdminWriteResponse = await savePostViaAdapter({
+			slug: editorState.slug,
+			/* 编辑页的原始标识：与当前 slug 不同时由数据层清理旧文件。
+			   新建页没有「旧文件」，不传。 */
+			originalSlug: mode === "edit" ? post?.slug : undefined,
+			title: editorState.title,
+			author: editorState.author,
+			category: editorState.category,
+			tags: editorState.tags,
+			published: editorState.published,
+			updated: editorState.updated,
+			description: editorState.description,
+			image: editorState.image,
+			lang: editorState.lang,
+			licenseName: editorState.licenseName,
+			licenseUrl: editorState.licenseUrl,
+			sourceLink: editorState.sourceLink,
+			comment: editorState.enableComment,
+			password: editorState.password,
+			passwordHint: editorState.passwordHint,
+			draft: editorState.isDraft,
+			pinned: editorState.isPinned,
+			content: editorState.content,
 		});
 
-		const data: AdminWriteResponse = await response.json();
-
-		if (response.ok && data.success) {
+		if (data.success) {
 			/* 标题清单变了（新建或改名），失效缓存，下一篇文章进来时重新拉 */
 			invalidatePostTitles();
 			try {

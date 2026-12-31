@@ -5,6 +5,10 @@ import { adminConfig } from "@/config/adminConfig";
 import { configFieldLabel } from "@/config/configFieldLabels";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import {
+	loadPosts as loadPostsViaAdapter,
+	savePost as savePostViaAdapter,
+} from "@/lib/admin-client/adapter";
 import type { AdminPostsResponse } from "@/types/adminApi";
 import type { AppearanceOption } from "@/types/adminConfig";
 import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
@@ -1615,33 +1619,28 @@ async function importPosts(file: File) {
 					.substring(0, 80);
 				if (!slug) slug = `imported-${Date.now()}`;
 			}
-			const res = await fetch("/api/admin/save/", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					slug,
-					title: post.title || slug,
-					author: post.author ?? "",
-					category: post.category ?? "",
-					tags: Array.isArray(post.tags) ? post.tags : [],
-					published: post.published ?? "",
-					updated: post.updated ?? "",
-					description: post.description ?? "",
-					image: post.image ?? "",
-					lang: post.lang ?? "",
-					licenseName: post.licenseName ?? "",
-					licenseUrl: post.licenseUrl ?? "",
-					sourceLink: post.sourceLink ?? "",
-					comment: post.comment !== false,
-					password: post.password ?? "",
-					passwordHint: post.passwordHint ?? "",
-					draft: post.draft === true,
-					pinned: post.pinned === true,
-					content: post.content,
-				}),
+			const data = await savePostViaAdapter({
+				slug,
+				title: post.title || slug,
+				author: post.author ?? "",
+				category: post.category ?? "",
+				tags: Array.isArray(post.tags) ? post.tags : [],
+				published: post.published ?? "",
+				updated: post.updated ?? "",
+				description: post.description ?? "",
+				image: post.image ?? "",
+				lang: post.lang ?? "",
+				licenseName: post.licenseName ?? "",
+				licenseUrl: post.licenseUrl ?? "",
+				sourceLink: post.sourceLink ?? "",
+				comment: post.comment !== false,
+				password: post.password ?? "",
+				passwordHint: post.passwordHint ?? "",
+				draft: post.draft === true,
+				pinned: post.pinned === true,
+				content: post.content,
 			});
-			const data = await res.json();
-			if (res.ok && data.success) ok++;
+			if (data.success) ok++;
 			else fail++;
 		}
 		await loadPosts();
@@ -1961,18 +1960,15 @@ $effect(() => {
  * GitHub——那会让 dev 日志被远端请求刷屏（2026-12-01，owner 要求日志降噪）。
  * 只有用户真的切到文章管理页时才传 true。
  */
-async function loadPosts(wantSync = false) {
+async function loadPosts(_wantSync = false) {
 	/* 请求序号：刷新按钮与首屏加载可以并发，慢的那个后到会把新结果覆盖掉 */
 	const seq = ++postsRequestSeq;
 	isLoading = true;
 	error = "";
 	try {
-		const response = await fetchWithTimeout(
-			wantSync ? "/api/admin/posts/?sync=1" : "/api/admin/posts/",
-			{},
-			15_000,
-		);
-		const data: AdminPostsResponse = await response.json();
+		/* 数据层适配器：配置了 GitHub 令牌时直连仓库（客户端模式），
+		   未配置时回落到 /api/admin/posts/ 服务端接口，行为不变。 */
+		const data: AdminPostsResponse = await loadPostsViaAdapter();
 		if (seq !== postsRequestSeq) return;
 		if (data.success) {
 			posts = data.posts;

@@ -74,6 +74,8 @@ export class ContentRepo {
 			description: frontmatter.description,
 			image: frontmatter.image,
 			pinned: frontmatter.pinned,
+			passwordHint: frontmatter.passwordHint,
+			comment: frontmatter.comment,
 		};
 	}
 
