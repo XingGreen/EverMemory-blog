@@ -86,6 +86,11 @@ in this repo.
   `raw.githubusercontent.com`, which cannot send an Authorization header on
   `<img>` requests, so private-repo images will not load in preview.
 - Secrets management, sync workbench and session management are hidden in
-  client mode because they depend on server-side/platform APIs.
+  client mode and are **not ported**. They exist only for the server-side admin:
+  `SecretManager` manages server env keys (`ADMIN_JWT_SECRET`,
+  `GITHUB_PRIVATE_KEY`, `TURNSTILE_*`, etc.) that a client app neither uses nor
+  should hold; the sync workbench compares local files against GitHub; session
+  management lists server sessions. None has a client-mode equivalent, so no
+  read-only or Vercel-API variant is provided.
 - Runtime-marked config items are written back to the repository TS source
   (no KV overlay), so they take effect after the site rebuild.
