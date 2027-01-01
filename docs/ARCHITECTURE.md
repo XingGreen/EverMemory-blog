@@ -20,7 +20,7 @@ An Astro 7 + Svelte 5 personal blog with a built-in admin dashboard.
 | `pnpm dev` | Starts icons watch, site dev at `http://localhost:4321`, and admin dev at `http://localhost:4322` |
 | `pnpm admin:dev` | Admin dev only, at `http://localhost:4322` |
 | `pnpm admin:build` | Production build of the standalone admin (`--root admin`) |
-| `pnpm admin:client:build` | Static client SPA (`astro.client.config.mjs`) into `admin/dist-client/` (PWA / Capacitor `webDir`) |
+| `pnpm admin:client:build` | Static client SPA with `base: "/admin/"`; emits `public/admin/` (site deployment) and `admin/dist-client/` (Capacitor `webDir`) |
 | `pnpm admin:start` | Run the Node standalone admin build |
 | `pnpm build` | Full production build of the public site |
 | `pnpm preview` | Preview the production build |
@@ -98,16 +98,20 @@ All admin data is read at runtime so a site rebuild never invalidates a running 
 #### Client-mode admin (static SPA / PWA / Android)
 
 The admin can also run entirely on the client with no server runtime, via
-`src/lib/admin-client/` and `pnpm admin:client:build` (`admin/dist-client/`). A
-fine-grained GitHub PAT plus repository coordinates are stored on the device; the
-data layer reads/writes GitHub through the Contents / Git Data APIs and commits
-trigger a site rebuild. `adapter.ts` is the single component entry: when no token
-is configured it falls back to the server `/api/admin/*` APIs, so both modes share
-the UI. `ClientSetup.svelte` collects and verifies the token before persisting,
+`src/lib/admin-client/`. It is built as part of the site's single deployment
+(`pnpm build` runs the `admin-client` turbo task before `astro-build`), emitting
+`public/admin/` → `dist/client/admin/` served at `<site>/admin/`, with
+`vercel.json` rewrites for SPA deep links. Rebuilding the site replaces static
+files only, so no backend process is ever terminated. A fine-grained GitHub PAT
+plus repository coordinates are stored on the device; the data layer reads/writes
+GitHub through the Contents / Git Data APIs and commits trigger a site rebuild.
+`adapter.ts` is the single component entry: when no token is configured it falls
+back to the server `/api/admin/*` APIs, so both modes share the UI.
+`ClientSetup.svelte` collects and verifies the token before persisting,
 `AdminClientRoot.svelte` is the static SPA entry, and `public/admin-config.json`
 (from `pnpm snapshot`) supplies config values. `capacitor.config.ts` points
-`webDir` at `admin/dist-client`. Full details and known limits are in
-[`ADMIN_CLIENT_ANDROID.md`](./ADMIN_CLIENT_ANDROID.md).
+`webDir` at `admin/dist-client`. Full details and why two separate repos were
+rejected are in [`ADMIN_CLIENT_ANDROID.md`](./ADMIN_CLIENT_ANDROID.md).
 
 #### Deploying the admin app independently
 

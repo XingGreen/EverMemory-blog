@@ -51,8 +51,12 @@
         "scripts/validate-taxonomy.ts"
       ]
     },
+    "admin-client": {
+      "dependsOn": ["icons", "snapshot"],
+      "cache": false
+    },
     "astro-build": {
-      "dependsOn": ["icons", "lqips", "github-cards", "snapshot", "taxonomy-check"],
+      "dependsOn": ["icons", "lqips", "github-cards", "snapshot", "taxonomy-check", "admin-client"],
       "cache": false,
       "env": ["CF_WORKERS", "VERCEL", "BASE_PATH"]
     },

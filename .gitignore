@@ -125,3 +125,6 @@ public/admin-config.json
 
 # 客户端模式静态 SPA 构建产物
 admin/dist-client
+
+# 客户端后台静态产物（随站点一套部署发布）
+public/admin/

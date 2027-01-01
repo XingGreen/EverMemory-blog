@@ -16,9 +16,16 @@ const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 export default defineConfig({
 	root: ADMIN_ROOT,
 	srcDir: "./client-src",
-	publicDir: fileURLToPath(new URL("../public", import.meta.url)),
+	// No publicDir: assets come from the site's single deployment (/favicon,
+	// /admin-config.json). The default admin/public does not exist, so nothing
+	// from the repo-root public/ is duplicated into the client build.
 	outDir: fileURLToPath(new URL("./dist-client", import.meta.url)),
-	base: "/",
+	// Served under /admin/ on the site's single deployment; assets use a
+	// dedicated prefix so they never collide with the site's /_astro/.
+	base: "/admin/",
+	build: {
+		assets: "_admin_client",
+	},
 	output: "static",
 	integrations: [svelte()],
 	vite: {

@@ -14,14 +14,15 @@ import ClientSetup from "./ClientSetup.svelte";
 let mode = $state<"loading" | "setup" | "dashboard">("loading");
 
 onMount(async () => {
-	/* AdminDashboard 的路由解析以 /admin/ 为前缀；静态 SPA 可能从根路径
-	   或其他子路径启动，这里先把地址栏规范化到 /admin/... 再挂载。 */
-	if (!window.location.pathname.startsWith("/admin")) {
-		const rest = window.location.pathname.replace(/^\/+/, "");
+	/* AdminDashboard 的路由解析以 /admin/ 为前缀。静态 SPA 可能从根路径、
+	   /login/（登出回跳）或 /setup/ 启动，这些都不是后台内容路由，一律
+	   规范化到 /admin/ 顶部再挂载；已经是 /admin/... 的深链保持不变。 */
+	const path = window.location.pathname;
+	if (/^\/(login|setup)(\/|$)/.test(path) || !path.startsWith("/admin")) {
 		window.history.replaceState(
 			null,
 			"",
-			`/admin/${rest}${window.location.search}${window.location.hash}`,
+			`/admin/${window.location.search}${window.location.hash}`,
 		);
 	}
 	mode = (await isClientMode()) ? "dashboard" : "setup";

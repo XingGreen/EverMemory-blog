@@ -2,18 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Finalize the static client SPA build:
- * - provide /admin/index.html so the PWA start_url and Capacitor entry resolve
- * - emit static manifest + service worker (no server endpoints needed)
+ * Place the built client SPA where the site's single deployment serves it:
+ * - public/admin/  -> https://<site>/admin/  (site build copies public/ to dist/)
+ * - admin/dist-client/admin/ -> Capacitor webDir (root index redirects to /admin/)
+ *
+ * The SPA is built with base "/admin/" and assets prefix "_admin_client" so it
+ * never collides with the site's /_astro/ assets. No backend server involved.
  */
 const dist = path.resolve("admin/dist-client");
-const adminDir = path.join(dist, "admin");
-fs.mkdirSync(adminDir, { recursive: true });
-
-fs.copyFileSync(
-	path.join(dist, "index.html"),
-	path.join(adminDir, "index.html"),
-);
+const siteAdmin = path.resolve("public/admin");
+const capacitorAdmin = path.join(dist, "admin");
 
 const manifest = {
 	name: "EverMemory Admin",
@@ -40,11 +38,6 @@ const manifest = {
 		},
 	],
 };
-fs.writeFileSync(
-	path.join(adminDir, "manifest.webmanifest"),
-	`${JSON.stringify(manifest, null, "\t")}\n`,
-	"utf8",
-);
 
 const sw = `const CACHE = "evermemory-admin-shell-v1";
 const SHELL = "/admin/";
@@ -85,8 +78,34 @@ self.addEventListener("fetch", (event) => {
 	}
 });
 `;
-fs.writeFileSync(path.join(adminDir, "sw.js"), sw, "utf8");
 
-console.log(
-	"[client-shell] /admin/index.html, manifest.webmanifest, sw.js ready",
+function copyDir(from, to) {
+	fs.cpSync(from, to, { recursive: true, force: true });
+}
+
+function emit(target) {
+	fs.mkdirSync(target, { recursive: true });
+	fs.copyFileSync(
+		path.join(dist, "index.html"),
+		path.join(target, "index.html"),
+	);
+	copyDir(path.join(dist, "_admin_client"), path.join(target, "_admin_client"));
+	fs.writeFileSync(
+		path.join(target, "manifest.webmanifest"),
+		`${JSON.stringify(manifest, null, "\t")}\n`,
+		"utf8",
+	);
+	fs.writeFileSync(path.join(target, "sw.js"), sw, "utf8");
+}
+
+emit(siteAdmin);
+emit(capacitorAdmin);
+
+// Capacitor's webDir root loads this redirect, then /admin/ serves the SPA.
+fs.writeFileSync(
+	path.join(dist, "index.html"),
+	'<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/admin/"></head><body></body></html>\n',
+	"utf8",
 );
+
+console.log("[client-shell] public/admin/ and admin/dist-client/admin/ ready");
